@@ -1,0 +1,12 @@
+node_modules/
+captures/
+voix/out/
+voix/x/
+voix/w/
+fabrication/build/
+*.mov
+*.MOV
+*.mp4
+# Depot public : mouvements reels et brouillons restent sur le PC
+donnees/
+outils/brouillons/

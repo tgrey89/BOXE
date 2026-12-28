@@ -1,1 +1,60 @@
-# BOXE
+# Boxe 3D
+
+Application qui tourne entièrement dans le navigateur : reconstruction 3D d'une vidéo de boxe ou de course, analyse, séance avec coach vocal. Aucune vidéo ne quitte l'appareil.
+
+## Démarrer
+
+1. Installer Node.js (version LTS, nodejs.org).
+2. Double-cliquer sur `demarrer.bat`, ou dans VS Code : ouvrir le dossier, puis F5.
+3. L'app s'ouvre sur http://localhost:8080. Rien d'autre à installer pour l'utiliser.
+
+La webcam marche sur `localhost`. Depuis l'iPhone, l'adresse du PC ne suffit pas : Safari exige une adresse https pour la caméra. Garder la version en ligne pour le téléphone.
+
+## En ligne
+
+https://tgrey89.github.io/BOXE/ : GitHub Pages publie la branche `main` à chaque push. L'adresse est en https, comme l'exige la caméra de l'iPhone.
+
+`donnees/` et `outils/brouillons/` ne sont pas dans le dépôt public ; `npm run mesures` a besoin de `donnees/`.
+
+## Commandes (terminal VS Code)
+
+| commande | effet |
+|---|---|
+| `npm install` | une fois, pour les essais et l'analyse en ligne de commande (inutile pour l'app et `npm test`) |
+| `npx playwright install chromium` | une fois, pour `npm run essai` |
+| `npm start` | lance l'app |
+| `npm test` | 4 séries de tests sur cas simulés |
+| `npm run mesures` | coups vus et verdicts vert/rouge, sur `donnees/shadow.json` |
+| `npm run essai` | une séance complète jouée dans un navigateur, captures dans `captures/` |
+| `npm run analyse -- video.mov 0 5 sortie.json 1.76 male` | analyse une vidéo (ffmpeg requis) : départ, durée, sortie, taille, corps |
+
+## Dossiers
+
+| dossier | contenu |
+|---|---|
+| `site/` | l'app complète : c'est ce dossier qu'il faut mettre en ligne |
+| `site/lib/` | les briques de calcul, sans dépendance entre écran et calcul |
+| `site/model/`, `site/ort/` | réseaux de neurones (découpés en morceaux) et leur moteur |
+| `site/voice/` | les 220 phrases du coach |
+| `tests/` | `test_*` : cas simulés à réponse connue ; `mesure_*` : sur données réelles ; `essai_seance.js`, `ecran.js` : dans un navigateur |
+| `donnees/` | lectures du réseau sur deux vidéos (positions des articulations, pas d'image) |
+| `outils/` | analyse en ligne de commande ; `brouillons/` : scripts de mise au point, chemins à adapter, non entretenus |
+| `voix/` | enregistrer de nouvelles phrases du coach (Python) |
+| `fabrication/` | refaire les réseaux de `site/model` (Linux ou WSL, rarement utile) |
+| `analyse_python/` | la voie lente et plus fine : scripts Python, vidéo coach (`SKILL.md` la décrit) |
+| `boxe-3d.skill` | le skill Claude correspondant |
+
+## Ajouter une phrase au coach
+
+1. L'écrire dans `site/lib/session.js`, atteignable depuis `phrases()` ; `npm test` signale un oubli.
+2. `node voix/phrases.js`
+3. Dans `voix/` : `pip install piper-tts sherpa-onnx soundfile numpy`, puis télécharger et décompresser `vits-piper-fr_FR-upmc-medium` dans `voix/x/` et `sherpa-onnx-whisper-small` dans `voix/w/` (versions `tts-models` et `asr-models` de github.com/k2-fsa/sherpa-onnx).
+4. `python make.py 0 1` puis `python pack.py`. Seules les phrases nouvelles sont enregistrées.
+
+Sans cela, l'app marche quand même : la voix du téléphone dit la phrase manquante.
+
+## Licences à respecter
+
+- Réseau de pose NLF : poids réservés à la recherche **non commerciale**.
+- Détecteur YOLOE (Ultralytics) : AGPL-3.0.
+- Voix « Pierre » (UPMC) : CC BY-SA 4.0, à créditer, déjà fait dans l'app.

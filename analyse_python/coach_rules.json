@@ -1,0 +1,17 @@
+{
+ "_": "Repères d'entraîneur, à ajuster selon le style et le niveau. limit = seuil, tolerance = écart admis entre les deux calculs.",
+ "tolerance": {"stance_width": 0.2, "stance_stagger": 8, "lead_foot": 0, "knee_L": 8, "knee_R": 8, "guard_low_L": 15, "guard_low_R": 15,
+   "guard_height_L": 6, "guard_height_R": 6, "speed": 0.6, "return": 0.1, "other_drop": 7, "shoulder_turn": 10, "hip_turn": 10, "head_motion": 8, "range": 12},
+ "rules": [
+  {"metric": "guard_low_{side}", "op": ">", "limit": 30, "theme": "Garde", "finding": "gant {side} sous le menton {v:.0f} % du temps hors frappe", "advice": "Gants à hauteur des pommettes entre les coups, coudes rentrés."},
+  {"metric": "other_drop", "per_punch": true, "op": ">", "limit": 15, "theme": "Garde", "finding": "l'autre main descend pendant {n} coups sur {total}, jusqu'à {v:.0f} cm sous le menton", "advice": "Garder la main qui ne frappe pas collée à la joue."},
+  {"metric": "return", "per_punch": true, "op": ">", "limit": 0.35, "theme": "Retour", "finding": "le gant revient lentement après {n} coups sur {total}, jusqu'à {v:.2f} s", "advice": "Ramener le poing au menton par le même chemin, aussi vite qu'à l'aller."},
+  {"metric": "stance_width", "op": "<", "limit": 1.1, "theme": "Appuis", "finding": "pieds serrés ({v:.1f} fois la largeur d'épaules)", "advice": "Écarter un peu plus les appuis pour la stabilité."},
+  {"metric": "stance_width", "op": ">", "limit": 2.0, "theme": "Appuis", "finding": "appuis très écartés ({v:.1f} fois la largeur d'épaules)", "advice": "Resserrer un peu pour se déplacer et pivoter plus vite."},
+  {"metric": "knee_L", "op": "<", "limit": 15, "theme": "Jambes", "finding": "jambe gauche presque tendue ({v:.0f}° de flexion)", "advice": "Garder les genoux fléchis, poids mobile."},
+  {"metric": "knee_R", "op": "<", "limit": 15, "theme": "Jambes", "finding": "jambe droite presque tendue ({v:.0f}° de flexion)", "advice": "Garder les genoux fléchis, poids mobile."},
+  {"metric": "hip_turn", "per_punch": true, "only": "rear_or_hook", "op": "<", "limit": 10, "theme": "Rotation", "finding": "hanches peu engagées sur {n} coups sur {total}, {v:.0f}° de rotation au minimum", "advice": "Lancer le coup par le pied et la hanche avant le bras."},
+  {"metric": "hip_turn", "per_punch": true, "only": "rear_direct", "op": ">", "limit": 30, "good": true, "theme": "Rotation", "finding": "hanches bien engagées sur {n} directs du bras arrière sur {total}, jusqu'à {v:.0f}° de rotation", "advice": "Point fort : à garder, en remontant l'autre main pendant le coup."},
+  {"metric": "head_motion", "op": "<", "limit": 12, "theme": "Tête", "finding": "tête presque fixe par rapport au bassin ({v:.0f} cm)", "advice": "Sortir la tête de l'axe après les enchaînements."}
+ ]
+}

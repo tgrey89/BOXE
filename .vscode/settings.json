@@ -1,0 +1,14 @@
+{
+  "files.exclude": {
+    "**/node_modules": true
+  },
+  "search.exclude": {
+    "site/ort": true,
+    "site/model": true,
+    "site/three.min.js": true,
+    "site/lib/body.js": true,
+    "outils/brouillons": true
+  },
+  "files.eol": "\n",
+  "editor.wordWrap": "on"
+}

@@ -1,0 +1,10 @@
+{
+  "video": "/chemin/vers/video.mov",
+  "workdir": "work",
+  "athlete": {"height_m": 1.76, "sex": "male", "stance": "auto", "gloves": true},
+  "camera": {"focal_35mm": 30},
+  "bag": {"top_px": [403, 725], "bottom_px": [408, 1250], "width_px": 136, "hook_px": [403, 540]},
+  "impacts": null,
+  "occluders_px": [],
+  "look": {"top": "#1d1e21", "shorts": "#141518", "socks": "#17181a", "hair": "#4a3426", "skin": "#c7987b"}
+}
