@@ -47,8 +47,8 @@ https://tgrey89.github.io/BOXE/ : GitHub Pages publie la branche `main` à chaqu
 
 1. L'écrire dans `site/lib/session.js` (ou `tournage.js`), atteignable depuis `phrases()` ; `npm test` signale un oubli.
 2. `node outils/voix/phrases.js`
-3. Dans `outils/voix/` : `pip install piper-tts sherpa-onnx soundfile numpy`, puis télécharger et décompresser `vits-piper-fr_FR-upmc-medium` dans `outils/voix/x/` et `sherpa-onnx-whisper-small` dans `outils/voix/w/` (versions `tts-models` et `asr-models` de github.com/k2-fsa/sherpa-onnx).
-4. `python make.py 0 1` puis `python pack.py`. Seules les phrases nouvelles sont enregistrées.
+3. Dans `outils/voix/`, avec une carte graphique de 8 Go : `pip install torch qwen-tts sherpa-onnx soundfile numpy` (torch pour CUDA), et décompresser `sherpa-onnx-whisper-small` dans `outils/voix/w/` (version `asr-models` de github.com/k2-fsa/sherpa-onnx).
+4. `python dire.py 3` (trois prises), `python choisir.py 0 1` (les note au calme et dans le bruit), `python pack.py` (garde la meilleure ; il faut `ffmpeg`). Seules les phrases nouvelles sont enregistrées.
 
 Sans cela, l'app marche quand même : la voix du téléphone dit la phrase manquante.
 
@@ -58,4 +58,4 @@ Sans cela, l'app marche quand même : la voix du téléphone dit la phrase manqu
 - Réseau de points du direct BlazePose (MediaPipe, Google) : Apache 2.0. Converti en onnx, sorties inutiles retirées.
 - Mouvements ayant servi à apprendre la profondeur du direct : mocap.cs.cmu.edu, Carnegie Mellon, base créée avec le financement NSF EIA-0196217, usage libre.
 - Détecteur YOLOE (Ultralytics) : AGPL-3.0.
-- Voix « Pierre » (UPMC) : CC BY-SA 4.0, à créditer, déjà fait dans l'app.
+- Voix de l'entraîneur : voix de synthèse créée avec Qwen3-TTS (Alibaba), Apache 2.0 ; aucune personne réelle imitée.
