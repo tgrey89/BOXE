@@ -4,7 +4,7 @@ torch.set_num_threads(12); torch.manual_seed(1); D = sys.argv[1]; NI = 91; steps
 xs = sorted(glob.glob(os.path.join(D, 'x_*.f32'))); X = [np.fromfile(f, 'f4').reshape(-1, NI) for f in xs]; Y = [np.fromfile(f.replace('x_', 'y_'), 'f4').reshape(-1, 2) for f in xs]
 xv, yv = torch.tensor(X[-1]), torch.tensor(Y[-1]); X, Y = np.concatenate(X[:-1]), np.concatenate(Y[:-1]); mu, sd = X.mean(0), X.std(0)+1e-3; print(X.shape, 'parts', np.bincount(Y[:, 0].astype(int))/len(Y))
 f = lambda x: ((x-torch.tensor(mu))/torch.tensor(sd)).clamp(-6, 6); X, Y = f(torch.tensor(X)), torch.tensor(Y); xv = f(xv)
-sizes = [NI, 40, 24, 4]; m = torch.nn.Sequential(*[q for i in range(3) for q in ([torch.nn.Linear(sizes[i], sizes[i+1])]+([torch.nn.ReLU()] if i < 2 else []))]); opt = torch.optim.AdamW(m.parameters(), 3e-3, weight_decay=1e-3); sc = torch.optim.lr_scheduler.CosineAnnealingLR(opt, steps); ce = torch.nn.CrossEntropyLoss(reduction='none')
+sizes = [NI, 56, 32, 4]; m = torch.nn.Sequential(*[q for i in range(3) for q in ([torch.nn.Linear(sizes[i], sizes[i+1])]+([torch.nn.ReLU()] if i < 2 else []))]); opt = torch.optim.AdamW(m.parameters(), 3e-3, weight_decay=1e-3); sc = torch.optim.lr_scheduler.CosineAnnealingLR(opt, steps); ce = torch.nn.CrossEntropyLoss(reduction='none')
 for i in range(steps):
     q = torch.randint(0, len(X), (4096,)); x = X[q]+.06*torch.randn(4096, NI); l = (ce(m(x), Y[q, 0].long())*Y[q, 1]).mean(); opt.zero_grad(); l.backward(); opt.step(); sc.step()
     if i % 1000 == 999:

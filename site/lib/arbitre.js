@@ -8,7 +8,7 @@ function Arbitre({ round = 120 } = {}) { let phase = 'place', since = null, gone
     if (phase === 'end') return out('Fin du combat');
     gone = see ? null : gone === null ? t : gone;
     if (phase === 'fight') { used += dt; if (hp[0] <= 0 || hp[1] <= 0 || used >= round) { phase = 'end'; return out('Fin du combat'); } if (gone !== null && t-gone > .8) { phase = 'lost'; since = null; } else return out(''); }
-    if (phase === 'count') { if (gone !== null && t-gone > .6) { phase = used ? 'lost' : 'place'; since = null; } else { const n = 3-(t-from); if (n <= 0) { phase = 'fight'; return out('Boxe !'); } return out('En garde', Math.ceil(n)); } }
+    if (phase === 'count') { if (gone !== null && t-gone > .6) { phase = used ? 'lost' : 'place'; since = null; } else { const n = 3-(t-from); if (n <= 0) { phase = 'fight'; return out('Boxe !'); } return out(see && !see.seen ? 'Recule un peu si tu peux' : 'En garde', Math.ceil(n)); } }
     /* place, lost: a second in full view, then the count */
     if (!ok) since = null; else if (since === null) since = t; if (since !== null && t-since >= .8) { phase = 'count'; from = t; fresh = true; return out('En garde', 3); }
     return out(!see ? phase === 'lost' ? 'Je ne te vois plus' : 'Place-toi devant la caméra' : !see.feet ? 'Recule : je ne vois pas tes pieds' : !see.head ? 'Recule : je ne vois pas ta tête' : 'Ne bouge plus'); }
