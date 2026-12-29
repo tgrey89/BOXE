@@ -1,7 +1,7 @@
 /* node serveur.js [port] [--ouvrir] : the app on http://localhost:8080, for this computer only. No package needed. The camera only works on localhost or https.
    The tests use the same server: serve({ files: { '/x': path }, change: { 'app.js': text => text } }) */
 const http = require('http'), fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, 'site');
-const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.wasm': 'application/wasm', '.mp3': 'audio/mpeg' };
+const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.wasm': 'application/wasm', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
 /* the last three: an isolated page may calculate on several cores (site/sw.js does the same online) */
 const HEAD = { 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp', 'cross-origin-resource-policy': 'same-origin' };
 function serve({ files = {}, change = {} } = {}) {
