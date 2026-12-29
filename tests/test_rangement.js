@@ -10,4 +10,7 @@ no('pas de copie ni de brouillon',F.filter(f=>/(copie|copy|backup|brouillon|\.ba
 const text=F.filter(f=>/\.(js|py|sh|md|json|html|bat|yml)$/.test(f)&&!/^site\/(ort|three|lib\/body)/.test(f)&&f!=='tests/test_rangement.js');
 no('pas de chemin de ce PC',text.filter(f=>/[A-Z]:[\\/]+Users[\\/]/i.test(fs.readFileSync(path.join(ROOT,f),'utf8'))));
 const html=fs.readFileSync(path.join(ROOT,'site/index.html'),'utf8');no('site/ ne charge rien d’ailleurs',[...html.matchAll(/(?:src|href)="(https?:[^"]+)"/g)].map(m=>m[1]));no('chaque script de la page existe',[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(s=>!fs.existsSync(path.join(ROOT,'site',s))));
+/* against what is online: a changed site/ needs a new number, or nobody can tell which version a phone runs */
+const number=s=>(s.match(/n: '([\d.]+)'/)||[])[1];let old=null,moved=[];try{moved=git(['diff','-z','--name-only','origin/main','--','site']);old=number(git(['show','origin/main:site/lib/version.js']).join(''))}catch(e){}
+no('nouveau numéro dans site/lib/version.js quand site/ change',old&&old===number(fs.readFileSync(path.join(ROOT,'site/lib/version.js'),'utf8'))?moved:[]);
 no('chaque test est lancé par npm test',F.filter(f=>/^tests\/test_.*\.js$/.test(f)).map(f=>f.slice(11,-3)).filter(t=>!fs.readFileSync(path.join(__dirname,'tout.js'),'utf8').includes(`'${t}'`)));process.exit(bad?1:0);

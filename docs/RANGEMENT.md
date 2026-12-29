@@ -24,3 +24,4 @@
 6. Un nouveau `tests/test_*.js` s'ajoute à la liste de `tests/tout.js`.
 7. Tout fichier texte lu ou écrit en Python précise `encoding='utf-8'`.
 8. Un changement d'un fichier de `site/model` ou `site/ort` impose de changer `V` dans `site/lib/model.js`, sinon les téléphones gardent l'ancien.
+9. Une mise en ligne qui touche `site/` change le numéro et la date dans `site/lib/version.js` : ils s'affichent en bas de l'accueil et dans le bilan.
