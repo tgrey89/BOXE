@@ -28,7 +28,7 @@ function Boxer(o){ // {seq:[{t (impact),hand,move,shift(cm),yaw}],size,view (deg
   // pieds : avant/arrière dans l'axe de la cible, un peu écartés de côté
   const across=.38,fA=Math.sqrt(1-across*across)*stance,lat=across*stance,lead=[sg*lat/2,0,fA/2],rear=[-sg*lat/2,0,-fA/2],L=(o.load??.42)+.02*Math.sin(1.1*t+ph[0]),W=len(sub(lead,rear));
   let c=add(rear,mul(sub(lead,rear),L+cm/100/W));const sway=[.012*Math.sin(1.7*t+ph[1]),0,.012*Math.sin(1.3*t+ph[2])];c=add(c,sway);const tr=.6;
-  const base=add(rear,mul(sub(lead,rear),L)),pel=add(base,mul(sub(c,base),.8)),che=add(base,mul(sub(c,base),1.2)),hip=.84*size-.03,sho=hip+TR*size;
+  const base=add(rear,mul(sub(lead,rear),L)),pel=add(base,mul(sub(c,base),.8)),che=add(base,mul(sub(c,base),1.2)),hip=(.84+(o.stand||0))*size-.03,sho=hip+TR*size;
   const dir=(a)=>[Math.cos(a*DEG)*1,0,sg*Math.sin(a*DEG)*1]; // axe droite->gauche
   const dy=dir(yaw),dh=dir(hy),J=Array.from({length:33},()=>[0,0,0]),S=[],set=(i,p)=>{J[i]=p};
   /* esquives : o.dodges [{t (tête la plus loin), side, kind: slip | roll, amp (m), dip (m), slow}] */let gx=0,gy=0;for(const d of o.dodges||[]){const u=(t-d.t)/(d.slow||1),s=d.side==='L'?1:-1,a=d.amp??.2;if(d.kind==='roll'){gx+=s*a*(u<-.2?-.5*sm((u+.55)/.3):u<.05?-.5+1.5*sm((u+.25)/.3):sm(1-(u-.1)/.35))*(u>-.55?1:0);gy+=(d.dip??.2)*(u<-.22?sm((u+.5)/.28):sm(1-(u+.22)/.4))}else{const b=u<0?sm((u+.25)/.25):sm(1-(u-.08)/.32);gx+=s*a*b;gy+=(d.dip??.04)*b}}

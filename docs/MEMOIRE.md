@@ -29,6 +29,8 @@
 - Apprise sur le seul boxeur simulé, la profondeur s'effondre sur de vrais boxeurs (10 coups sûrs sur 106). Il faut les mouvements réels de Carnegie Mellon : `outils/leger/gen.js` mélange les deux. Boxeurs gardés pour l'examen : 14_03, 17_10, 80_10.
 - Un réseau plus grand n'apporte rien. Remettre les points d'aplomb avec l'inclinaison du téléphone améliore l'écartement des pieds (erreur 0,37 -> 0,24 largeur d'épaules).
 - Vidéo rejouée par le mannequin, à 15 images/s : 26,5 coups sûrs sur 34, 0 inventé. Peau foncée ou claire, noir et blanc, faible lumière : 26,5 à 27,5. Vrais boxeurs (capteurs, bruit simulé) : 102 sur 156, 17 en trop.
+- Base triplée (24 lots, 70 h, avec esquives) : pas de gain prouvé. Quatre apprentissages donnent 117, 103, 107 et 99 coups sur 156, avec 14, 16, 20 et 13 en trop, contre 102 et 17 en ligne : le hasard d'un apprentissage à l'autre vaut une dizaine de coups. En faire au moins deux avant de conclure. Réseau non remplacé.
+- Jambes tendues (2,5° vrai) lues à 30-40° par tous les réseaux : « Plie les genoux » ne sort presque jamais. Des jambes tendues dans la simulation (`stand`) n'y changent presque rien.
 - Gros gants noirs : BlazePose y place mal le poignet, plus de coups inventés.
 - Refaire : `gen.js` (graines 1 à 8, 700 séquences, fichiers .bvh), `apprendre.py dossier 8 16000 480`, `reseau.py full.onnx profondeur.bin site`, tailles dans `model.js`.
 
