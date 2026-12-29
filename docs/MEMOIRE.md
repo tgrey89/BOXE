@@ -42,6 +42,10 @@
 - Le coach attaque (option « Le coach attaque ») : esquive latérale ou rotative demandée, le mannequin fait le geste à la place du boxeur (images de `outils/esquive.js`), le passage du coup est en rouge (un gant qui arrivait a été jugé incompréhensible), 35 % des annonces. Lu sur la tête à l'image, sans profondeur : 12 cm de côté, 10 cm vers le bas pour la rotative.
 - Un boxeur déplace la tête de 15 à 30 cm en frappant : un déplacement accompagné d'un coup (-0,3 à +0,15 s) est écarté. Vert par hasard dans une fenêtre d'une seconde, sur vrais mouvements : 18 à 30 % en latérale, 0 à 17 % en rotative (53 % sans cette règle sur la vidéo de shadow). Simulé : 98 à 100 % des esquives de 20 cm vues à 10 et 15 images/s.
 
+## Filmer pour le réseau
+
+- `site/lib/tournage.js` : « Filmer mes gestes », gestes dictés un par bip, vidéo et liste des instants (`.txt`) partagées à la main. Rien n'est envoyé : le dépôt est public. Les fichiers vont dans `local/`.
+
 ## Jamais testé
 
 - Esquives d'une vraie personne à qui le coach les demande.

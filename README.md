@@ -45,7 +45,7 @@ https://tgrey89.github.io/BOXE/ : GitHub Pages publie la branche `main` à chaqu
 
 ## Ajouter une phrase au coach
 
-1. L'écrire dans `site/lib/session.js`, atteignable depuis `phrases()` ; `npm test` signale un oubli.
+1. L'écrire dans `site/lib/session.js` (ou `tournage.js`), atteignable depuis `phrases()` ; `npm test` signale un oubli.
 2. `node outils/voix/phrases.js`
 3. Dans `outils/voix/` : `pip install piper-tts sherpa-onnx soundfile numpy`, puis télécharger et décompresser `vits-piper-fr_FR-upmc-medium` dans `outils/voix/x/` et `sherpa-onnx-whisper-small` dans `outils/voix/w/` (versions `tts-models` et `asr-models` de github.com/k2-fsa/sherpa-onnx).
 4. `python make.py 0 1` puis `python pack.py`. Seules les phrases nouvelles sont enregistrées.
