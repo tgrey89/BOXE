@@ -1,6 +1,6 @@
 """python apprendre.py dossier sortie.json [pas] : apprend quel coup part, sur x_*.f32 et y_*.f32 (simuler.js) -> poids lus par site/lib/gestes.js"""
 import numpy as np, torch, glob, json, sys, os
-torch.set_num_threads(12); torch.manual_seed(1); D = sys.argv[1]; NI = 91; steps = int(sys.argv[3]) if len(sys.argv) > 3 else 5000
+torch.set_num_threads(12); torch.manual_seed(1); D = sys.argv[1]; NI = 93; steps = int(sys.argv[3]) if len(sys.argv) > 3 else 5000
 xs = sorted(glob.glob(os.path.join(D, 'x_*.f32'))); X = [np.fromfile(f, 'f4').reshape(-1, NI) for f in xs]; Y = [np.fromfile(f.replace('x_', 'y_'), 'f4').reshape(-1, 2) for f in xs]
 xv, yv = torch.tensor(X[-1]), torch.tensor(Y[-1]); X, Y = np.concatenate(X[:-1]), np.concatenate(Y[:-1]); mu, sd = X.mean(0), X.std(0)+1e-3; print(X.shape, 'parts', np.bincount(Y[:, 0].astype(int))/len(Y))
 f = lambda x: ((x-torch.tensor(mu))/torch.tensor(sd)).clamp(-6, 6); X, Y = f(torch.tensor(X)), torch.tensor(Y); xv = f(xv)
