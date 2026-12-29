@@ -76,7 +76,10 @@
 - Endurance (`lib/souffle.js`), pour les deux boxeurs : frapper et être touché la vident ; elle réduit la force des coups et augmente la vie perdue ; au-delà de trois coups en deux secondes, chaque coup coûte plus ; à zéro la vue vacille jusqu'à 25 % et les coups ne font presque plus rien, et s'il insiste tout devient noir (demande de l'utilisateur). Réglage choisi, à ajuster après essai.
 - Enregistrement (case à cocher) : vidéo et `.txt` des gestes lus, remis au boxeur à la fin, jamais envoyés. À ranger dans `local/`, puis `node outils/combat/relire.js`.
 - Pieds un peu hors de l'image : accepté (petite pièce), mais l'écart des pieds n'est alors pas jugé.
-- Seuils des coups réglés et essayés sur le même film : à confirmer sur un autre. La force est un repère de jeu.
+- Coups lus par un petit réseau (`lib/gestes.js`, poids `site/combat/coups.json`), appris sur 1 800 boxeurs simulés, gestes serrés compris. Boxeurs jamais vus : 98 % vus et 95 % du bon type (ancienne règle : 79 % et 69 %, uppercut serré 26 % vus). Film de l'utilisateur : 26 à 28 bons types sur 28, mais il a guidé le réglage de la simulation. `shadow.json` : 33 à 38 coups pour 34 donnés, types inconnus. Jamais essayé en direct.
+- Refaire les poids : `simuler.js` par morceaux, puis `apprendre.py` (torch), dans `outils/combat/`.
+- Quatre niveaux d'adversaire (`LEVELS`), réglés par `niveaux.js` contre des boxeurs simulés qui ne réagissent pas ; l'utilisateur gagnait facilement en 1.9, à peu près l'actuel Facile.
+- La force est un repère de jeu.
 - Choix de l'utilisateur : vue 3/4 par défaut ; un vrai pas de côté fait faire un pas de côté au mannequin ; plier les genoux est suivi, et l'adversaire plie aussi ; garde haute et basse, esquive latérale et rotative ; force = vitesse x rotation x écartement des pieds.
 - Plus tard : la voix du coach pour les commentaires du combat ; styles d'adversaires (mobile, pression, contreur, puncheur), sans nom de boxeur connu.
 

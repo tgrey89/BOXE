@@ -6,7 +6,7 @@
 |---|---|---|
 | `site/` | l'app, et rien d'autre : tout ce qui s'y trouve est en ligne | oui |
 | `site/lib/` | une brique de calcul par fichier, sans accès à l'écran | oui |
-| `site/combat/` | gestes et bruits du mode combat, gestes fabriqués par `outils/combat/` | oui |
+| `site/combat/` | gestes, bruits et poids de lecture des coups du mode combat, fabriqués par `outils/combat/` (sauf les bruits) | oui |
 | `site/img/` | images de l'app, fabriquées par `outils/` | oui |
 | `tests/` | `test_*` : cas simulés, lancés par `npm test` ; `mesure_*` : sur `donnees/` ; `essai_*` et `ecran.js` : dans un navigateur | oui |
 | `outils/` | commandes lancées à la main ; `voix/` : phrases du coach ; `reseaux/` et `leger/` : fabrication de `site/model` | oui |
