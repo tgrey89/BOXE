@@ -3,7 +3,7 @@ import json, os, subprocess
 import cv2, numpy as np
 from common import load, wp, meta, frames
 c = load(); m = meta(c); F = frames(c); H = np.load(wp(c, 'camera.npz'))['H']; fps = m['fps']; T = m['n']
-punches = json.load(open(wp(c, 'punches.json')))
+punches = json.load(open(wp(c, 'punches.json'), encoding='utf-8'))
 w = 540; h = int(round(w*m['h']/m['w']/2))*2
 def frame(n, slow):
     a = cv2.warpPerspective(cv2.imread(F[n]), np.linalg.inv(H[n]), (m['w'], m['h']), borderMode=cv2.BORDER_REPLICATE)
@@ -26,6 +26,6 @@ def enc(name, gen, audio):
 au = wp(c, 'audio.wav') if os.path.exists(wp(c, 'audio.wav')) else None
 enc(wp(c, 'q1.mp4'), (frame(n, False) for n in range(T)), au)
 enc(wp(c, 'q2.mp4'), (frame(n, True) for n in range(T) for _ in range(4)), None)
-open(wp(c, 'list.txt'), 'w').write('file q1.mp4\nfile q2.mp4\n')
+open(wp(c, 'list.txt'), 'w', encoding='utf-8').write('file q1.mp4\nfile q2.mp4\n')
 subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-i',wp(c, 'list.txt'),'-c','copy',wp(c, 'out/boxe_annotee.mp4')], check=True)
 print('video ok')

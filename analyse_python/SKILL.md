@@ -13,8 +13,8 @@ vidéo côte à côte, CSV des positions, constats de coach avec niveau de confi
 | besoin | voie | durée (CPU 2 cœurs, 5 s de vidéo) |
 |---|---|---|
 | Vidéo envoyée, on veut le meilleur rendu, la vidéo coach, le CSV | scripts Python, « Déroulé » ci-dessous | 5 à 10 min |
-| Premier regard sur une vidéo : coups, conseils | `node phone/run_node.js` | 40 s |
-| L'utilisateur veut le faire seul sur son téléphone, sans ordinateur | app `phone/` publiée en artifact, « App iPhone » | selon le téléphone |
+| Premier regard sur une vidéo : coups, conseils | `node outils/analyse.js` | 40 s |
+| L'utilisateur veut le faire seul sur son téléphone, sans ordinateur | app `site/` publiée en artifact, « App iPhone » | selon le téléphone |
 
 ## Déroulé
 
@@ -48,7 +48,7 @@ vidéo côte à côte, CSV des positions, constats de coach avec niveau de confi
 | s2b_body3d | frames, masque, caméra | body3d.npz (estimation 3D directe du corps, modèle NLF) |
 | s4_bag | config.bag | bag.npz (géométrie, balancement) |
 | s5_body | config.athlete | body.npz (mannequin Anny à la taille, carrure par sexe) |
-| figure | body.npz | corps habillé : t-shirt et short amples, cheveux, yeux, sourcils, barbe (utilisé par s8_export et `phone/make_body.py`) |
+| figure | body.npz | corps habillé : t-shirt et short amples, cheveux, yeux, sourcils, barbe (utilisé par s8_export et `outils/reseaux/make_body.py`) |
 | s6_solve | tout ce qui précède | punches.json, fit.npz, fit_alt.npz |
 | punches.py | ajustement, son | coups (main, type, instant) ; sans sac : allonge du bras vue par le modèle 3D direct |
 | s7_coach | fits, coups | coach.json, stills/ |
@@ -68,11 +68,11 @@ Le retour en garde n'est pas jugé quand la même main double avant de revenir.
 
 ## App iPhone (tout sur le téléphone, sans ordinateur)
 
-`phone/site` : page qui filme ou charge une vidéo, estime le corps dans Safari (puce graphique, sinon processeur), et affiche mannequin 3D, coups modifiables et passage coach. La vidéo ne quitte pas le téléphone.
+`site` : page qui filme ou charge une vidéo, estime le corps dans Safari (puce graphique, sinon processeur), et affiche mannequin 3D, coups modifiables et passage coach. La vidéo ne quitte pas le téléphone.
 
-1. `sh phone/build.sh` : télécharge et convertit le réseau, ajoute les bibliothèques (fichiers trop gros pour le skill).
-2. Publier tout `phone/site` en artifact privé. Environ 82 Mo pour 64 Mo par envoi : d'abord `ort/` et la page, puis `model/`. Le téléphone télécharge 17 Mo pour trouver le sac ou la boule, puis 42 Mo pour le corps 3D, par morceaux de 4 Mo gardés en mémoire si possible.
-3. Après un changement de gabarit : `python phone/make_body.py phone/site/lib/body.js male:<body.npz> female:<body.npz>` refait `lib/body.js` (les `body.npz` viennent de s5_body, un par sexe).
+1. `sh outils/reseaux/build.sh` : télécharge et convertit le réseau, ajoute les bibliothèques (fichiers trop gros pour le skill).
+2. Publier tout `site` en artifact privé. Environ 82 Mo pour 64 Mo par envoi : d'abord `ort/` et la page, puis `model/`. Le téléphone télécharge 17 Mo pour trouver le sac ou la boule, puis 42 Mo pour le corps 3D, par morceaux de 4 Mo gardés en mémoire si possible.
+3. Après un changement de gabarit : `python outils/reseaux/make_body.py site/lib/body.js male:<body.npz> female:<body.npz>` refait `lib/body.js` (les `body.npz` viennent de s5_body, un par sexe).
 
 Sac et boule sont cherchés sur trois images du début, deux doivent être d'accord (un poing flou ressemble à une boule), et les points placés sur la première image (`target.js`, détecteur YOLOE réduit à deux noms, licence AGPL-3.0) ; l'utilisateur vérifie. Sur trois vidéos : 3 à 12 px d'écart avec un placement à la main, 2 débuts de passage sur 76 pris à tort pour une boule dans la pièce sans matériel. Le passage peut commencer boule en mouvement : l'app la cherche sur 7 images, en déduit le pied (axe de la poire), prend la plus nette comme modèle et fait passer le suivi par ces positions (écart médian 4 à 20 px selon le départ). En ligne de commande, partir d'une image où elle est au repos.
 
@@ -91,7 +91,7 @@ Trois briques séparées : `eye.js` regarde (coups finis, hauteur des poings, ap
 - Vidéo réelle de face, 34 coups repérés à la main : 30 vus à 30 images/s, 28 à 15, 21 à 10 ; 0 ou 1 en trop ; retard médian 0,2 s.
 - Verdict : vert et son clair quand la série est faite, rouge et son grave sinon, puis la série est redemandée une fois. Un coup court ou mal vu (`state().faint` : aller-retour du poing de plus de 11 cm) ne compte pas dans les totaux, mais suffit pour ne pas mettre un rouge injuste. Pas de rouge sous 9 images/s. `tests/mesure_vert_rouge.js` : séries réussies vues vertes à 90 % à 15 images/s.
 - Conseils sur les bras : bras pas tendu sur un direct annoncé (coude < 130°), crochet bras tendu (> 150°), coude écarté en garde (> 26 cm), autre main qui tombe, retour lent.
-- Voix : `site/voice/coach.mp3` et `.json`, enregistrées par `phone/voice/{make,pack}.py` (Piper, voix « Pierre » du corpus UPMC, CC BY-SA 4.0, à créditer ; hauteur x 0,82 à 0,84). Chaque phrase est relue par reconnaissance vocale, la meilleure prise est gardée. Une phrase nouvelle doit passer par `Session.phrases()`, sinon c'est la voix du téléphone qui la dit. Les mots isolés s'entendent mal : « la gauche, la droite ! » et non « gauche, droite ».
+- Voix : `site/voice/coach.mp3` et `.json`, enregistrées par `outils/voix/{make,pack}.py` (Piper, voix « Pierre » du corpus UPMC, CC BY-SA 4.0, à créditer ; hauteur x 0,82 à 0,84). Chaque phrase est relue par reconnaissance vocale, la meilleure prise est gardée. Une phrase nouvelle doit passer par `Session.phrases()`, sinon c'est la voix du téléphone qui la dit. Les mots isolés s'entendent mal : « la gauche, la droite ! » et non « gauche, droite ».
 - `tests/test_session.js` : 18 boxeurs simulés, chacun avec un défaut ; le coach doit parler de ce défaut et d'aucun autre.
 - Figer l'image avant de la lire : sinon le squelette est dessiné sur l'image suivante.
 - La main (gauche ou droite) est vérifiée ; le type de coup (crochet ou direct) ne l'est pas.
@@ -123,11 +123,11 @@ Pièges rencontrés : chercher la boule sur tout le passage, pas seulement au d�
 Profils (`shape.js`) : proportions lues sur des images de face, bras écartés, en gros plan par membre, puis corrigées du tassement du réseau vers un corps moyen (`calibrate.js` : il ne montre que la moitié d'un écart réel). Contrôle sur mannequins connus : 3 cm sur l'envergure, 1 cm sur les épaules, 2 cm sur l'entrejambe ; jamais comparé à une personne mesurée au ruban. Saisie au mètre ruban possible.
 
 Double en direct (`double.js`, `mirror` dans `app.js`) : image et mannequin côte à côte ou superposés, mesure en marchant, consignes à voix haute. Demande la capacité `camera` de l'artifact (la déclarer) ; bloquée dans l'application Claude, elle marche dans Safari ; sinon la même vérification se fait sur une vidéo filmée. Les morceaux du modèle s'appellent `.wasm` : avec d'autres extensions, l'hébergement avec capacités peut refuser de les servir.
-Un coup dans le vide n'est donc pas compté. Il faut la voir de profil : son mouvement vers la caméra n'est pas mesuré. Ce mode n'existe que dans `phone/`, pas dans les scripts Python.
+Un coup dans le vide n'est donc pas compté. Il faut la voir de profil : son mouvement vers la caméra n'est pas mesuré. Ce mode n'existe que dans `site/`, pas dans les scripts Python.
 Boxeur coupé par le cadre : jambes devinées, et aucun conseil sur les appuis, les genoux ou les hanches qu'on ne voit pas ; une main hors cadre revient en garde.
 
-Mêmes calculs en ligne de commande : `node phone/run_node.js video.mov 1.5 5 sortie.json 1.76 male [sac.json]`. Tests : `node phone/tests/test_arm.js`, `node phone/tests/test_ball.js`.
-Modules `phone/site/lib` : `swing` (loi du pendule du sac et de la boule), `target` (trouve le sac ou la boule), `track` (détection, cadrage, tremblement), `scene` (inclinaison, sac), `solve` (corps), `boxing` (coups, coach), `pipeline` (assemblage), `body` (gabarits homme et femme), `shape` (proportions d'une personne), `sound` (piste son).
+Mêmes calculs en ligne de commande : `node outils/analyse.js video.mov 1.5 5 sortie.json 1.76 male [sac.json]`. Tests : `node tests/test_arm.js`, `node tests/test_ball.js`.
+Modules `site/lib` : `swing` (loi du pendule du sac et de la boule), `target` (trouve le sac ou la boule), `track` (détection, cadrage, tremblement), `scene` (inclinaison, sac), `solve` (corps), `boxing` (coups, coach), `pipeline` (assemblage), `body` (gabarits homme et femme), `shape` (proportions d'une personne), `sound` (piste son).
 Durée : de 3 s à toute la vidéo (3 min au plus). Le temps de calcul est proportionnel ; un bouton arrête en route et garde ce qui est fait, et le calcul s'arrête seul si la personne sort de l'image plus de 1,5 s.
 Pas encore dans l'app : export de la vidéo coach en MP4. Vitesse sur un vrai iPhone : non mesurée.
 
@@ -157,7 +157,7 @@ serveur à lancer sur un ordinateur. Installation : `server/INSTALLER.md`. Une s
 - `python tests/test_coach.py` : mesures du coach sur cas analytiques.
 - `python tests/synthetic.py` : mouvement connu rejoué sur un autre gabarit, points bruités, main cachée ; donne l'erreur réelle de l'ajustement.
   Il ne teste pas les détecteurs de pose, et le mouvement de référence vient du même modèle : erreur optimiste.
-  `tests/motion.npz` est produit par `tests/make_motion.py <workdir> <taille_m>`.
+  `donnees/motion.npz` (mouvement réel, non publié) est produit par `tests/make_motion.py <workdir> <taille_m>`.
 - Résultat de référence (`tests/reference_result.json`, bruit 4 px, estimation 3D bruitée de 8°, gabarit 0,70 contre 0,58), médiane :
   tête et épaules 4 cm, bassin 3 cm, genoux 2 cm, poignet visible 4 cm, poignet masqué 7 cm ; vitesse de pointe 0,15 m/s (max 0,7) ;
   largeur d'appuis 0,02 ; genoux 2 à 4° ; rotation des hanches 7° (max 23°) ; mouvement de tête 1,5 cm.
@@ -189,6 +189,6 @@ Deux téléphones (non pris en charge ici) : voir OpenCap ou Pose2Sim.
 - Inclinaison du téléphone : dans une pièce à motifs (papier peint, plancher), les lignes trompent le calcul (20° d'erreur vus). Si `s3_camera` affiche « ATTENTION », l'inclinaison est supposée nulle : le signaler.
 - Vidéo réelle dans le coin (app, `sync`) : sur téléphone un saut dans la vidéo prend du temps, et un nouveau saut annule le précédent. Un seul saut à la fois, la 3D attend la vidéo au départ, les petits écarts se rattrapent par la vitesse ; `play()` est appelé dans le geste de l'utilisateur.
 - Son (app, `sound.js`) : les iPhone récents enregistrent une piste AAC et une piste spatiale (apac) ; on extrait l'AAC du .mov, sinon le navigateur peut tout refuser. Son illisible : la page le dit, et `boxing.find` garde les coups dont le gant arrive au sac. Un coup se cale sur le bruit le plus proche de l'arrivée du gant, pas sur la chaîne qui claque ensuite.
-- Impacts (app, `boxing.contact`) : les phalanges touchent la surface, poing selon sa normale. `strike` cherche contact, coude et poignet (22° au plus) ; une correction en profondeur coûte peu, une correction visible à l'image coûte cher ; `fitDistance` cale la distance du sac sur l'ensemble des coups. Contrôle : `phone/tests/mesure_impacts.js` (angle attendu sous 5°, pénétration 1 cm). La chaîne Python (scripts/) garde l'ancien contact, au plus près seulement.
+- Impacts (app, `boxing.contact`) : les phalanges touchent la surface, poing selon sa normale. `strike` cherche contact, coude et poignet (22° au plus) ; une correction en profondeur coûte peu, une correction visible à l'image coûte cher ; `fitDistance` cale la distance du sac sur l'ensemble des coups. Contrôle : `tests/mesure_impacts.js` (angle attendu sous 5°, pénétration 1 cm). La chaîne Python (scripts/) garde l'ancien contact, au plus près seulement.
 - Anny : `gender` vaut 0 pour un homme et 1 pour une femme (l'inverse de MakeHuman). Regarder le mannequin rendu après tout changement de gabarit : vêtements moulants, visage lisse et taille fine le font passer pour une femme même avec `gender=0`.
 - Mouvements saccadés : regarder des images qui se suivent, vues de dessus comprises, pas seulement des poses isolées. La profondeur de la main tremble bien plus que sa position à l'image : la lisser davantage, garder l'allonge donnée par le coude, et ne lisser fort que les mains lentes.

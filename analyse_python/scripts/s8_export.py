@@ -8,7 +8,7 @@ import figure
 c = load(); m = meta(c); f, R, cc = cam(c); W_, H_, T, fps = m['w'], m['h'], m['n'], m['fps']
 here = os.path.dirname(os.path.abspath(__file__)); os.makedirs(wp(c, 'out'), exist_ok=True)
 body = dict(np.load(wp(c, 'body.npz'))); fit = np.load(wp(c, 'fit.npz')); two = os.path.exists(wp(c, 'fit_alt.npz')); alt = np.load(wp(c, 'fit_alt.npz')) if two else fit
-o = np.load(wp(c, 'obs.npz')); punches = json.load(open(wp(c, 'punches.json'))); coach = json.load(open(wp(c, 'coach.json')))
+o = np.load(wp(c, 'obs.npz')); punches = json.load(open(wp(c, 'punches.json'), encoding='utf-8')); coach = json.load(open(wp(c, 'coach.json'), encoding='utf-8'))
 V0, F, Wd, opt = body['V'], body['F'], body['Wd'], [str(x) for x in body['opt']]; Kw = body['Kw']; bh = body['bh']
 GR, Gt, kp, HC = fit['GR'], fit['Gt'], fit['kp'], float(fit['cam_height']); nB = len(opt); height = c['athlete']['height_m']
 def conv(p): return np.stack([p[...,0], HC-p[...,1], -p[...,2]], -1)       # viewer: y up, floor at 0
@@ -75,7 +75,7 @@ quality = dict(reproj_px=round(float(np.median(err)),1), silhouette_iou=round(fl
                         frames_over_3cm=[int(i) for i in np.where(fit['penetration'] > .03)[0]]))
 if 'excess' in fit: quality['joint_overshoot_deg'] = dict(max=round(float(fit['excess'].max()),1), joint=str(fit['excess_names'][int(fit['excess'].argmax())]))
 if not two: quality.pop('repeat_cm')
-json.dump(quality, open(wp(c, 'out/quality.json'), 'w'), indent=1)
+json.dump(quality, open(wp(c, 'out/quality.json'), 'w', encoding='utf-8'), indent=1)
 note = (f"Corps complet (modèle Anny, {height:.2f} m) ajusté aux {T} images, une seule caméra. Écart médian à la vidéo : {quality['reproj_px']:.0f} px ; "
         f"recouvrement de silhouette : {100*quality['silhouette_iou']:.0f} %. "
         + ("" if not two else "Écart médian entre deux calculs indépendants : " + ', '.join(f"{n.replace('_g',' gauche').replace('_d',' droit').replace('tete','tête').replace('epaules','épaules')} {v[0]:.0f} cm" for n, v in quality['repeat_cm'].items()) + '. ')
@@ -96,10 +96,10 @@ data = dict(n=T, fps=fps, nv=len(V), nb=nB, groups=groups, v=b64(np.round(V*8000
     br=float(bag['r']) if bag else 0, hook=r3(conv(bag['hook'])) if bag else None, center=r3(center), S=r3(speed), vis=r3(vis), iou=r3(iou), imp=imp,
     coach=coach, look=c['look'], cam=dict(pos=[0,HC,0], right=r3(conv(R[0])-conv(0*R[0])), up=r3(-(conv(R[1])-conv(0*R[1]))),
     fwd=r3(conv(R[2])-conv(0*R[2])), fov=float(2*np.degrees(np.arctan(H_/2/f))), aspect=W_/H_))
-t = open(os.path.join(here, '..', 'viewer', 'template.html')).read()
+t = open(os.path.join(here, '..', 'viewer', 'template.html'), encoding='utf-8').read()
 t = t.replace('__DATA__', json.dumps(data, separators=(',',':'))).replace('__NOTE__', json.dumps(note, ensure_ascii=False))
-open(wp(c, 'out/index.html'), 'w').write(t)
-with open(wp(c, 'out/positions_3D.csv'), 'w', newline='') as fh:
+open(wp(c, 'out/index.html'), 'w', encoding='utf-8').write(t)
+with open(wp(c, 'out/positions_3D.csv'), 'w', newline='', encoding='utf-8') as fh:
     wr = csv.writer(fh, delimiter=';')
     names = ['nez','oeil_g','oeil_d','oreille_g','oreille_d','epaule_g','epaule_d','coude_g','coude_d','poignet_g','poignet_d','hanche_g','hanche_d','genou_g','genou_d','cheville_g','cheville_d','orteil_g','orteil_d','petit_orteil_g','petit_orteil_d','talon_g','talon_d','gant_g','gant_d']
     origin = bag['hook'] if bag else kp[0,[11,12]].mean(0)

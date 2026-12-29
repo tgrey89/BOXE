@@ -1,12 +1,22 @@
+# Outils installés et fichiers produits
 node_modules/
+__pycache__/
 captures/
-voix/out/
-voix/x/
-voix/w/
-fabrication/build/
+outils/voix/out/
+outils/voix/x/
+outils/voix/w/
+outils/voix/phrases.json
+outils/reseaux/build/
+
+# Jamais publiés (dépôt public) : mouvements réels, brouillons, archives
+donnees/
+local/
+
+# Vidéos, images et modèles : jamais dans git
 *.mov
 *.MOV
 *.mp4
-# Depot public : mouvements reels et brouillons restent sur le PC
-donnees/
-outils/brouillons/
+*.MP4
+*.npz
+*.zip
+*.skill

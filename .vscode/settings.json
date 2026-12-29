@@ -7,7 +7,7 @@
     "site/model": true,
     "site/three.min.js": true,
     "site/lib/body.js": true,
-    "outils/brouillons": true
+    "local": true
   },
   "files.eol": "\n",
   "editor.wordWrap": "on"

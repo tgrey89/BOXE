@@ -4,7 +4,7 @@ penalty(angles, lim, fps) -> scalar, zero inside the ranges of anatomy.json, ste
 excess(angles, lim) -> {name: worst overshoot in degrees}, used as a check"""
 import json, os
 import torch
-LIM = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'anatomy.json')))
+LIM = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'anatomy.json'), encoding='utf-8'))
 D = 180/torch.pi
 
 def acos(x): return torch.acos(x.clamp(-1+1e-6, 1-1e-6))*D

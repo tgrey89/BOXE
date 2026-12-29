@@ -6,12 +6,15 @@
   "scripts": {
     "start": "node serveur.js",
     "test": "node tests/tout.js",
-    "mesures": "node tests/mesure_oeil.js && node tests/mesure_vert_rouge.js",
-    "essai": "node tests/essai_seance.js fake",
-    "analyse": "node outils/run_node.js"
+    "mesures": "node tests/mesure_oeil.js && node tests/mesure_vert_rouge.js && node tests/mesure_comptage.js",
+    "essai": "node tests/essai_camera.js && node tests/essai_seance.js fake",
+    "analyse": "node outils/analyse.js"
   },
   "devDependencies": {
     "onnxruntime-node": "1.22.0",
-    "playwright": "^1.50.0"
+    "playwright": "1.66.1"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

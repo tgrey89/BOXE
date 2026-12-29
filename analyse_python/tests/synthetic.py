@@ -1,5 +1,5 @@
 """Validation with a known truth.    python tests/synthetic.py [--build 0.70] [--noise 4]
-A boxing motion stored in tests/motion.npz is replayed on a body whose build differs from the one the fit assumes,
+A boxing motion stored in donnees/motion.npz (a real one: never published) is replayed on a body whose build differs from the one the fit assumes,
 seen by a known camera; the 2D points are noised and the hidden hand is dropped; silhouettes are drawn from the mesh.
 The fit only gets those 2D data. The errors against the truth are printed and written to synthetic_result.json."""
 import argparse, json, os, subprocess, sys, tempfile
@@ -10,11 +10,11 @@ from geom import gloves, velocity
 ap = argparse.ArgumentParser(); ap.add_argument('--build', type=float, default=.70); ap.add_argument('--noise', type=float, default=4.)
 ap.add_argument('--noise3', type=float, default=.14, help='noise of the direct 3D estimate, per bone direction (0.14 = 8 degrees)')
 ap.add_argument('--out', default='synthetic_result.json'); a = ap.parse_args()
-mo = dict(np.load(os.path.join(here, 'motion.npz')))
+mo = dict(np.load(os.path.join(here, '..', '..', 'donnees', 'motion.npz')))
 W, H, fps, f, R = int(mo['w']), int(mo['h']), float(mo['fps']), float(mo['f']), mo['R']; cc = np.array([W/2, H/2])
 def body(build):
     d = tempfile.mkdtemp(); cfg = os.path.join(d, 'config.json')
-    json.dump(dict(video='none', workdir=d, athlete=dict(height_m=float(mo['height']), sex='male', build=build)), open(cfg, 'w'))
+    json.dump(dict(video='none', workdir=d, athlete=dict(height_m=float(mo['height']), sex='male', build=build)), open(cfg, 'w', encoding='utf-8'))
     subprocess.run([sys.executable, os.path.join(S, 's5_body.py'), cfg], check=True, capture_output=True)
     return dict(np.load(os.path.join(d, 'body.npz')))
 gt, est = body(a.build), body(.58)
@@ -66,4 +66,4 @@ for key in A:
         err.setdefault(key.split('@')[0], []).append(abs(A[key][0]-B[key][0]))
 out['coach_metric_error_median_max'] = {k: [round(float(np.median(v)), 2), round(float(max(v)), 2)] for k, v in err.items()}
 np.savez_compressed(a.out + '.npz', truth=kp, fit=res['kp'])
-json.dump(out, open(a.out, 'w'), indent=1); print(json.dumps(out, indent=1))
+json.dump(out, open(a.out, 'w', encoding='utf-8'), indent=1); print(json.dumps(out, indent=1))

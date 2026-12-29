@@ -9,7 +9,7 @@ def norm(t):
     t=t.lower().replace('’',"'").replace('%','pour cent');t=''.join(c for c in unicodedata.normalize('NFD',t) if unicodedata.category(c)!='Mn')
     for a,b in (('zero','0'),('un ','1 '),('trois','3'),('dix','10'),('deux cents','200')): t=t.replace(a,b)
     t=re.sub(r"[^a-z0-9]",'',t);return re.sub(r'(.)\1',r'\1',t) if not re.search(r'\d',t) else t
-os.makedirs('out',exist_ok=True);P=[t for t in json.load(open('phrases.json')) if t not in (json.load(open('../site/voice/coach.json')) if '--tout' not in sys.argv else {})];print(len(P),'phrases à enregistrer');V=[voice('vits-piper-fr_FR-upmc-medium',n,w) for n,w in ((.5,.5),)]
+os.makedirs('out',exist_ok=True);P=[t for t in json.load(open('phrases.json', encoding='utf-8')) if t not in (json.load(open('../../site/voice/coach.json', encoding='utf-8')) if '--tout' not in sys.argv else {})];print(len(P),'phrases à enregistrer');V=[voice('vits-piper-fr_FR-upmc-medium',n,w) for n,w in ((.5,.5),)]
 for i,t in enumerate(P):
     if i%of!=part:continue
     o='out/'+hashlib.md5(t.encode()).hexdigest()[:12]
@@ -22,4 +22,4 @@ for i,t in enumerate(P):
         if best is None or q>best[0]: best=(q,h);os.replace(o+'t.wav',o+'.wav')
         if q>.97:break
     if os.path.exists(o+'t.wav'):os.remove(o+'t.wav')
-    json.dump({'t':t,'q':best[0],'h':best[1]},open(o+'.json','w'),ensure_ascii=False)
+    json.dump({'t':t,'q':best[0],'h':best[1]},open(o+'.json','w', encoding='utf-8'),ensure_ascii=False)

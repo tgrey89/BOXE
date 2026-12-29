@@ -14,17 +14,19 @@ async function piece(url,size){let store=null;try{store=await caches.open(V);con
 /* one set of pieces, two at a time */
 const sets={};function fetchSet(k){return sets[k]||(sets[k]=(async()=>{const u=names(k),L=[];let i=0;const one=async()=>{while(i<u.length){const j=i++;L[j]=await piece(u[j],SIZES[k][j])}};await Promise.all([one(),one()]);const o=new Uint8Array(sum(SIZES[k]));let p=0;for(const c of L){o.set(c,p);p+=c.length}return o})().catch(e=>{delete sets[k];throw e}))}
 const progress=(...K)=>{const total=sum(K.map(k=>sum(SIZES[k]))),n=sum(K.flatMap(names).map(u=>got[u]||0));return{got:n,total,part:n/total}};
+/* several cores: only on an isolated page (site/sw.js), one core again on a device where it failed to start twice */
+const KEY='boxe-coeurs',mark=v=>{try{localStorage.setItem(KEY,v)}catch(e){}},tries=()=>{try{return +localStorage.getItem(KEY)||0}catch(e){return 0}},cores=()=>{try{const n=navigator.hardwareConcurrency||2;if(!globalThis.crossOriginIsolated||n<3||tries()>1)return 1;return Math.min(4,n-1)}catch(e){return 1}};
 /* the runtime does one thing at a time */
 let last=Promise.resolve();const alone=f=>{const r=last.then(f,f);last=r.catch(()=>{});return r};
 let rt=null;const runtime=()=>rt||(rt=(async()=>{let w;if(typeof DecompressionStream!=='undefined')w=await new Response(new Blob([await fetchSet('w')]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();else w=await(await fetch('ort/jsep.wasm')).arrayBuffer();
- ort.env.wasm.numThreads=1;ort.env.wasm.wasmBinary=w;ort.env.wasm.wasmPaths={mjs:new URL('ort/jsep.js',location.href).href};ort.env.logLevel='error'})().catch(e=>{rt=null;throw e}));
+ const n=cores();if(n>1)mark(tries()+1);ort.env.wasm.numThreads=n;ort.env.wasm.wasmBinary=w;ort.env.wasm.wasmPaths={mjs:new URL('ort/jsep.js',location.href).href};ort.env.logLevel='error';delete sets.w})().catch(e=>{rt=null;throw e}));
 function probe(){const x=new Float32Array(3*65536);for(let c=0;c<3;c++)for(let i=0;i<256;i++)for(let j=0;j<256;j++)x[c*65536+i*256+j]=(Math.sin(j/17+c)+Math.cos(i/23-c))*.2+.5;return x}
-async function load(){const[bytes]=await Promise.all([fetchSet('n'),runtime()]);await free();
+let noGpu=false,ready=null;async function load(){const[bytes]=await Promise.all([fetchSet('n'),runtime()]);await free();
  const make=async ep=>{const s=await ort.InferenceSession.create(bytes,{executionProviders:[ep],graphOptimizationLevel:'all'}),run=async x=>{const r=await s.run({image:new ort.Tensor('float32',x,[1,3,256,256])}),d=(await r.p.getData()).slice();r.p.dispose&&r.p.dispose();return d};
-  const p=await run(probe());let e=0;for(let i=0;i<PROBE.length;i++)e=Math.max(e,Math.abs(p[i]-PROBE[i])/(i%6<2?40:1));if(!(e<.03))throw Error('écart '+e);const t=performance.now();await run(probe());return{run:x=>alone(()=>run(x)),ep,ms:performance.now()-t}};
- return alone(async()=>{if(navigator.gpu){try{return await make('webgpu')}catch(e){console.warn('webgpu',e)}}return await make('wasm')})}
+  const p=await run(probe());let e=0;for(let i=0;i<PROBE.length;i++)e=Math.max(e,Math.abs(p[i]-PROBE[i])/(i%6<2?40:1));if(!(e<.03)){try{await s.release()}catch(x){}throw Error('écart '+e)}mark(0);let ms=1e9;for(let i=0;i<3;i++){const t=performance.now();await run(probe());ms=Math.min(ms,performance.now()-t)}return{run:x=>alone(()=>run(x)).catch(e=>{/* the chip was taken back, or no memory left: the next call starts afresh, on the processor */if(ep==='webgpu')noGpu=true;ready=null;try{Promise.resolve(s.release()).catch(()=>{})}catch(x){}throw e}),ep,ms,cores:ep==='wasm'?ort.env.wasm.numThreads:0}};
+ return alone(async()=>{if(navigator.gpu&&!noGpu){try{return await make('webgpu')}catch(e){console.warn('webgpu',e)}}return await make('wasm')}).finally(()=>{delete sets.n})}
 /* finder: on the processor, a few pictures are enough. Given back before the body network starts, to save memory */
-let seek=null;const finder=()=>seek||(seek=(async()=>{const[b]=await Promise.all([fetchSet('d'),runtime()]);return alone(()=>ort.InferenceSession.create(b,{executionProviders:['wasm'],graphOptimizationLevel:'all'}))})().catch(e=>{seek=null;throw e}));
+let seek=null;const finder=()=>seek||(seek=(async()=>{const[b]=await Promise.all([fetchSet('d'),runtime()]);return alone(()=>ort.InferenceSession.create(b,{executionProviders:['wasm'],graphOptimizationLevel:'all'}).then(s=>{mark(0);return s}))})().catch(e=>{seek=null;throw e}));
 async function free(){const s=seek;if(!s)return;seek=null;try{const q=await s;await alone(()=>q.release())}catch(e){}}
 async function find(x){const s=await finder();return alone(async()=>{const r=await s.run({images:new ort.Tensor('float32',x,[1,3,640,640])});return[(await r.output0.getData()).slice(),(await r.output1.getData()).slice()]})}
-let ready=null;return{find,finder,progress,ahead:()=>fetchSet('n'),load:()=>ready||(ready=load().catch(e=>{ready=null;throw e}))}})();
+return{find,finder,progress,ahead:()=>fetchSet('n'),load:async()=>{await free();return ready||(ready=load().catch(e=>{ready=null;throw e}))}}})();

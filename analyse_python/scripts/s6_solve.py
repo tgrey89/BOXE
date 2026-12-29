@@ -81,7 +81,7 @@ if c.get('impacts') is None or need:
         for p in need: p['kind'] = pun.classify(first['kp'], p['frame'], 'LR'.index(p['hand']), fps)
     elif bag is None and extra: punches = pun.detect_shadow(first['kp'], fps, J, un[:,[20,21]])
     else: punches = pun.detect(first['kp'], fps, bag, first['bag_scale'], audio_onsets() if bag is not None else [], w[:,[9,10]])
-json.dump(punches, open(wp(c, 'punches.json'), 'w'), indent=1)
+json.dump(punches, open(wp(c, 'punches.json'), 'w', encoding='utf-8'), indent=1)
 P = [(p['frame'], p['hand'], p['kind']) for p in punches if p['hand']]
 print('punches', [(p['t'], p['hand'], p['kind']) for p in punches], flush=True)
 if os.path.exists(wp(c, 'fit_alt.npz')): os.remove(wp(c, 'fit_alt.npz'))

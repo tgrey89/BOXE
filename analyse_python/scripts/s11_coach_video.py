@@ -11,7 +11,7 @@ from geom import gloves, velocity
 c = load(); m = meta(c); fps = m['fps']; T = m['n']; F = frames(c); W, Hh = m['w'], m['h']; S = W/1080
 H = np.load(wp(c, 'camera.npz'))['H']; f, R, cc = cam(c)
 kp = np.load(wp(c, 'fit.npz'))['kp']; vis = np.load(wp(c, 'obs.npz'))['w'][:, [9, 10]]
-punches = [p for p in json.load(open(wp(c, 'punches.json'))) if p['hand']]; coach = json.load(open(wp(c, 'coach.json')))
+punches = [p for p in json.load(open(wp(c, 'punches.json'), encoding='utf-8')) if p['hand']]; coach = json.load(open(wp(c, 'coach.json'), encoding='utf-8'))
 g = gloves(kp); speed = np.linalg.norm(velocity(g, fps), axis=2); speed[:3] = speed[3]; speed[-2:] = speed[-3]      # the derivative is not reliable at the ends
 P = project(kp, f, R, cc); G = project(g, f, R, cc)
 chin = kp[:, 0, 1] + .07
@@ -187,7 +187,7 @@ def compose(img, *layers):
     return out.convert('RGB')
 
 # remarks in the order and at the frames chosen by the viewer
-man = json.load(open(wp(c, 'coach3d/manifest.json')))['remarks']; order = [coach['observations'][r['index']] for r in man]
+man = json.load(open(wp(c, 'coach3d/manifest.json'), encoding='utf-8'))['remarks']; order = [coach['observations'][r['index']] for r in man]
 stops = [r['frame'] for r in man]
 
 au = []                                        # audio: one chunk per output frame, silence while frozen

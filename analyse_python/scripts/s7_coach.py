@@ -65,8 +65,8 @@ def measures(kp, cam_h, punches, vis, fps, target=None):
 def main():
     c = load(); m = meta(c); fps = m['fps']; F = frames(c)
     here = os.path.dirname(os.path.abspath(__file__))
-    rules = json.load(open(os.path.join(here, '..', 'coach_rules.json')))
-    punches = json.load(open(wp(c, 'punches.json'))); vis = np.load(wp(c, 'obs.npz'))['w'][:,[9,10]]
+    rules = json.load(open(os.path.join(here, '..', 'coach_rules.json'), encoding='utf-8'))
+    punches = json.load(open(wp(c, 'punches.json'), encoding='utf-8')); vis = np.load(wp(c, 'obs.npz'))['w'][:,[9,10]]
     res = []
     two = os.path.exists(wp(c, 'fit_alt.npz'))
     for name in ('fit.npz', 'fit_alt.npz') if two else ('fit.npz',):
@@ -138,7 +138,7 @@ def main():
     os.makedirs(wp(c, 'stills'), exist_ok=True)
     for i, o in enumerate(obs):
         if o['frame'] is not None: cv2.imwrite(wp(c, f'stills/{i:02d}_f{o["frame"]}.jpg'), cv2.resize(cv2.imread(F[o['frame']]), None, fx=.4, fy=.4))
-    json.dump(dict(metrics=metrics, observations=obs), open(wp(c, 'coach.json'), 'w'), ensure_ascii=False, indent=1)
+    json.dump(dict(metrics=metrics, observations=obs), open(wp(c, 'coach.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     for o in obs: print(f"- [{o['confidence']}] {o['theme']}: {o['finding']}  t={o['t']}")
     print(len(metrics), 'metrics,', sum(x['confidence'] == 'solide' for x in metrics), 'solid')
 

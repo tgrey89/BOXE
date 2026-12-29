@@ -100,7 +100,7 @@ function send(){const bag=$('ex').value==='bag'?{hook:P.hook,top:P.top,bottom:P.
 function prog(a,p,t){$('ws').textContent=a;$('bar').firstChild.style.width=p+'%';$('wt').textContent=t}
 const forget=id=>store.set('jobs',store.get('jobs',[]).filter(j=>j.id!==id));
 async function follow(id){cur=id;show('wait');$('wl').hidden=false;prog('Lecture…',0,'');const turn=async()=>{if(cur!==id||$('wait').hidden)return;let s;try{s=await api('jobs/'+id)}catch(e){if(e.code===404){forget(id);home();return fail(e.message)}$('wt').textContent=e.message;poll=setTimeout(turn,4000);return}
-  if($('wait').hidden)return;if(s.status==='done')return result(s);if(s.status==='error'){home();return fail(s.error)}
+  if($('wait').hidden)return;if(s.status==='done'){result(s);if(s.video_error)fail(s.video_error);return}if(s.status==='error'){home();return fail(s.error)}
   const e=s.elapsed||0;prog(s.step,s.pct,s.status==='queued'&&s.ahead?s.ahead+' calcul(s) avant le tien':s.pct+' % · '+Math.floor(e/60)+' min '+String(e%60).padStart(2,'0')+' s');poll=setTimeout(turn,1500)};turn()}
 $('wh').onclick=$('rh').onclick=home;
 

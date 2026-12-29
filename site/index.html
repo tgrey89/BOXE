@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; media-src 'self' blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Boxe 3D</title>
 <meta name="claude:search" content="Application de boxe pour téléphone : on filme ou on choisit une vidéo, le corps est reconstruit en 3D directement sur l'appareil, puis un coach montre les défauts sur un mannequin. Marche au sac, au punching-ball ou dans le vide. Rien n'est envoyé.">
 <style>
@@ -87,6 +88,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
  <div id="hits" hidden><p class="dim">Instant (s), main, type. Les conseils sont recalculés tout de suite.</p><div id="hl"></div><button class="big" id="ha">Ajouter un coup</button><button class="big go" id="hs">Recalculer</button></div><button class="big" id="again">Nouvelle vidéo</button></section>
 <video id="src" muted playsinline preload="auto" style="position:absolute;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none"></video>
 </main>
+<script src="lib/isole.js"></script>
 <script src="three.min.js"></script><script src="ort/ort.js"></script>
 <script src="lib/m3.js"></script><script src="lib/swing.js"></script><script src="lib/scene.js"></script><script src="lib/solve.js"></script><script src="lib/track.js"></script><script src="lib/boxing.js"></script><script src="lib/sound.js"></script><script src="lib/shape.js"></script><script src="lib/double.js"></script><script src="lib/pipeline.js"></script><script src="lib/foot.js"></script><script src="lib/run.js"></script><script src="lib/body.js"></script>
 <script src="viewer.js"></script><script src="lib/eye.js"></script><script src="lib/session.js"></script><script src="lib/voice.js"></script><script src="lib/target.js"></script><script src="lib/model.js"></script><script src="app.js"></script></body></html>

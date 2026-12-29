@@ -16,5 +16,5 @@ if any(s['codec_type'] == 'audio' for s in p['streams']):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', *cut, '-i', c['video'], '-vn', '-ac', '1', '-ar', '44100', '-c:a', 'pcm_s16le', wp(c, 'audio.wav')], check=True)
 n = len(glob.glob(wp(c, 'frames/*.jpg'))); h, w = cv2.imread(wp(c, 'frames/00000.jpg')).shape[:2]
 d = min(dur, float(p['format']['duration'])-start); d = n/(top if src > top*1.1 else src) if abs(n/d-min(src, top)) > .02*top else d
-json.dump(dict(n=n, w=w, h=h, duration=d, fps=n / d), open(wp(c, 'meta.json'), 'w'))
+json.dump(dict(n=n, w=w, h=h, duration=d, fps=n / d), open(wp(c, 'meta.json'), 'w', encoding='utf-8'))
 print('frames', n, w, 'x', h, round(n / d, 2), 'fps')

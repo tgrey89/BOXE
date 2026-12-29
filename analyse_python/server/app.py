@@ -22,15 +22,20 @@ def need(req):
 def path(jid):
     if not re.fullmatch(r'[0-9a-f]{12}', jid) or not (DATA/jid/'state.json').exists(): raise HTTPException(404, 'Séance introuvable.')
     return DATA/jid
-def state(d): return json.loads((d/'state.json').read_text())
+def state(d): return json.loads((d/'state.json').read_text('utf-8'))
 def put(d, **k):
-    s = state(d) if (d/'state.json').exists() else {}; s.update(k); t = d/'state.tmp'; t.write_text(json.dumps(s, ensure_ascii=False)); t.replace(d/'state.json'); return s
+    s = state(d) if (d/'state.json').exists() else {}; s.update(k); t = d/'state.tmp'; t.write_text(json.dumps(s, ensure_ascii=False), 'utf-8'); 
+    for i in range(10):                                                # Windows refuses while the page is reading the same file
+        try: t.replace(d/'state.json'); return s
+        except PermissionError:
+            if i == 9: raise
+            time.sleep(.05)
 
 class Failed(Exception): pass
 def run(d, cmd, base=0, span=0):
     """run a command, follow the '== step' lines for the progress bar"""
-    p = subprocess.Popen(cmd, cwd=d, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace'); names = [s[0] for s in STEPS]; tot = sum(s[2] for s in STEPS); tail = []
-    with open(d/'log.txt', 'a') as log:
+    p = subprocess.Popen(cmd, cwd=d, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', env={**os.environ, 'PYTHONUTF8': '1'}); names = [s[0] for s in STEPS]; tot = sum(s[2] for s in STEPS); tail = []
+    with open(d/'log.txt', 'a', encoding='utf-8') as log:
         for line in p.stdout:
             log.write(line); log.flush(); tail = (tail+[line.strip()])[-12:]
             m = re.match(r'== (\w+)$', line.strip())
@@ -41,44 +46,58 @@ def run(d, cmd, base=0, span=0):
     if p.wait():
         known = [l for l in tail if 'introuvable' in l]
         raise Failed(known[-1] if known else 'Le calcul a échoué. Essaie avec le corps entier visible et une image plus claire.')
-def config(d): return json.loads((d/'config.json').read_text())
+def config(d): return json.loads((d/'config.json').read_text('utf-8'))
 
 def process(jid, what):
     d = DATA/jid; py = [sys.executable, str(SCRIPTS/'run.py'), 'config.json']; t0 = time.time()
     put(d, status='running', started=t0, error=None, step='Démarrage', pct=0)
     try:
         if what == 'all':
-            run(d, py+['--to', 'video']); c = config(d); m = json.loads((d/'work/meta.json').read_text()); p = json.loads((d/'params.json').read_text())
+            run(d, py+['--to', 'video']); c = config(d); m = json.loads((d/'work/meta.json').read_text('utf-8')); p = json.loads((d/'params.json').read_text('utf-8'))
             if m['n'] < 15: raise Failed('Extrait trop court : il faut au moins une seconde.')
             b = p.get('bag')
             if b:
                 q = lambda k: [b[k][0]*m['w'], b[k][1]*m['h']]
                 c['bag'] = dict(hook_px=q('hook'), top_px=q('top'), bottom_px=q('bottom'), width_px=b['width']*m['w'])
-            (d/'config.json').write_text(json.dumps(c, indent=1)); run(d, py+['--from', 'pose', '--to', 'export'])
+            (d/'config.json').write_text(json.dumps(c, indent=1), 'utf-8'); run(d, py+['--from', 'pose', '--to', 'export'])
         elif what == 'solve': run(d, py+['--from', 'solve', '--to', 'export']); (d/'work/out/coach_plus.mp4').unlink(missing_ok=True)
         elif what == 'video':
             put(d, step='Vidéo coach', pct=5); run(d, ['node', str(SCRIPTS/'s11_coach_video.js'), 'work', 'plus']); put(d, pct=70)
             run(d, [sys.executable, str(SCRIPTS/'s11_coach_video.py'), 'config.json', 'plus'])
-        coach = json.loads((d/'work/coach.json').read_text())
+        coach = json.loads((d/'work/coach.json').read_text('utf-8'))
         put(d, status='done', pct=100, step='Terminé', seconds=round(time.time()-t0), video=(d/'work/out/coach_plus.mp4').exists(),
             advice=[dict(theme=o['theme'], finding=o['finding'], advice=o['advice'], good=o.get('good', False), firm=o['confidence'] == 'solide') for o in coach['observations']])
-    except Failed as e: put(d, status='error', error=str(e))
-    except Exception as e: put(d, status='error', error='Erreur inattendue du serveur.'); print(jid, repr(e), flush=True)
+    except Exception as e:
+        if not isinstance(e, Failed): print(jid, repr(e), flush=True)
+        if what == 'video': put(d, status='done', pct=100, step='Terminé', video=False, video_error='La vidéo coach n’a pas pu être faite. L’analyse reste disponible.')      # the analysis itself is fine
+        else: put(d, status='error', error=str(e) if isinstance(e, Failed) else 'Erreur inattendue du serveur.')
 
+def clean():
+    """forget old videos, and what an interrupted upload left behind"""
+    for d in DATA.iterdir():
+        try:
+            if not d.is_dir() or not re.fullmatch(r'[0-9a-f]{12}', d.name) or d.name == running: continue
+            s = d/'state.json'; age = time.time()-(state(d).get('created', time.time()) if s.exists() else d.stat().st_mtime)
+            if age > (KEEP if s.exists() else 1)*86400: shutil.rmtree(d, ignore_errors=True)
+        except (OSError, ValueError) as e: print('nettoyage', d.name, repr(e), flush=True)
 def worker():
     global running
     while True:
         with lock:
-            while not queue: lock.wait()
-            jid, what = queue.pop(0); running = jid
-        if (DATA/jid/'state.json').exists(): process(jid, what)
+            if not queue: lock.wait(timeout=3600)
+            jid, what = queue.pop(0) if queue else (None, None); running = jid
+        try:
+            if jid and (DATA/jid/'state.json').exists(): process(jid, what)
+        except Exception as e: print(jid, repr(e), flush=True)               # one bad job never stops the next ones
         with lock: running = None
-        for d in DATA.iterdir():                                       # forget old videos
-            if (d/'state.json').exists() and time.time()-state(d).get('created', time.time()) > KEEP*86400: shutil.rmtree(d, ignore_errors=True)
+        clean()
 def push(jid, what):
     with lock: queue.append((jid, what)); lock.notify()
 for d in DATA.iterdir():                                               # restarted in the middle of a job
-    if (d/'state.json').exists() and state(d)['status'] in ('queued', 'running'): put(d, status='queued'); queue.append((d.name, 'all'))
+    try:
+        if (d/'state.json').exists() and state(d)['status'] in ('queued', 'running'): put(d, status='queued'); queue.append((d.name, 'all'))
+    except (OSError, ValueError, KeyError) as e: print('reprise', d.name, repr(e), flush=True)
+clean()
 threading.Thread(target=worker, daemon=True).start()
 
 @app.get('/')
@@ -100,6 +119,7 @@ async def create(req: Request):
     from urllib.parse import unquote
     try: p = json.loads(unquote(req.headers.get('x-params', '')))
     except ValueError: raise HTTPException(400, 'Réglages illisibles.')
+    if not isinstance(p, dict): raise HTTPException(400, 'Réglages illisibles.')
     height = number(p.get('height_m'), 1.2, 2.2, 'Taille'); start = number(p.get('start_s', 0), 0, 3600, 'Début'); dur = number(p.get('duration_s', 5), 1, 10, 'Durée')
     bag = None
     if p.get('bag'):
@@ -113,11 +133,14 @@ async def create(req: Request):
                 size += len(part)
                 if size > MAX_MB*2**20: raise HTTPException(413, f'Vidéo trop lourde (plus de {MAX_MB} Mo).')
                 f.write(part)
-        if subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width', '-of', 'csv=p=0', str(d/'video.bin')], capture_output=True, text=True).stdout.strip() == '':
+        from starlette.concurrency import run_in_threadpool
+        try: probe = await run_in_threadpool(subprocess.run, ['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width', '-of', 'csv=p=0', str(d/'video.bin')], capture_output=True, text=True, timeout=30)
+        except subprocess.TimeoutExpired: raise HTTPException(400, 'Ce fichier n\'est pas une vidéo lisible.')
+        if probe.stdout.strip() == '':
             raise HTTPException(400, 'Ce fichier n\'est pas une vidéo lisible.')
     except BaseException: shutil.rmtree(d, ignore_errors=True); raise
     precise = p.get('mode') == 'precise'
-    (d/'params.json').write_text(json.dumps(dict(bag=bag)))
+    (d/'params.json').write_text(json.dumps(dict(bag=bag)), 'utf-8')
     (d/'config.json').write_text(json.dumps(dict(video='video.bin', workdir='work', mode='full' if precise else 'fast', max_fps=60 if precise else 30, start_s=start, duration_s=dur,
         athlete=dict(height_m=height, sex='female' if p.get('sex') == 'female' else 'male', gloves=True), camera=dict(focal_35mm=number(p.get('focal', 30), 12, 120, 'Focale')), bag=None, impacts=None, occluders_px=[]), indent=1))
     put(d, id=jid, status='queued', created=time.time(), step='En attente', pct=0, mode='precise' if precise else 'fast', has_bag=bool(bag)); push(jid, 'all'); return dict(id=jid)
@@ -130,22 +153,25 @@ def status(jid: str, req: Request):
 def punches(jid: str, req: Request):
     need(req); f = path(jid)/'work/punches.json'
     if not f.exists(): raise HTTPException(409, 'Attends la fin du calcul.')
-    return [p for p in json.loads(f.read_text()) if p['hand']]
+    return [p for p in json.loads(f.read_text('utf-8')) if p['hand']]
 @app.put('/api/jobs/{jid}/punches')
 async def correct(jid: str, req: Request):
-    need(req); d = path(jid); L = await req.json()
+    need(req); d = path(jid)
+    try: L = await req.json()
+    except ValueError: raise HTTPException(400, 'Liste invalide.')
     if state(d)['status'] in ('queued', 'running'): raise HTTPException(409, 'Un calcul est déjà en cours.')
-    if not isinstance(L, list) or len(L) > 80: raise HTTPException(400, 'Liste invalide.')
-    dur = json.loads((d/'work/meta.json').read_text())['duration']; out = []
+    if not (d/'work/meta.json').exists(): raise HTTPException(409, 'Attends la fin du calcul.')
+    if not isinstance(L, list) or len(L) > 80 or not all(isinstance(e, dict) for e in L): raise HTTPException(400, 'Liste invalide.')
+    dur = json.loads((d/'work/meta.json').read_text('utf-8'))['duration']; out = []
     for e in L:
         if e.get('hand') not in ('L', 'R') or e.get('kind') not in ('direct', 'crochet', 'uppercut'): raise HTTPException(400, 'Coup invalide.')
         out.append(dict(t=number(e.get('t'), 0, dur, 'Instant'), hand=e['hand'], kind=e['kind']))
-    c = config(d); c['impacts'] = sorted(out, key=lambda e: e['t']); (d/'config.json').write_text(json.dumps(c, indent=1)); put(d, status='queued', pct=0, step='En attente', video=False); push(jid, 'solve'); return dict(ok=True)
+    c = config(d); c['impacts'] = sorted(out, key=lambda e: e['t']); (d/'config.json').write_text(json.dumps(c, indent=1), 'utf-8'); put(d, status='queued', pct=0, step='En attente', video=False); push(jid, 'solve'); return dict(ok=True)
 @app.post('/api/jobs/{jid}/video')
 def make_video(jid: str, req: Request):
     need(req); d = path(jid)
     if state(d)['status'] != 'done': raise HTTPException(409, 'Attends la fin du calcul.')
-    put(d, status='queued', pct=0, step='En attente'); push(jid, 'video'); return dict(ok=True)
+    put(d, status='queued', pct=0, step='En attente', video_error=None); push(jid, 'video'); return dict(ok=True)
 @app.delete('/api/jobs/{jid}')
 def erase(jid: str, req: Request):
     need(req); d = path(jid)
