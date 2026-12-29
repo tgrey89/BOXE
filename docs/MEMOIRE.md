@@ -37,9 +37,12 @@
 - Coups par minute annoncés, simulé : 30 / 55 / 68 aux niveaux 1 / 2 / 3. Niveaux 2 et 3 : voix 1,3 fois plus rapide (`coach_vite`), corrections de quelques mots.
 - Vérifiés : bras des directs, crochets (coude) et uppercuts (montée), écartement des pieds, poids au repos et transfert sur la main arrière. Les seuils des crochets et uppercuts viennent de coups simulés.
 - Les reproches de bras se taisent sous 12 images/s.
+- Le coach attaque (option « Le coach attaque ») : esquive latérale ou rotative demandée, un gant arrive à l'écran, 35 % des annonces. Lu sur la tête à l'image, sans profondeur : 12 cm de côté, 10 cm vers le bas pour la rotative.
+- Un boxeur déplace la tête de 15 à 30 cm en frappant : un déplacement accompagné d'un coup (-0,3 à +0,15 s) est écarté. Vert par hasard dans une fenêtre d'une seconde, sur vrais mouvements : 18 à 30 % en latérale, 0 à 17 % en rotative (53 % sans cette règle sur la vidéo de shadow). Simulé : 98 à 100 % des esquives de 20 cm vues à 10 et 15 images/s.
 
 ## Jamais testé
 
+- Esquives d'une vraie personne à qui le coach les demande.
 - Vitesse, voix et caméra sur un vrai iPhone ; séance au sac ; course en extérieur ou de profil.
 - Crochets et uppercuts bien et mal faits par une vraie personne : le type de coup n'est utilisé que pour corriger, jamais affiché comme un fait.
 

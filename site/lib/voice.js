@@ -1,5 +1,5 @@
 /* ---- voice and sounds of the coach ----
-   Sounds() -> { unlock(), play(name), clip(bytes), start(buffer, after), on }: bell, end, clap, ok, ko, beep.
+   Sounds() -> { unlock(), play(name), clip(bytes), start(buffer, after), on }: bell, end, clap, ok, ko, beep, swish (a glove that passes).
    Voice() -> { unlock(), say(text, { urgent, after }), busy(), stop(), on, can }: the voice of the phone.
    Coach(snd, voice, base) -> the same, with the recorded trainer; the voice of the phone only when a sentence is not recorded. load() -> true when the recordings are there.
    unlock() must be called in a tap: phones refuse to speak or play otherwise. */
@@ -29,7 +29,8 @@ function Sounds() { const AC = g.AudioContext || g.webkitAudioContext, o = { on:
   /* partials of a small struck bell: not harmonic */
   const bell = t => [[1, .5, 1.6], [2.02, .3, 1.1], [2.74, .22, .9], [4.1, .14, .5], [5.4, .08, .35]].forEach(([k, v, d]) => tone(620*k, t, d, v*.7));
   const clap = t => { const n = Math.floor(c.sampleRate*.03), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random()*2-1)*Math.exp(-i/n*7); const s = c.createBufferSource(), f = c.createBiquadFilter(), h = c.createGain(); f.type = 'bandpass'; f.frequency.value = 1500; h.gain.value = .9; s.buffer = b; s.connect(f); f.connect(h); h.connect(c.destination); s.start(c.currentTime+t); };
-  o.play = k => { if (!c || !o.on) return; try { if (c.state !== 'running') c.resume(); if (k === 'bell') bell(0); else if (k === 'end') { bell(0); bell(.28); bell(.56); } else if (k === 'clap') { clap(0); clap(.16); clap(.32); } else if (k === 'ok') { tone(784, 0, .14, .22, 'triangle'); tone(1175, .09, .3, .26, 'triangle'); } else if (k === 'ko') { tone(196, 0, .17, .2, 'square'); tone(139, .16, .32, .2, 'square'); } else if (k === 'beep') tone(880, 0, .14, .22); } catch (e) {} };
+  const swish = () => { const d = .28, b = c.createBuffer(1, Math.floor(c.sampleRate*d), c.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = (Math.random()*2-1)*Math.sin(Math.PI*i/x.length)**2; const s = c.createBufferSource(), f = c.createBiquadFilter(), h = c.createGain(), T = c.currentTime; f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(500, T); f.frequency.exponentialRampToValueAtTime(2600, T+d); h.gain.value = .9; s.buffer = b; s.connect(f); f.connect(h); h.connect(c.destination); s.start(T); };
+  o.play = k => { if (!c || !o.on) return; try { if (c.state !== 'running') c.resume(); if (k === 'bell') bell(0); else if (k === 'end') { bell(0); bell(.28); bell(.56); } else if (k === 'clap') { clap(0); clap(.16); clap(.32); } else if (k === 'swish') swish(); else if (k === 'ok') { tone(784, 0, .14, .22, 'triangle'); tone(1175, .09, .3, .26, 'triangle'); } else if (k === 'ko') { tone(196, 0, .17, .2, 'square'); tone(139, .16, .32, .2, 'square'); } else if (k === 'beep') tone(880, 0, .14, .22); } catch (e) {} };
   o.close = () => { try { c && c.close(); } catch (e) {} c = null; }; return o; }
 g.Voice = Voice; g.Coach = Coach; g.Sounds = Sounds;
 })(typeof window !== 'undefined' ? window : globalThis);
