@@ -7,7 +7,7 @@ const GO = .57, SAFE = .52, BACK = .11 /* arm: 1 = straight; guard .35 to .45, d
 /* turn of the shoulders a good punch has one reading after it left, deg; feet: in widths of shoulders (first film: guard 1, punches 1 to 1.7) */
 const FULL = { d: 40, c: 45, u: 24 }, WIDE = [.65, .95, 1.8, 2.3];
 /* strength of a punch in the game: speed x turn x feet. A foot that is not seen is not judged */
-function force(p) { const v = clamp(.4+p.speed*.22, .5, 1.3) /* 1 arm a second: a push, 3 and more: a real punch */, turn = clamp((p.rot || 0)/FULL[p.kind], 0, 1), w = p.wide, [a, b, c, d] = WIDE, feet = w === null ? 1 : w < b ? clamp((w-a)/(b-a), 0, 1) : w > c ? clamp((d-w)/(d-c), 0, 1) : 1; return { pow: clamp(v*(.6+.6*turn)*(.65+.35*feet), .25, 1.55), turn, feet, narrow: w !== null && w < b }; }
+function force(p) { const v = clamp(.4+p.speed*.22, .5, 1.3) /* 1 arm a second: a push, 3 and more: a real punch */, turn = clamp((p.rot || 0)/FULL[p.kind], 0, 1), w = p.wide, [a, b, c, d] = WIDE, feet = w === null ? 1 : w < b ? clamp((w-a)/(b-a), 0, 1) : w > c ? clamp((d-w)/(d-c), 0, 1) : 1; return { pow: clamp(v*(.6+.6*turn)*(.65+.35*feet), .25, 1.55), turn, feet, narrow: w !== null && w < b, seen: w !== null }; }
 function Joueur() { let base = [], arms = [0, 1].map(() => ({ up: false, hi: 0, lo: 1, last: null })), told = [], S = { out: null, push, punches }, ks = [], trail = [], live = [], turns = [];
   const loc = (R, v) => { const w = M.tapp(R, v); return [w[0], -w[1], -w[2]]; };
   function push(t, o, R) { const J = o.J.map(p => loc(R, p)), P = o.P, mid = (A, a, b) => mul(add(A[a], A[b]), .5), sh = mid(J, 16, 17), hip = mid(J, 1, 2), up = unit(sub(sh, hip)), l = sub(J[16], J[17]), left = unit(sub(l, mul(up, dot(l, up))));

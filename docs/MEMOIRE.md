@@ -73,6 +73,8 @@
 
 - Deux mannequins, gestes de vraies captures (CMU), contacts entre gants, bras, têtes et bustes. Le premier peut suivre une personne devant la caméra : essayé avec un film joué comme caméra, jamais sur iPhone.
 - `lecteur.js` lit l'image dans un fil à part (dans la page si le téléphone le refuse), `lib/joueur.js` traduit en gestes, `lib/combat.js` fait le combat, `lib/arbitre.js` décide quand il commence, attend et finit, `ring.js` dessine, `arene.js` relie le tout.
+- Endurance (`lib/souffle.js`), pour les deux boxeurs : frapper et être touché la vident ; elle réduit la force des coups et augmente la vie perdue ; au-delà de trois coups en deux secondes, chaque coup coûte plus ; à zéro la vue vacille jusqu'à 25 % et les coups ne font presque plus rien, et s'il insiste tout devient noir (demande de l'utilisateur). Réglage choisi, à ajuster après essai.
+- Enregistrement (case à cocher) : vidéo et `.txt` des gestes lus, remis au boxeur à la fin, jamais envoyés. À ranger dans `local/`, puis `node outils/combat/relire.js`.
 - Pieds un peu hors de l'image : accepté (petite pièce), mais l'écart des pieds n'est alors pas jugé.
 - Seuils des coups réglés et essayés sur le même film : à confirmer sur un autre. La force est un repère de jeu.
 - Choix de l'utilisateur : vue 3/4 par défaut ; un vrai pas de côté fait faire un pas de côté au mannequin ; plier les genoux est suivi, et l'adversaire plie aussi ; garde haute et basse, esquive latérale et rotative ; force = vitesse x rotation x écartement des pieds.
