@@ -42,6 +42,15 @@
 - Le coach attaque (option « Le coach attaque ») : esquive latérale ou rotative demandée, le mannequin fait le geste à la place du boxeur (images de `outils/esquive.js`), le passage du coup est en rouge (un gant qui arrivait a été jugé incompréhensible), 35 % des annonces. Lu sur la tête à l'image, sans profondeur : 12 cm de côté, 10 cm vers le bas pour la rotative.
 - Un boxeur déplace la tête de 15 à 30 cm en frappant : un déplacement accompagné d'un coup (-0,3 à +0,15 s) est écarté. Vert par hasard dans une fenêtre d'une seconde, sur vrais mouvements : 18 à 30 % en latérale, 0 à 17 % en rotative (53 % sans cette règle sur la vidéo de shadow). Simulé : 98 à 100 % des esquives de 20 cm vues à 10 et 15 images/s.
 
+## Réglages du coach
+
+- « Le coach surveille » : tout, programme, garde classique, appuis, coups (`FOCUS` dans `session.js`). Exigence souple, normale, stricte (`STRICT`). Programme : l'objectif d'un round est la famille du défaut le plus dit au round d'avant ; le premier reprend la dernière séance.
+- Coudes : lus à l'image (`lean`, inclinaison de l'avant-bras, et `out`), pas en 3D : le réseau de profondeur écrase l'écart. L'ancien seuil de 26 cm, longueur du bras, ne pouvait jamais être dépassé. Simulé : coude serré 0 à 20°, décollé 55 à 75°. Garde filmée d'un vrai boxeur : 19 à 34°. Aucun vrai coude décollé filmé exprès.
+- Épaules : rappel toutes les 28 s, jamais un jugement. Se mettre en garde, menton rentré, rapproche déjà les oreilles des épaules de 22 à 18 cm, comme des épaules crispées.
+- Menton : conseillé, pas mesuré.
+- Débutant : voix à 0,88, coups expliqués avant le premier round (jusqu'à 5 séances faites), coups seuls pendant les 40 premiers % du round 1, plus de temps.
+- Consignes tournées vers l'extérieur (« Frappe à travers la cible ») : +4 % de vitesse et +5 % de force contre des consignes sur le corps (Halperin 2017, boxeurs entraînés). Parler moins souvent aide peut-être, sans preuve solide.
+
 ## Voix
 
 - Qwen3-TTS, voix inventée (`outils/voix/reference.wav`), jusqu'à quatre prises, la mieux comprise par Whisper est gardée. Phrases bien comprises : 308 sur 341 au calme, 278 avec un bruit de salle (3 dB). L'ancienne voix (Piper, « Pierre ») : 8 sur 19 et 5 sur 19. C'est une machine qui écoute : à confirmer à l'oreille, en salle.
