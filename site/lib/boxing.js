@@ -23,7 +23,8 @@ function detect(kp, fps, bag, k, onsets, U) {
   const L = Object.values(best).sort((a, b) => a.frame-b.frame); return L.filter(p => !L.some(q => q !== p && Math.abs(q.t-p.t) < (q.hand === p.hand ? .22 : .09) && q.force > p.force)); }
 /* punches read on the arm itself, as the network sees it: the wrist goes away from the shoulder, fast, then comes back. Lengths in arm lengths, so the size of the athlete does not matter.
    strong: a straight arm; weak: short punches (hook, uppercut), only probable */
-const ARM = { rise: .33, speed: 4, weakRise: .18, weakSpeed: 3.2, hidden: 4.5 };
+/* speed: arm lengths a second. 4 was the speed of a trained boxer: calm punches, filmed at 8 to 10 images a second, reach 2.5 */
+const ARM = { rise: .33, speed: 2.4, weakRise: .18, weakSpeed: 2, hidden: 4.5 };
 /* obs.soft: below 1 when the depth comes from the light network, which rounds the gestures off */
 function armPeaks(obs, fps) { const T = obs.J.length, soft = obs.soft || 1, s = fps/30, n_ = x => Math.max(1, Math.round(x*s)), med = obs.med || median(obs.U.flatMap(u => u.slice(1, 9))), out = [], cut = (x, a, b) => x.slice(Math.max(0, a), Math.max(0, b));
   for (const j of [0, 1]) { const a = 16+j, b = 18+j, c = 20+j, Lm = median(obs.J.map(J => len(sub(J[b], J[a]))+len(sub(J[c], J[b])))), X = M.smooth(obs.J.map(J => mul(sub(J[c], J[a]), 1/Lm)), obs.U.map(u => 1/(.5+u[c]/med)), .6*s), e = X.map(len), v = X.map((_, t) => len(sub(X[Math.min(T-1, t+1)], X[Math.max(0, t-1)]))*fps/2);

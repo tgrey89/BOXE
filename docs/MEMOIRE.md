@@ -51,9 +51,17 @@
 
 - `site/lib/tournage.js` : « Filmer mes gestes », gestes dictés un par bip, vidéo et liste des instants (`.txt`) partagées à la main. Rien n'est envoyé : le dépôt est public. Les fichiers vont dans `local/`.
 
+## Premier film de gestes dictés (29/12/2026, un boxeur, de face, à environ 3 m)
+
+- 28 coups cherchés à 8 images/s : coups sûrs 7 -> 20, à 10 images/s 11 -> 20, à 30 images/s 16 -> 19. Presque tous les autres sont « probables ». 1 à 2 coups en trop, aucun pendant les esquives. Cause : seuil de vitesse réglé sur un boxeur entraîné (4 -> 2,4 longueurs de bras par seconde).
+- Uppercuts réels : le poing part 32 à 45 cm sous l'épaule, comme une main qui pend (`HANG`). Baisser `HANG`, avec ou sans condition de remontée, fait échouer le cas simulé « hang » : laissé, ces coups restent « probables ».
+- Vidéo de shadow, 8 images/s : 20 -> 27 coups sur 34, aucun en trop.
+- Type du coup juste : 13 sur 19 à 30 images/s, 14 sur 20 à 8. Uppercut du gauche souvent lu comme un direct. À améliorer, sans bloquer l'annonce.
+- Esquives : la tête descend aussi de 14 à 20 cm en latérale. Une rotative part souvent de l'autre côté : le bon côté est celui du passage quand la tête est basse (`under`). 15 faites, 15 reconnues à 10 et 15 images/s.
+- Seuils réglés sur ce même film : à confirmer sur un autre. Le film et ses points restent dans `local/`.
+
 ## Jamais testé
 
-- Esquives d'une vraie personne à qui le coach les demande.
 - Vitesse, voix et caméra sur un vrai iPhone ; séance au sac ; course en extérieur ou de profil.
 - Crochets et uppercuts bien et mal faits par une vraie personne : le type de coup n'est utilisé que pour corriger, jamais affiché comme un fait.
 

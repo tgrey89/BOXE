@@ -3,19 +3,22 @@
    push: one reading of the network at instant t (s, any rate). obs {P, J, U} from Track; R: camera matrix (Scene.camera). Returns the punches just completed [{t, hand, kind, el, rise, lift, shift, drop, back, turn}].
    kind: direct | crochet | uppercut. el: elbow, 180 = straight; rise, lift: slope of the forearm (deg, 90 = fist above the elbow) and elbow above the shoulder (cm) when the arm is the longest; up, at, slope, low, top: whole path, see path; shift: weight carried towards the left foot during the punch (cm), null when the feet are not seen; go: [least, most] travel of the weight to where it is at the punch since the series began, towards the left foot (cm).
    state(): what can be judged now { seen, feet, low: [L,R] cm of the fist under the chin or null when the hand is not visible, out: [L,R] cm of the elbow away from the shoulder, faint: probable punches [{t, hand}], load: share of the weight on the left foot, width, knee: [L,R], lead, busy, head }.
-   dodges(): the last ones [{ t, side, out, dip }], side: 'L' | 'R' of the boxer, who faces the camera; out: way of the head to that side (cm); dip: how far it went down on the way (cm). A head carried by a punch is left out: real boxers move it by 15 to 30 cm each time they hit. Never announced, only believed when one was asked for.
+   dodges(): the last ones [{ t, side, out, dip }], side: 'L' | 'R' of the boxer, who faces the camera; out: way of the head to that side (cm); dip: how far it went down on the way (cm); under: out is then the way made while the head was low, for a roll. A head carried by a punch is left out: real boxers move it by 15 to 30 cm each time they hit. Never announced, only believed when one was asked for.
    Nothing here looks ahead more than AHEAD seconds: it is the delay of the coach. */
 (function (g) {
-const M = g.M3, { add, sub, mul, dot, len, unit, median } = M, DEG = 180/Math.PI, FPS = 30, AHEAD = .14, KEEP = 1.6, REACH = .11 /* m */, SLIP = 9 /* cm of the head to one side */, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const M = g.M3, { add, sub, mul, dot, len, unit, median } = M, DEG = 180/Math.PI, FPS = 30, AHEAD = .14, KEEP = 1.6, REACH = .11 /* m */, SLIP = 9 /* cm of the head to one side */, DEEP = 9 /* cm down */, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const bend = (a, b, c) => Math.acos(clamp(dot(unit(sub(b, a)), unit(sub(c, b))), -1, 1))*DEG;
 function Eye(opt = {}) { let L = [], last = [-9, -9], soon = [-9, -9] /* a punch seen, not judged yet */, med = null, meds = [], open = [], leads = [], faint = [], zig = [0, 1].map(() => ({ lo: 9, hi: -9, t: 0, up: true })); const scale = (opt.height || 1.75)/1.70, now = () => L.length ? L[L.length-1] : null;
   /* the head on the picture, in cm, against where it was these last seconds: no depth needed, the surest thing the network gives. The feet are taken off, so that a step is not a slip */
-  let head = [], feetX = null, ppm = [], away = null, dodges = [], maybe = [], thrown = [];
+  let head = [], feetX = null, ppm = [], away = null, under = null, dodges = [], maybe = [], thrown = [];
   function sway(t, P, J, feet) { const m = (A, a, b, k) => (A[a][k]+A[b][k])/2, tall = A => Math.hypot(m(A, 16, 17, 0)-m(A, 1, 2, 0), m(A, 16, 17, 1)-m(A, 1, 2, 1)), T = tall(J); if (T > .2) { ppm.push(tall(P)/(T*scale)); if (ppm.length > 90) ppm.shift(); } const k = ppm.length ? median(ppm)/100 : 0; if (!(k > .2)) return;
-    if (feet) feetX = m(P, 7, 8, 0); if (head.length && t-head[head.length-1].t > .6) { head = []; away = null; } const mean = i => (P[24][i]+P[25][i]+P[26][i])/3; head.push({ t, x: (mean(0)-(feetX ?? 0))/k, y: mean(1)/k }); while (t-head[0].t > 2.6) head.shift(); if (t-head[0].t < .8) return;
-    const bx = median(head.map(h => h.x)), by = median(head.map(h => h.y)), x = head[head.length-1].x-bx;
+    if (feet) feetX = m(P, 7, 8, 0); if (head.length && t-head[head.length-1].t > .6) { head = []; away = under = null; } const mean = i => (P[24][i]+P[25][i]+P[26][i])/3; head.push({ t, x: (mean(0)-(feetX ?? 0))/k, y: mean(1)/k }); while (t-head[0].t > 2.6) head.shift(); if (t-head[0].t < .8) return;
+    const bx = median(head.map(h => h.x)), by = median(head.map(h => h.y)), x = head[head.length-1].x-bx, y = head[head.length-1].y-by;
+    pass(t, y);
     if (!away) { if (Math.abs(x) > SLIP) away = { s: Math.sign(x), out: 0, t }; else return; } const a = away, d = a.s*x; if (a.told) { if (d < SLIP/2) away = null; return; } if (d > a.out) { a.out = d; a.t = t; } if (d > a.out-4 && t-a.t < .2) return;
     a.told = true; maybe.push({ t: a.t, side: a.s > 0 ? 'L' : 'R', out: a.out, dip: Math.max(...head.filter(h => h.t > a.t-.6 && h.t <= a.t).map(h => h.y-by)) }); if (d < SLIP/2) away = null; }
+  /* a roll goes under the punch: many boxers first lean to one side, go down, and come up on the other. The side is the way the head goes while it is low */
+  function pass(t, y) { if (!under) { if (y > DEEP) under = { t0: t, t, dip: y }; return; } const u = under; if (y > u.dip) { u.dip = y; u.t = t; } if (y > .4*u.dip) return; under = null; if (t-u.t0 > 1.5) return; const by = y-head[head.length-1].y, L = head.filter(h => h.t > u.t0-.3 && h.y+by > .4*u.dip); if (L.length < 2) return; const go = L[L.length-1].x-L[0].x; if (Math.abs(go) > SLIP) maybe.push({ t: u.t, side: go > 0 ? 'L' : 'R', out: Math.abs(go), dip: u.dip, under: true }); }
   /* told once the punches around it are known */
   const settle = t => { thrown = thrown.filter(q => t-q < 2); maybe = maybe.filter(d => { if (t-d.t < .43) return true; if (![...thrown, ...faint.map(q => q.t)].some(q => q > d.t-.3 && q < d.t+.15)) { dodges.push(d); if (dodges.length > 8) dodges.shift(); } return false; }); };
   /* readings at a regular rate: the punch finder was tuned at 30 images a second */
@@ -41,6 +44,6 @@ function Eye(opt = {}) { let L = [], last = [-9, -9], soon = [-9, -9] /* a punch
     open = open.filter(q => { const j = 'LR'.indexOf(q.hand), d = len(sub(fist(J, j), [J[Eye.NOSE][0], chin, J[Eye.NOSE][2]])); if (last[j] > q.t+.05) return false; if (d < .35) { q.back = t-q.t; return false; } if (t-q.t > 1) { q.back = S.hand[j] ? 1 : null; return false; } return true; });
     settle(t); return out.sort((a, b) => a.t-b.t); }
   const state = () => { const s = now(); return s && { ...s, busy: [0, 1].map(j => s.t-Math.max(last[j], soon[j]) < .45), faint, dodges, lead: leads.length > 10 ? (median(leads) > 0 ? 'L' : 'R') : null, lag: AHEAD }; };
-  return { push, state, reset() { L = []; open = []; last = [-9, -9]; soon = [-9, -9]; leads = []; faint = []; head = []; feetX = away = null; ppm = []; dodges = []; maybe = []; thrown = []; } }; }
+  return { push, state, reset() { L = []; open = []; last = [-9, -9]; soon = [-9, -9]; leads = []; faint = []; head = []; feetX = away = under = null; ppm = []; dodges = []; maybe = []; thrown = []; } }; }
 g.Eye = Eye;
 })(typeof window !== 'undefined' ? window : globalThis);
