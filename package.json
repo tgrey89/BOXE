@@ -7,7 +7,7 @@
     "start": "node serveur.js",
     "test": "node tests/tout.js",
     "mesures": "node tests/mesure_oeil.js && node tests/mesure_vert_rouge.js && node tests/mesure_comptage.js",
-    "essai": "node tests/essai_camera.js && node tests/essai_seance.js fake",
+    "essai": "node tests/essai_camera.js && node tests/essai_seance.js fake && node tests/essai_combat.js",
     "analyse": "node outils/analyse.js"
   },
   "devDependencies": {

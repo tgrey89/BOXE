@@ -25,7 +25,7 @@ https://tgrey89.github.io/BOXE/ : GitHub Pages publie la branche `main` à chaqu
 | `npm start` | lance l'app |
 | `npm test` | tests sur cas simulés, sur le serveur et sur le rangement du dossier |
 | `npm run mesures` | coups vus, verdicts vert/rouge et total compté, sur `donnees/shadow.json` |
-| `npm run essai` | pannes de caméra simulées, puis une séance complète jouée dans un navigateur, captures dans `captures/` |
+| `npm run essai` | pannes de caméra simulées, puis une séance complète et un combat joués dans un navigateur, captures dans `captures/` |
 | `npm run analyse -- video.mov 0 5 sortie.json 1.76 male` | analyse une vidéo (ffmpeg requis) : départ, durée, sortie, taille, corps |
 
 ## Dossiers
@@ -36,9 +36,10 @@ https://tgrey89.github.io/BOXE/ : GitHub Pages publie la branche `main` à chaqu
 | `site/lib/` | les briques de calcul, sans dépendance entre écran et calcul |
 | `site/model/`, `site/ort/` | réseaux de neurones (découpés en morceaux) et leur moteur |
 | `site/voice/` | les 220 phrases du coach |
+| `site/combat.html`, `site/arene.js`, `site/combat/` | le mode combat (essai) : page, écran, gestes des boxeurs et bruits |
 | `tests/` | `test_*` : cas simulés à réponse connue ; `mesure_*` : sur données réelles ; `essai_seance.js`, `ecran.js` : dans un navigateur |
 | `donnees/` | lectures du réseau sur deux vidéos (positions des articulations, pas d'image) |
-| `outils/` | analyse en ligne de commande ; `voix/` : enregistrer de nouvelles phrases du coach (Python) ; `reseaux/` : refaire les réseaux de `site/model` (Linux ou WSL, rarement utile) |
+| `outils/` | analyse en ligne de commande ; `voix/` : enregistrer de nouvelles phrases du coach (Python) ; `combat/` : refaire les gestes des boxeurs ; `reseaux/` : refaire les réseaux de `site/model` (Linux ou WSL, rarement utile) |
 | `analyse_python/` | la voie lente et plus fine : scripts Python, vidéo coach (`SKILL.md` la décrit) |
 | `docs/` | mémoire du projet et règles de rangement (`RANGEMENT.md`) |
 | `local/` | brouillons et archives, dont le skill `boxe-3d.skill` ; jamais publié |

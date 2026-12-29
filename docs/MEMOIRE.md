@@ -69,10 +69,25 @@
 - Esquives : la tête descend aussi de 14 à 20 cm en latérale. Une rotative part souvent de l'autre côté : le bon côté est celui du passage quand la tête est basse (`under`). 15 faites, 15 reconnues à 10 et 15 images/s.
 - Seuils réglés sur ce même film : à confirmer sur un autre. Le film et ses points restent dans `local/`.
 
+## Mode combat (essai, en ligne depuis la version 1.8)
+
+- Deux mannequins, gestes de vraies captures (CMU), contacts entre gants, bras, têtes et bustes. Le premier peut suivre une personne devant la caméra : essayé avec un film joué comme caméra, jamais sur iPhone.
+- `lecteur.js` lit l'image dans un fil à part (dans la page si le téléphone le refuse), `lib/joueur.js` traduit en gestes, `lib/combat.js` fait le combat, `lib/arbitre.js` décide quand il commence, attend et finit, `ring.js` dessine, `arene.js` relie le tout.
+- Pieds un peu hors de l'image : accepté (petite pièce), mais l'écart des pieds n'est alors pas jugé.
+- Seuils des coups réglés et essayés sur le même film : à confirmer sur un autre. La force est un repère de jeu.
+- Choix de l'utilisateur : vue 3/4 par défaut ; un vrai pas de côté fait faire un pas de côté au mannequin ; plier les genoux est suivi, et l'adversaire plie aussi ; garde haute et basse, esquive latérale et rotative ; force = vitesse x rotation x écartement des pieds.
+- Plus tard : la voix du coach pour les commentaires du combat ; styles d'adversaires (mobile, pression, contreur, puncheur), sans nom de boxeur connu.
+
 ## Jamais testé
 
 - Vitesse, voix et caméra sur un vrai iPhone ; séance au sac ; course en extérieur ou de profil.
 - Crochets et uppercuts bien et mal faits par une vraie personne : le type de coup n'est utilisé que pour corriger, jamais affiché comme un fait.
+
+## Repères pour le coach (à exploiter)
+
+- Rythme : regarder comment de vrais boxeurs enchaînent (type, durée, pause entre deux coups) pour régler les enchaînements demandés. La base BoxingVI donne début, fin et type de chaque coup, mais n'a pas de licence : demander l'accord des auteurs avant de s'en servir. 10 vidéos et 4 766 coups découpés en réalité, pas 20 et 6 915 (constat de github.com/bng11299/boxing-analysis).
+- Type de coup : sur BoxingVI, environ 77 % de coups bien nommés pour le meilleur modèle connu. À comparer au nôtre, sur un autre film que celui qui a servi à régler.
+- Piste trouvée avec le mode combat : lu à l'image dans les 0,2 s avant le départ du bras, l'uppercut plonge à plus de 18 cm sous l'épaule, le crochet s'écarte de plus de 10 cm, le direct ni l'un ni l'autre. 25 justes sur 26 sur le premier film, qui a servi à trouver ces seuils : à confirmer sur un autre.
 
 ## Pistes
 
