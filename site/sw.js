@@ -1,5 +1,5 @@
 /* Marks the page as isolated, which a browser requires before it lets the runtime use several cores. GitHub Pages cannot send these two headers itself.
-   Nothing is stored and nothing leaves the site: same files, two headers more. Registered by index.html, only where the graphics chip cannot be used. */
+   Nothing is stored and nothing leaves the site: same files, two headers more. Registered by lib/isole.js. */
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => { const q = e.request; if (q.method !== 'GET' || new URL(q.url).origin !== location.origin || !['document', 'worker', 'script'].includes(q.destination)) return;
