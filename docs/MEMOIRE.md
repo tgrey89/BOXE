@@ -15,17 +15,33 @@
 
 ## Vitesse en direct
 
-- Un iPhone 16e a donné 6 images/s avant ces changements ; pas encore remesuré.
+- Un iPhone 16e a donné 6 puis 4 images/s avec le réseau lourd (NLF). Pas encore mesuré avec le réseau léger.
+- **La séance utilise un réseau léger** (`site/lib/leger.js`) : BlazePose « full » place les points, un petit réseau appris ici donne la profondeur. Une lecture : 36 ms sur un cœur au lieu de 195 (PC), 30 ms dans WebKit. Chrome sur PC : 30 images/s. 7 Mo à télécharger au lieu de 42. Les vidéos gardent NLF.
 - Le réseau prend presque tout le temps, le JavaScript 5 ms : changer de langage n'apporterait rien.
 - L'image arrivée pendant le calcul est prise tout de suite : 6,5 -> 9,6 images/s sur puce Intel UHD.
 - Sans WebGPU : plusieurs cœurs, grâce à une page isolée (`site/sw.js` en ligne, en-têtes de `serveur.js` en local). WebKit sur PC : 196 -> 80 à 130 ms par lecture. Après deux démarrages ratés, l'app revient à un cœur.
 - Essayé et écarté : réseau en 16 bits sur puce graphique (jusqu'à 44 px et 38 cm d'erreur ; un contrôle fait sur processeur ne le voit pas), moteur onnxruntime 1.31 (pas plus rapide que 1.22).
 - Windows : Chrome prend la puce Intel même si une carte NVIDIA est là. Réglage Windows > Affichage > Graphiques > Chrome > Hautes performances : 93 -> 19 ms.
 
+## Réseau léger : ce qu'on a appris
+
+- La profondeur donnée par BlazePose est inutilisable pour un poing (corrélation 0,3) ; ses points à l'image sont bons, à 2-5 cm de NLF sur de vraies personnes.
+- Apprise sur le seul boxeur simulé, la profondeur s'effondre sur de vrais boxeurs (10 coups sûrs sur 106). Il faut les mouvements réels de Carnegie Mellon : `outils/leger/gen.js` mélange les deux. Boxeurs gardés pour l'examen : 14_03, 17_10, 80_10.
+- Un réseau plus grand n'apporte rien. Remettre les points d'aplomb avec l'inclinaison du téléphone améliore l'écartement des pieds (erreur 0,37 -> 0,24 largeur d'épaules).
+- Vidéo rejouée par le mannequin, à 15 images/s : 26,5 coups sûrs sur 34, 0 inventé. Peau foncée ou claire, noir et blanc, faible lumière : 26,5 à 27,5. Vrais boxeurs (capteurs, bruit simulé) : 102 sur 156, 17 en trop.
+- Gros gants noirs : BlazePose y place mal le poignet, plus de coups inventés.
+- Refaire : `gen.js` (graines 1 à 8, 700 séquences, fichiers .bvh), `apprendre.py dossier 8 16000 480`, `reseau.py full.onnx profondeur.bin site`, tailles dans `model.js`.
+
+## Coach
+
+- Coups par minute annoncés, simulé : 30 / 55 / 68 aux niveaux 1 / 2 / 3. Niveaux 2 et 3 : voix 1,3 fois plus rapide (`coach_vite`), corrections de quelques mots.
+- Vérifiés : bras des directs, crochets (coude) et uppercuts (montée), écartement des pieds, poids au repos et transfert sur la main arrière. Les seuils des crochets et uppercuts viennent de coups simulés.
+- Les reproches de bras se taisent sous 12 images/s.
+
 ## Jamais testé
 
 - Vitesse, voix et caméra sur un vrai iPhone ; séance au sac ; course en extérieur ou de profil.
-- Le coach vérifie la main. Le type de coup n'est contrôlé que par la flexion du coude.
+- Crochets et uppercuts bien et mal faits par une vraie personne : le type de coup n'est utilisé que pour corriger, jamais affiché comme un fait.
 
 ## Pistes
 

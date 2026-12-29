@@ -24,10 +24,11 @@ function detect(kp, fps, bag, k, onsets, U) {
 /* punches read on the arm itself, as the network sees it: the wrist goes away from the shoulder, fast, then comes back. Lengths in arm lengths, so the size of the athlete does not matter.
    strong: a straight arm; weak: short punches (hook, uppercut), only probable */
 const ARM = { rise: .33, speed: 4, weakRise: .18, weakSpeed: 3.2, hidden: 4.5 };
-function armPeaks(obs, fps) { const T = obs.J.length, s = fps/30, n_ = x => Math.max(1, Math.round(x*s)), med = obs.med || median(obs.U.flatMap(u => u.slice(1, 9))), out = [], cut = (x, a, b) => x.slice(Math.max(0, a), Math.max(0, b));
+/* obs.soft: below 1 when the depth comes from the light network, which rounds the gestures off */
+function armPeaks(obs, fps) { const T = obs.J.length, soft = obs.soft || 1, s = fps/30, n_ = x => Math.max(1, Math.round(x*s)), med = obs.med || median(obs.U.flatMap(u => u.slice(1, 9))), out = [], cut = (x, a, b) => x.slice(Math.max(0, a), Math.max(0, b));
   for (const j of [0, 1]) { const a = 16+j, b = 18+j, c = 20+j, Lm = median(obs.J.map(J => len(sub(J[b], J[a]))+len(sub(J[c], J[b])))), X = M.smooth(obs.J.map(J => mul(sub(J[c], J[a]), 1/Lm)), obs.U.map(u => 1/(.5+u[c]/med)), .6*s), e = X.map(len), v = X.map((_, t) => len(sub(X[Math.min(T-1, t+1)], X[Math.max(0, t-1)]))*fps/2);
     for (let t = 1; t < T-1; t++) { if (e[t] < Math.max(...cut(e, t-n_(4), t+n_(4)+1))) continue; const rise = e[t]-Math.min(...cut(e, t-n_(9), t+1)), sp = Math.max(...cut(v, t-n_(6), t+1)), J = obs.J[t], el = 180-Math.acos(clamp(dot(unit(sub(J[b], J[a])), unit(sub(J[c], J[b]))), -1, 1))*DEG;
-      if (obs.U[t][c]/med > ARM.hidden || rise < ARM.weakRise || sp < ARM.weakSpeed) continue; out.push({ frame: t, t: Math.round(t/fps*1000)/1000, hand: 'LR'[j], el, force: rise*sp, strong: rise > ARM.rise && sp > ARM.speed }); } }
+      if (obs.U[t][c]/med > ARM.hidden || rise < ARM.weakRise || sp < ARM.weakSpeed) continue; out.push({ frame: t, t: Math.round(t/fps*1000)/1000, hand: 'LR'[j], el, force: rise*sp, strong: rise > ARM.rise*soft && sp > ARM.speed*soft }); } }
   const S = out.filter(p => p.strong); return out.filter(p => p.strong ? !S.some(q => q !== p && Math.abs(q.frame-p.frame) < n_(4) && q.force > p.force) : !out.some(q => q !== p && Math.abs(q.frame-p.frame) < n_(q.hand === p.hand ? 9 : 5) && (q.strong || q.force > p.force))).sort((a, b) => a.frame-b.frame); }
 /* arm, sound and way of the glove put together. With a bag, a punch is heard, or its glove really comes to the bag: that keeps the punches when the sound is missing, and those of a hand hidden by the body */
 const NEAR = { touch: .12, off: .35, weak: .95, hidden: 1.4 };

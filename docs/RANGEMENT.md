@@ -7,7 +7,7 @@
 | `site/` | l'app, et rien d'autre : tout ce qui s'y trouve est en ligne | oui |
 | `site/lib/` | une brique de calcul par fichier, sans accès à l'écran | oui |
 | `tests/` | `test_*` : cas simulés, lancés par `npm test` ; `mesure_*` : sur `donnees/` ; `essai_*` et `ecran.js` : dans un navigateur | oui |
-| `outils/` | commandes lancées à la main ; `voix/` : phrases du coach ; `reseaux/` : fabrication de `site/model` | oui |
+| `outils/` | commandes lancées à la main ; `voix/` : phrases du coach ; `reseaux/` et `leger/` : fabrication de `site/model` | oui |
 | `analyse_python/` | la voie lente en Python et son serveur | oui |
 | `docs/` | mémoire du projet, règles | oui |
 | `donnees/` | mouvements réels tirés de vidéos | **non** |

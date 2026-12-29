@@ -55,5 +55,7 @@ Sans cela, l'app marche quand même : la voix du téléphone dit la phrase manqu
 ## Licences à respecter
 
 - Réseau de pose NLF : poids réservés à la recherche **non commerciale**.
+- Réseau de points du direct BlazePose (MediaPipe, Google) : Apache 2.0. Converti en onnx, sorties inutiles retirées.
+- Mouvements ayant servi à apprendre la profondeur du direct : mocap.cs.cmu.edu, Carnegie Mellon, base créée avec le financement NSF EIA-0196217, usage libre.
 - Détecteur YOLOE (Ultralytics) : AGPL-3.0.
 - Voix « Pierre » (UPMC) : CC BY-SA 4.0, à créditer, déjà fait dans l'app.
