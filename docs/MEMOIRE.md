@@ -69,7 +69,7 @@
 - Esquives : la tête descend aussi de 14 à 20 cm en latérale. Une rotative part souvent de l'autre côté : le bon côté est celui du passage quand la tête est basse (`under`). 15 faites, 15 reconnues à 10 et 15 images/s.
 - Seuils réglés sur ce même film : à confirmer sur un autre. Le film et ses points restent dans `local/`.
 
-## Mode combat (essai, en ligne depuis la version 1.8)
+## Mode combat (en ligne depuis la version 1.8, validé par l’utilisateur le 30/12/2026)
 
 - Deux mannequins, gestes de vraies captures (CMU), contacts entre gants, bras, têtes et bustes. Le premier peut suivre une personne devant la caméra : essayé avec un film joué comme caméra, jamais sur iPhone.
 - `lecteur.js` lit l'image dans un fil à part (dans la page si le téléphone le refuse), `lib/joueur.js` traduit en gestes, `lib/combat.js` fait le combat, `lib/arbitre.js` décide quand il commence, attend et finit, `ring.js` dessine, `arene.js` relie le tout.
