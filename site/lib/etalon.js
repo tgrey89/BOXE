@@ -5,8 +5,10 @@
    each given once. t stops when nobody is seen.
    result() -> { rows: [{ k, h, of, seen, right }], axis: deg or null } */
 (function (g) {
-  if (typeof require === 'function') require('./reglages.js');
-  const { EACH, SAY, WAIT, BACK, AGAIN, EARLY } = g.REGLAGES.etalonnage;
+  if (typeof require === 'function') ['./reglages.js', './m3.js'].forEach(f => require(f));
+  const { EACH, SAY, WAIT, BACK, AGAIN, EARLY } = g.REGLAGES.etalonnage,
+    { WAY } = g.REGLAGES.axe,
+    { clamp, median } = g.M3;
   const PLAN = [
     ['d', 0],
     ['d', 1],
@@ -98,14 +100,9 @@
         done: phase === 'done',
       };
     }
-    const med = L => {
-      const s = L.slice().sort((a, b) => a - b),
-        n = s.length;
-      return n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2;
-    };
     return {
       tick,
-      result: () => ({ rows, axis: aims.length >= 3 ? Math.max(-80, Math.min(80, med(aims))) : null }),
+      result: () => ({ rows, axis: aims.length >= 3 ? clamp(median(aims), -WAY, WAY) : null }),
     };
   }
   /* what to tell him: one line, then one advice */

@@ -6,61 +6,12 @@
    Then: feet held on the floor, fist led to its target, dodge, guard and shock added on top. y up, m, s.
    Bones: rotation in the world [x, y, z, w]. */
 (function (g) {
-  if (typeof require === 'function') require('./reglages.js');
+  if (typeof require === 'function') ['./reglages.js', './m3.js', './quat.js'].forEach(f => require(f));
   const M = g.M3,
-    { add, sub, mul, dot, cross, len, unit, lerp } = M,
-    FPS = 30,
-    clamp = (x, a, b) => Math.max(a, Math.min(b, x)),
-    sm = x => {
-      x = clamp(x, 0, 1);
-      return x * x * (3 - 2 * x);
-    },
-    wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-  /* quaternions */
-  const qm = (a, b) => [
-      a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
-      a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
-      a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
-      a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
-    ],
-    qc = a => [-a[0], -a[1], -a[2], a[3]],
-    qn = a => {
-      const l = Math.hypot(...a);
-      return a.map(v => v / l);
-    },
-    qv = (q, v) => {
-      const u = [q[0], q[1], q[2]],
-        t = mul(cross(u, v), 2);
-      return add(add(v, mul(t, q[3])), cross(u, t));
-    },
-    qa = (ax, a) => {
-      const s = Math.sin(a / 2);
-      return [ax[0] * s, ax[1] * s, ax[2] * s, Math.cos(a / 2)];
-    },
-    qy = a => [0, Math.sin(a / 2), 0, Math.cos(a / 2)],
-    slerp = (a, b, t) => {
-      let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3],
-        s = 1;
-      if (d < 0) {
-        d = -d;
-        s = -1;
-      }
-      if (d > 0.9995) return qn(a.map((v, i) => v + (s * b[i] - v) * t));
-      const o = Math.acos(d),
-        k = Math.sin(o),
-        p = Math.sin((1 - t) * o) / k,
-        q = (s * Math.sin(t * o)) / k;
-      return a.map((v, i) => p * v + q * b[i]);
-    },
-    between = (a, b) => {
-      const c = cross(a, b),
-        w = 1 + dot(a, b);
-      return w < 1e-6 ? [1, 0, 0, 0] : qn([...c, w]);
-    },
-    I = [0, 0, 0, 1];
+    { add, sub, mul, dot, cross, len, unit, lerp, clamp, ease, wrap } = M,
+    FPS = 30;
+  const { mul: qm, inv: qc, turn: qv, about: qa, aboutY: qy, axes: mq, slerp, between, I } = g.Quat;
   const B = {
-    spine: [1, 2, 3],
-    neck: [4, 5, 6],
     arm: [
       [8, 9, 10],
       [15, 16, 17],
@@ -69,7 +20,6 @@
       [11, 12, 13],
       [18, 19, 20],
     ],
-    head: 6,
   };
   const LEVELS = g.REGLAGES.niveaux,
     { LIFE, BLOCKED, HAND, COUNTER, STUN } = g.REGLAGES.coups,
@@ -1039,7 +989,7 @@
         b.a += dt / 0.28;
         if (b.a >= 1) f.blend = null;
         else {
-          const w = 1 - sm(b.a);
+          const w = 1 - ease(b.a);
           q = q.map((v, i) => qm(slerp(I, b.q[i], w), v));
           y += b.y * w;
         }
@@ -1098,7 +1048,7 @@
         const e = f.ex;
         e.a += dt;
         const T = e.at,
-          w = e.a < T ? sm(e.a / Math.max(0.12, T * 0.9)) : sm(1 - (e.a - T - 0.06) / 0.34);
+          w = e.a < T ? ease(e.a / Math.max(0.12, T * 0.9)) : ease(1 - (e.a - T - 0.06) / 0.34);
         if (e.a > T + 0.42) f.ex = null;
         else if (e.kind === 'slip') {
           root = add(root, add(mul(rt, 0.07 * e.side * w), [0, -0.07 * w, 0]));
@@ -1229,26 +1179,7 @@
       f.G = place(q, root);
     }
     const SOLE = 0.085;
-    const mq = (x, y, z) => {
-        const m = [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]],
-          t = m[0] + m[4] + m[8];
-        let q;
-        if (t > 0) {
-          const s = 2 * Math.sqrt(t + 1);
-          q = [(m[7] - m[5]) / s, (m[2] - m[6]) / s, (m[3] - m[1]) / s, s / 4];
-        } else if (m[0] > m[4] && m[0] > m[8]) {
-          const s = 2 * Math.sqrt(1 + m[0] - m[4] - m[8]);
-          q = [s / 4, (m[1] + m[3]) / s, (m[2] + m[6]) / s, (m[7] - m[5]) / s];
-        } else if (m[4] > m[8]) {
-          const s = 2 * Math.sqrt(1 + m[4] - m[0] - m[8]);
-          q = [(m[1] + m[3]) / s, s / 4, (m[5] + m[7]) / s, (m[2] - m[6]) / s];
-        } else {
-          const s = 2 * Math.sqrt(1 + m[8] - m[0] - m[4]);
-          q = [(m[2] + m[6]) / s, (m[5] + m[7]) / s, s / 4, (m[3] - m[1]) / s];
-        }
-        return qn(q);
-      },
-      UP1 = [0, 1].map(j => unit(sub(Jn[B.arm[j][1]], Jn[B.arm[j][0]]))),
+    const UP1 = [0, 1].map(j => unit(sub(Jn[B.arm[j][1]], Jn[B.arm[j][0]]))),
       FO1 = [0, 1].map(j => unit(sub(Jn[B.arm[j][2]], Jn[B.arm[j][1]])));
     /* trunk, arms and height of the person; the readings come 8 to 15 times a second: each value runs
        after the last one */
@@ -1303,7 +1234,7 @@
       const P = f.plan;
       if (f.fall) {
         /* the arms let go, to the floor on each side */
-        const k = sm(f.fall.a / 0.7),
+        const k = ease(f.fall.a / 0.7),
           d = f.fall.w,
           flat = fallen(f);
         for (const j of [0, 1]) {
@@ -1329,7 +1260,7 @@
               ? Math.min(
                   1,
                   ...P.L.filter(h => h.h === j).map(h =>
-                    Math.abs(h.f - f.t) / FPS > 0.22 ? sm((Math.abs(h.f - f.t) / FPS - 0.22) / 0.2) : 0,
+                    Math.abs(h.f - f.t) / FPS > 0.22 ? ease((Math.abs(h.f - f.t) / FPS - 0.22) / 0.2) : 0,
                   ),
                 )
               : 1;
@@ -1370,11 +1301,11 @@
         if (h.state < 1 || u < -0.2) continue;
         const w = f.human
             ? u > 0
-              ? sm(1 - u / TOUCH)
-              : sm(1 - (-u - 0.03) / 0.17)
+              ? ease(1 - u / TOUCH)
+              : ease(1 - (-u - 0.03) / 0.17)
             : u > 0
-              ? sm(1 - u / 0.24)
-              : sm(1 + u / 0.17),
+              ? ease(1 - u / 0.24)
+              : ease(1 + u / 0.17),
           real = h.air;
         let head = real || !o.G ? o.aim : at(o.q, o.G, 6, ZONE[h.zone]);
         /* against a person: the punch goes where the head was, he has time to leave */

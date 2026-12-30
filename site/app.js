@@ -1,24 +1,10 @@
 {
-  const $ = i => document.getElementById(i),
-    SECT = ['rec', 'home', 'coa', 'ses', 'bil', 'prof', 'mir', 'setup', 'wait', 'res'],
+  const { $, put, Store: store } = Page;
+  const SECT = ['rec', 'home', 'coa', 'ses', 'bil', 'prof', 'mir', 'setup', 'wait', 'res'],
     v = $('src'),
     cv = $('cv'),
     g = cv.getContext('2d'),
     fr = (x, n = 1) => x.toFixed(n).replace('.', ',');
-  const store = {
-    get(k, d) {
-      try {
-        return JSON.parse(localStorage.getItem('boxe-' + k)) ?? d;
-      } catch (e) {
-        return d;
-      }
-    },
-    set(k, x) {
-      try {
-        localStorage.setItem('boxe-' + k, JSON.stringify(x));
-      } catch (e) {}
-    },
-  };
   $('ver').textContent = `Version ${VERSION.n} du ${VERSION.date}`;
   const show = id => {
       for (const s of SECT) $(s).hidden = s !== id;
@@ -320,15 +306,7 @@
         el.setAttribute('playsinline', '');
         try {
           if (!navigator.mediaDevices) throw Object.assign(Error(), { name: 'NotAllowedError' });
-          stream = await navigator.mediaDevices.getUserMedia({
-            audio: false,
-            video: {
-              facingMode: facing,
-              width: { ideal: 1280 },
-              height: { ideal: 720 },
-              frameRate: { ideal: 30 },
-            },
-          });
+          stream = await askCamera(facing);
         } catch (e) {
           if (dead()) return;
           form2();
@@ -756,15 +734,7 @@
     const el = document.createElement('video'),
       open_cam = async () => {
         if (stream) stream.getTracks().forEach(t => t.stop());
-        const s = await navigator.mediaDevices.getUserMedia({
-          audio: false,
-          video: {
-            facingMode: facing,
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-            frameRate: { ideal: 30 },
-          },
-        });
+        const s = await askCamera(facing);
         if (dead()) {
           s.getTracks().forEach(t => t.stop());
           throw Error('fini');
@@ -1131,15 +1101,7 @@
       clear = () => x.clearRect(0, 0, c.width, c.height);
     const open_cam = async () => {
       if (stream) stream.getTracks().forEach(t => t.stop());
-      const s = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: {
-          facingMode: facing,
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-          frameRate: { ideal: 60 },
-        },
-      });
+      const s = await askCamera(facing, { rate: 60 });
       if (dead()) {
         s.getTracks().forEach(t => t.stop());
         return;
@@ -1273,9 +1235,7 @@
           return btn('ragain');
         }
         const kind = (r.mimeType || type || 'video/mp4').split(';')[0],
-          d = new Date(),
-          two = v => String(v).padStart(2, '0'),
-          name = `boxe_${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}`,
+          name = fileName('boxe'),
           p = athlete(),
           film_ = new Blob(bits, { type: kind }),
           F = [
@@ -1317,10 +1277,6 @@
         if (v.done) stop();
       }, 60);
     };
-  }
-  /* writes only what changed: the screen is asked 12 times a second */
-  function put(i, t) {
-    if ($(i).textContent !== t) $(i).textContent = t;
   }
   /* how to dodge: the figure of the app does it from where the boxer stands (pictures made by
      outils/esquive.js), the red place is where the punch passes, the ring is where the head must go. P:

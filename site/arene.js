@@ -2,20 +2,17 @@
    reading goes as fast as it can, the drawing never waits for it */
 {
   const { ecran: SET, sons: LOUD, depart: START, ralenti: SLOWLY } = REGLAGES;
-  const $ = i => document.getElementById(i),
-    put = (i, t) => {
-      if ($(i).textContent !== t) $(i).textContent = t;
-    },
-    NAMES = [
-      ...Array.from({ length: 6 }, (_, i) => 'bloc' + i),
-      ...Array.from({ length: 5 }, (_, i) => 'corps' + i),
-      ...Array.from({ length: 7 }, (_, i) => 'tete' + i),
-      'foule0',
-      'hourra0',
-      'hourra1',
-      'oh0',
-      'ovation0',
-    ];
+  const { $, put, Store } = Page;
+  const NAMES = [
+    ...Array.from({ length: 6 }, (_, i) => 'bloc' + i),
+    ...Array.from({ length: 5 }, (_, i) => 'corps' + i),
+    ...Array.from({ length: 7 }, (_, i) => 'tete' + i),
+    'foule0',
+    'hourra0',
+    'hourra1',
+    'oh0',
+    'ovation0',
+  ];
   const get = async (u, how) => {
       const r = await fetch(u);
       if (!r.ok) throw Error('fichier absent : ' + u);
@@ -42,20 +39,16 @@
     son = Son(files);
   /* where he strikes, deg from the camera: kept from one fight to the next, corrected by his straight
      punches */
-  let axis = 0;
-  try {
-    axis = Math.max(-80, Math.min(80, +localStorage.getItem('boxe-axe') || 0));
-  } catch (e) {}
+  const { WAY } = REGLAGES.axe;
+  let axis = M3.clamp(+Store.read('axe') || 0, -WAY, WAY);
   const keepAxis = a => {
     axis = a;
-    try {
-      localStorage.setItem('boxe-axe', Math.round(a));
-    } catch (e) {}
+    Store.write('axe', Math.round(a));
   };
   const snd = Sounds(),
     voice = Coach(snd, Voice(), 'voice/coach');
-  const wear = Tenue();
   /* colours of the person */
+  const wear = Tenue();
   let stream = null,
     lock = null,
     reader = null,
@@ -76,15 +69,7 @@
       lock = null;
     };
   async function openCam(id) {
-    const s = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: {
-        facingMode: 'user',
-        width: { ideal: SET.CAMERA.width },
-        height: { ideal: SET.CAMERA.height },
-        frameRate: { ideal: SET.CAMERA.rate },
-      },
-    });
+    const s = await askCamera('user', SET.CAMERA);
     if (id !== live) {
       s.getTracks().forEach(t => t.stop());
       throw Error('fini');
@@ -906,24 +891,16 @@
     };
     requestAnimationFrame(loop);
   }
-  try {
-    const l = localStorage.getItem('boxe-adversaire');
-    if (/^[0-3]$/.test(l) && $('lv').selectedOptions[0].defaultSelected) $('lv').value = l;
-  } catch (e) {}
-  $('lv').onchange = () => {
-    try {
-      localStorage.setItem('boxe-adversaire', $('lv').value);
-    } catch (e) {}
+  /* the choices of the form, as last time */
+  const recall = (id, name, ok) => {
+    const x = Store.read(name);
+    if (x !== null && ok(x)) $(id).value = x;
   };
+  recall('lv', 'adversaire', x => /^[0-3]$/.test(x) && $('lv').selectedOptions[0].defaultSelected);
+  $('lv').onchange = () => Store.write('adversaire', $('lv').value);
   /* ticked while the page was still loading: it stays ticked */
-  try {
-    if (localStorage.getItem('boxe-garder') === '1') $('ck').checked = true;
-  } catch (e) {}
-  $('ck').onchange = () => {
-    try {
-      localStorage.setItem('boxe-garder', $('ck').checked ? '1' : '0');
-    } catch (e) {}
-  };
+  if (Store.read('garder') === '1') $('ck').checked = true;
+  $('ck').onchange = () => Store.write('garder', $('ck').checked ? '1' : '0');
   /* the style of the other one */
   for (const [k, s] of Object.entries(Adversaire.STYLES)) {
     const o = document.createElement('option');
@@ -935,26 +912,14 @@
     const s = Adversaire.STYLES[$('sty').value];
     put('styd', s ? s.say + ' ' + s.tip : 'Tu le découvres en combattant.');
   };
-  try {
-    const l = localStorage.getItem('boxe-style');
-    if (l && Adversaire.STYLES[l]) $('sty').value = l;
-  } catch (e) {}
+  recall('sty', 'style', x => x && Adversaire.STYLES[x]);
   styled();
   $('sty').onchange = () => {
     styled();
-    try {
-      localStorage.setItem('boxe-style', $('sty').value);
-    } catch (e) {}
+    Store.write('style', $('sty').value);
   };
-  try {
-    const c = localStorage.getItem('boxe-couleurs');
-    if (c === '') $('cou').value = '';
-  } catch (e) {}
-  $('cou').onchange = () => {
-    try {
-      localStorage.setItem('boxe-couleurs', $('cou').value);
-    } catch (e) {}
-  };
+  recall('cou', 'couleurs', x => x === '');
+  $('cou').onchange = () => Store.write('couleurs', $('cou').value);
   $('go').onclick = () => start();
   $('cal').onclick = () => start(true);
   addEventListener('pagehide', close);

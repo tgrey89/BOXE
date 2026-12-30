@@ -4,7 +4,7 @@
    DOWN, z forward, origin at the camera */
 (function (g) {
   const M = g.M3,
-    { add, sub, mul, dot, cross, len, unit, lerp, app, tapp, mm, median } = M,
+    { add, sub, mul, dot, cross, len, unit, lerp, app, tapp, mm, median, clamp } = M,
     D2R = Math.PI / 180;
   const KP = {
     0: 24,
@@ -29,7 +29,6 @@
     21: 29,
     22: 32,
   }; // our keypoint <- network point
-  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   /* [flexion min,max], etc. : same values as anatomy.json */
   const OUT = 0.85,
     PV = 0.025,
@@ -688,7 +687,7 @@
               continue;
             }
             const k = (t - q.a + 1) / n,
-              e = k * k * (3 - 2 * k),
+              e = M.ease(k),
               dA = A ? sub(A, sb[q.a]) : null,
               dC = C ? sub(C, sb[q.b]) : null,
               fix = dA && dC ? lerp(dA, dC, e) : dA || dC || [0, 0, 0],
@@ -816,8 +815,7 @@
           1.5 * s30,
         );
       return A.map((p, t) => {
-        const k = clamp(sp[t][0] / V1 - 0.2, 0, 1);
-        return lerp(B2[t], p, k * k * (3 - 2 * k));
+        return lerp(B2[t], p, M.ease(sp[t][0] / V1 - 0.2));
       });
     };
     /* hands: closed loop on the picture, along the line of sight, as far as the arm can reach */
@@ -946,10 +944,7 @@
             v,
             v.map(() => 1),
             1.5 * s30,
-          ).map(x => {
-            const k = clamp(x[0] / PV - 0.3, 0, 1);
-            return k * k * (3 - 2 * k);
-          });
+          ).map(x => M.ease(x[0] / PV - 0.3));
         const mix = (X, f, sl) => {
           const F = local(X, w, ...f),
             S = local(X, w, ...sl);

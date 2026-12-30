@@ -7,10 +7,10 @@
    wait: the depth is not ready, lag: s, J is that much older than P. */
 (function (g) {
   const M = g.M3,
+    { clamp } = M,
     IN = [16, 17, 18, 19, 20, 21, 1, 2, 4, 5, 7, 8, 24, 25, 26],
     OUT = [16, 17, 18, 19, 20, 21, 1, 2, 4, 5, 7, 8, 24],
     N = 2 * IN.length + 2,
-    clamp = (x, a, b) => Math.max(a, Math.min(b, x)),
     /* the depth network rounds the punches off: what a sure punch must reach, set on the video and on
        boxers it never saw */
     SOFT = 0.85;

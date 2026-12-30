@@ -2,8 +2,7 @@
    and coach_rules.json */
 (function (g) {
   const M = g.M3,
-    { add, sub, mul, dot, cross, len, unit, app, tapp, median, pct } = M,
-    clamp = (x, a, b) => Math.max(a, Math.min(b, x)),
+    { add, sub, mul, dot, cross, len, unit, app, tapp, median, pct, clamp } = M,
     DEG = 180 / Math.PI;
   /* the hand, from the wrist, along the forearm: middle of the fist and its radius, knuckles, spheres that
      stop at the target. A glove is 6 cm longer than a bare fist: with the wrong one the elbow has to fold

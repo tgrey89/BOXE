@@ -72,6 +72,14 @@
       if (n < 1e-7) return M.I();
       return M.rot(M.mul(c, 1 / n), Math.atan2(n, d));
     },
+    clamp: (x, a, b) => Math.max(a, Math.min(b, x)),
+    ease: x => {
+      const k = M.clamp(x, 0, 1);
+      return k * k * (3 - 2 * k);
+    }, // 0 to 1, starting and stopping softly
+    wrap: a => Math.atan2(Math.sin(a), Math.cos(a)), // an angle brought back between -pi and pi
+    /* of an even list: the upper of the two middle values, median their mean */
+    middle: a => Array.from(a).sort((x, y) => x - y)[a.length >> 1],
     median: a => {
       const b = Array.from(a).sort((x, y) => x - y),
         n = b.length;
@@ -116,8 +124,7 @@
     const A = M.smooth(X, w, s0).map(M.unit),
       B = M.smooth(X, w, s1).map(M.unit);
     return A.map((q, t) => {
-      const k = Math.min(1, sp[t] / v0);
-      return M.unit(M.lerp(B[t], q, k * k * (3 - 2 * k)));
+      return M.unit(M.lerp(B[t], q, M.ease(sp[t] / v0)));
     });
   };
 })(typeof window !== 'undefined' ? window : globalThis);

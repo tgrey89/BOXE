@@ -12,14 +12,9 @@
    degrees, forefoot below -1.6, midfoot between. */
 (function (g) {
   const M = g.M3,
-    { median } = M,
+    { median, clamp, ease } = M,
     DEG = 180 / Math.PI,
-    G = 9.81,
-    clamp = (x, a, b) => Math.max(a, Math.min(b, x)),
-    ease = u => {
-      const k = clamp(u, 0, 1);
-      return k * k * (3 - 2 * k);
-    };
+    G = 9.81;
   const ANK = [7, 8],
     TOE = [27, 30],
     HEEL = [29, 32],

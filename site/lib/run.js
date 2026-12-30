@@ -7,9 +7,8 @@
    the vertical without knowing how the phone is held. */
 (function (g) {
   const M = g.M3,
-    { add, sub, mul, dot, len, unit, cross, median } = M,
-    DEG = 180 / Math.PI,
-    clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+    { add, sub, mul, dot, len, unit, cross, median, clamp } = M,
+    DEG = 180 / Math.PI;
   // s, from the straightest knee to the toes off the ground, on the simulated runners of tests/test_run.js
   const LATE = 0.02;
   const ANK = [7, 8],

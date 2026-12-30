@@ -235,8 +235,7 @@ function startViewer(D, NOTE) {
       const v = h.v,
         K = D.scale,
         NS = 26,
-        NA = 18,
-        cl = (x, a, b) => Math.max(a, Math.min(b, x));
+        NA = 18;
       let y0 = 9,
         y1 = -9,
         z0 = 9;

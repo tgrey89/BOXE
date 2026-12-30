@@ -52,6 +52,17 @@ function cropper(W, H, src, mixed = false) {
     return o;
   };
 }
+/* the camera, without its sound. facing: 'user' or 'environment' */
+const askCamera = (facing, { width = 1280, height = 720, rate = 30 } = {}) =>
+  navigator.mediaDevices.getUserMedia({
+    audio: false,
+    video: {
+      facingMode: facing,
+      width: { ideal: width },
+      height: { ideal: height },
+      frameRate: { ideal: rate },
+    },
+  });
 /* waits for a picture that was not read yet */
 const freshOf = el => {
   if (!el.requestVideoFrameCallback) return () => new Promise(y => requestAnimationFrame(y));

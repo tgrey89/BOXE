@@ -58,7 +58,7 @@
       if (l !== null) rows.push([(y + 0.5) * 4, Math.max(X0, (l + 0.5) * 4), Math.min(X1, (r + 0.5) * 4)]);
     }
     const px = p => [(p[0] - L.x) / L.k, (p[1] - L.y) / L.k],
-      med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
+      med = g.M3.middle;
     if (kind === 'ball') {
       const inBall = rows.filter(r => r[0] < Y0 + 0.75 * h),
         W_ = inBall.length ? inBall.map(r => r[2] - r[1]) : [w],
@@ -153,7 +153,7 @@
     const G = looks.filter(q => q && q.kind === 'ball' && q.conf >= 0.3),
       C = G.filter(q => q.clear);
     if (!C.length) return null;
-    const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1],
+    const med = g.M3.middle,
       R = C.map(q => q.radius).sort((a, b) => a - b),
       best = C.reduce((a, b) =>
         (b.conf * b.radius) / (1 + 8 * Math.abs(b.radius / R[R.length >> 1] - 1)) >

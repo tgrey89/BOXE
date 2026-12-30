@@ -7,10 +7,10 @@
    Each of these has an answer: vary, come back to guard, change dodge, breathe. And when his punch is
    dodged he is open for a moment: OPEN s, for one punch */
 (function (g) {
-  if (typeof require === 'function') require('./reglages.js');
+  if (typeof require === 'function') ['./reglages.js', './m3.js'].forEach(f => require(f));
   const STYLES = g.REGLAGES.styles,
     { OPEN, BURST, END, HAB, REST, WEAK } = g.REGLAGES.reaction;
-  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const { clamp } = g.M3;
   const key = p => p.kind + p.h + (p.low ? 'b' : '');
   function Adversaire(style, lv, rnd = Math.random) {
     const st = STYLES[style] || STYLES.complet,

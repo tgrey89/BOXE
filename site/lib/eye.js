@@ -20,12 +20,11 @@
 (function (g) {
   if (typeof require === 'function') require('./reglages_coach.js');
   const M = g.M3,
-    { add, sub, mul, dot, len, unit, median } = M,
+    { add, sub, mul, dot, len, unit, median, clamp } = M,
     DEG = 180 / Math.PI,
     FPS = 30,
     KEEP = 1.6,
-    { AHEAD, REACH, SLIP, DEEP } = g.REGLAGES_COACH.oeil,
-    clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+    { AHEAD, REACH, SLIP, DEEP } = g.REGLAGES_COACH.oeil;
   const bend = (a, b, c) => Math.acos(clamp(dot(unit(sub(b, a)), unit(sub(c, b))), -1, 1)) * DEG;
   function Eye(opt = {}) {
     let L = [],

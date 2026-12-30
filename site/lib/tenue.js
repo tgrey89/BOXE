@@ -4,10 +4,9 @@
    off ; get(x, y): [r, g, b] 0..255 or null outside. P: points of the reader, px.
    Tenue() -> { add(reading), colors() -> null or { me, him } } : him is made as different as possible */
 (function (g) {
-  if (typeof require === 'function') require('./reglages.js');
+  if (typeof require === 'function') ['./reglages.js', './m3.js'].forEach(f => require(f));
   const lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2],
-    clamp = (x, a, b) => Math.max(a, Math.min(b, x)),
-    mid = L => L.slice().sort((a, b) => a - b)[L.length >> 1],
+    { clamp, middle } = g.M3,
     { ENOUGH, WHITE, TINT, KEEP, SKINS, HAIRS } = g.REGLAGES.couleurs;
   const mix = (a, b, w) => [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w];
   /* colour of a group of points: the most usual one, not the mean: folds, letters and a glove in front do
@@ -15,12 +14,12 @@
   function usual(L) {
     L = L.filter(Boolean);
     if (L.length < 3) return null;
-    const c = [0, 1, 2].map(i => mid(L.map(p => p[i]))),
+    const c = [0, 1, 2].map(i => middle(L.map(p => p[i]))),
       near = L.map(p => [Math.hypot(...p.map((v, i) => v - c[i])), p])
         .sort((a, b) => a[0] - b[0])
         .slice(0, Math.ceil(L.length * 0.6))
         .map(x => x[1]);
-    return [0, 1, 2].map(i => mid(near.map(p => p[i])));
+    return [0, 1, 2].map(i => middle(near.map(p => p[i])));
   }
   /* the light of the room, on the whole picture: its tint (a yellow lamp) and its strength. Bare greys
      come back grey */

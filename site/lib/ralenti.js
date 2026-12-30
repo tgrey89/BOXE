@@ -5,13 +5,8 @@
    landed), way, by */
 (function (g) {
   if (typeof require === 'function') require('./reglages.js');
-  const { add, sub, mul, lerp } = g.M3,
-    { KEEP, SHOTS } = g.REGLAGES.ralenti,
-    clamp = (x, a, b) => Math.max(a, Math.min(b, x)),
-    sm = x => {
-      x = clamp(x, 0, 1);
-      return x * x * (3 - 2 * x);
-    };
+  const { add, sub, mul, lerp, clamp, ease } = g.M3,
+    { KEEP, SHOTS } = g.REGLAGES.ralenti;
   function Ralenti() {
     let film = [],
       blow = null;
@@ -34,7 +29,7 @@
         let u = 0,
           t = a;
         while (t < b) {
-          const near = 1 - sm((Math.abs(t - blow.t) - 0.05) / 0.2),
+          const near = 1 - ease((Math.abs(t - blow.t) - 0.05) / 0.2),
             v = s.slow + (s.on - s.slow) * near;
           t += v / 60;
           u += 1 / 60;
@@ -57,8 +52,8 @@
         B = f.pos[1 - e.by],
         mid = mul(add(A, B), 0.5),
         yaw = Math.atan2(B[0] - A[0], B[2] - A[2]) + ((90 + shot.side) * Math.PI) / 180,
-        close = shot.near * sm(1 - (Math.abs(t - blow.t) - 0.02) / 0.45),
-        after = sm((t - blow.t - 0.35) / 0.7),
+        close = shot.near * ease(1 - (Math.abs(t - blow.t) - 0.02) / 0.45),
+        after = ease((t - blow.t - 0.35) / 0.7),
         far = shot.far * (1 - 0.52 * close) * (1 + (wide - 1) * (1 - 0.7 * close)),
         floor = add(f.heart[1 - e.by], [0, 0.15, 0]),
         look = lerp(

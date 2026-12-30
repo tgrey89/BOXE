@@ -117,7 +117,7 @@
      axes. c: { f, cx, cy, R } in pixels of the looks */
   function stand(looks, c0, tiltFree = true) {
     const G = looks.filter(l => l.radius > 0),
-      med = a => a.slice().sort((x, y) => x - y)[a.length >> 1],
+      med = M.middle,
       r0 = med(G.map(l => l.radius)),
       x0 = med(G.map(l => l.center[0])),
       y0 = med(G.map(l => l.center[1]));
