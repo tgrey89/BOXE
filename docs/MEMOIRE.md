@@ -95,9 +95,12 @@
 - Essayé et abandonné : adapter la dernière couche du réseau à la personne. Appris sur le premier film, noté sur le combat : jamais mieux (23 à 26 sur 29), et deux fois plus de coups inventés si l'adaptation touche aussi « il y a un coup ». À revoir avec plus de coups réels.
 - Refaire les poids : `simuler.js` par morceaux, puis `apprendre.py` (torch), dans `outils/combat/`.
 - Quatre niveaux d'adversaire (`LEVELS`), réglés par `niveaux.js` contre des boxeurs simulés qui ne réagissent pas ; l'utilisateur gagnait facilement en 1.9, à peu près l'actuel Facile.
+- Version 2.5, adversaire qui réagit (`lib/adversaire.js` décide, `combat.js` bouge) : il apprend les coups répétés, répond après un coup raté ou une rafale, change de coup selon le côté où la tête sort, vise le corps ou la tête selon la garde, profite de la fatigue. Dosé par `mind` dans `LEVELS`. Chaque réaction a sa parade ; esquiver son coup l'ouvre 1 s, pour un seul coup.
+- Styles : complet, mobile, pression, contreur, puncheur, ou surprise (tiré au sort, dit à la fin). Les deux combats de l'utilisateur rejoués 4 fois par style : Facile 40 gagnés sur 40, Normal 39, Difficile 21, Expert 1. Ces gestes enregistrés ne répondent pas à l'adversaire : à confirmer en vrai.
+- Le mannequin de la personne tient la distance du style de l'autre ; un vrai pas en avant la réduit.
 - La force est un repère de jeu.
 - Choix de l'utilisateur : vue 3/4 par défaut ; un vrai pas de côté fait faire un pas de côté au mannequin ; plier les genoux est suivi, et l'adversaire plie aussi ; garde haute et basse, esquive latérale et rotative ; force = vitesse x rotation x écartement des pieds.
-- Plus tard : la voix du coach pour les commentaires du combat ; styles d'adversaires (mobile, pression, contreur, puncheur), sans nom de boxeur connu.
+- Plus tard : la voix du coach pour les commentaires du combat.
 
 ## Jamais testé
 
