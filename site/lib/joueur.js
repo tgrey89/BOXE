@@ -8,8 +8,25 @@
   if (typeof require === 'function') require('./reglages.js');
   const M = g.M3,
     { sub, add, mul, dot, len, unit, median, clamp } = M;
-  const { GO, SAFE, BACK, ON, OFF, FIX, LONG, AHEAD, SLOW, SPARSE, JUDGE, AGAIN, DEEP, BODY, AIMS, SOON } =
-      g.REGLAGES.lecture,
+  const {
+      GO,
+      SAFE,
+      BACK,
+      ON,
+      OFF,
+      FIX,
+      LONG,
+      AHEAD,
+      DOUBT,
+      SLOW,
+      SPARSE,
+      JUDGE,
+      AGAIN,
+      DEEP,
+      BODY,
+      AIMS,
+      SOON,
+    } = g.REGLAGES.lecture,
     { NEED, AGREE, KEEP, TURN, WAY } = g.REGLAGES.axe,
     FORCE = g.REGLAGES.force;
   /* the punch the network is the most sure of */
@@ -79,6 +96,8 @@
       const w = M.tapp(R, v);
       return spin([w[0], -w[1], -w[2]], ax.deg / 57.29578);
     };
+    /* the arm ends as the one of a straight */
+    const ends = p => p.open > LONG && Math.abs(p.aim - ax.deg) < AHEAD && p.doubt > DOUBT;
     function push(t, o, R) {
       if (before !== null) ax.rest(clamp(t - before, 0, 0.2));
       before = t;
@@ -149,10 +168,12 @@
           p.aim = ax.deg + (Math.atan2(arm[p.h].v[0], arm[p.h].v[2]) * 180) / Math.PI;
         }
       }
-      /* an arm that ends straight is not a hook */
-      for (const p of live)
-        if (p.kind === 'c' && p.open > LONG && Math.abs(p.aim - ax.deg) < AHEAD) p.kind = 'd';
       const tells = net ? net.see(t, ...(s => [s.arms, s.body])(look(t, o, R, ax.deg / 57.29578))) : null;
+      /* an arm that ends straight is not a hook, unless the network never thought of a straight */
+      for (const p of live) {
+        if (tells && tells[p.h]) p.doubt = Math.max(p.doubt, tells[p.h][1]);
+        if (p.kind === 'c' && ends(p)) p.kind = 'd';
+      }
       {
         const down = b('high') - q.high,
           hy = clamp(down, -0.05, 0.5);
@@ -190,6 +211,8 @@
           y: a.v[1],
           rise,
           open: a.ext,
+          /* how much the network thought of a straight; without it, the arm alone tells */
+          doubt: says[j] ? says[j][1] : 1,
           aim: ax.deg + (Math.atan2(a.v[0], a.v[2]) * 180) / Math.PI,
         };
         p_.least = SLOW * clamp((SPARSE[1] - dt) / (SPARSE[1] - SPARSE[0]), 0, 1);
@@ -214,10 +237,7 @@
               z.up = some > OFF;
               /* the first reading of a punch may mislead: the next one corrects its kind */
               if (z.up && z.told && t - z.told.t < FIX)
-                z.told.kind =
-                  best(q) === 'c' && z.told.open > LONG && Math.abs(z.told.aim - ax.deg) < AHEAD
-                    ? 'd'
-                    : best(q);
+                z.told.kind = best(q) === 'c' && ends(z.told) ? 'd' : best(q);
             } else if (some > ON) {
               z.up = true;
               const k = best(q),

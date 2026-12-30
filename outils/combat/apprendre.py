@@ -49,7 +49,7 @@ def learn(x, y, ni, ny, sizes, steps, seed, loss):
 
 
 ce = torch.nn.CrossEntropyLoss(reduction='none')
-kind, p, y = learn('x_', 'y_', NI, 2, [96, 48, 4], STEPS, 3, lambda p, y: (ce(p, y[:, 0].long()) * y[:, 1]).mean())
+kind, p, y = learn('x_', 'y_', NI, 2, [160, 64, 4], STEPS, 3, lambda p, y: (ce(p, y[:, 0].long()) * y[:, 1]).mean())
 p, w = p.argmax(1), y[:, 1] == 1
 for a, n in enumerate(['rien', 'direct', 'crochet', 'uppercut']):
     q = w & (y[:, 0] == a)

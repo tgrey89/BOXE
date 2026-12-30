@@ -215,6 +215,9 @@
       // 0,98). Plus bas, des crochets longs sont perdus
       LONG: 0.9,
       AHEAD: 40, // degrés : un bras tendu qui pointe plus de côté est un crochet qui se prépare
+      // et seulement si le réseau a pensé à un direct au moins autant (films : directs 0,15 et plus, crochets
+      // 0,04 et moins). + : plus de crochets, mais des directs lus crochets
+      DOUBT: 0.1,
       SLOW: 1.4, // bras/s : plus lent, c'est une main qui bouge (vrais coups 2,7 et plus, faux 2,4 et moins)
       // s entre deux lectures : plus elles sont espacées, plus un vrai coup paraît lent ; à partir de la
       // seconde, rien n'est refusé

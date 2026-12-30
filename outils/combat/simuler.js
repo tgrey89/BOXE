@@ -96,10 +96,12 @@ const NAME = {
     'direct',
     'direct',
     'court',
+    'court',
     'crochet',
     'crochet_serre',
     'crochet_serre',
     'crochet_bas',
+    'crochet_tendu',
     'crochet_tendu',
     'crochet_large',
     'crochet_arme',
@@ -176,11 +178,20 @@ function variant(move, rnd, U, N, front) {
   }
   /* le direct monte plus ou moins, coude plus ou moins ouvert */
   if (/direct$|court/.test(move)) {
-    const m = U(-0.1, 0.55),
-      o = U(-0.15, 0.4);
+    const m = U(-0.1, 0.75),
+      o = U(-0.4, 0.4);
     for (const k of K) {
       k[1] = [k[1][0] + o, k[1][1] + m, k[1][2]];
       k[2] = [k[2][0] + (rnd() < 0.5 ? o : 0), k[2][1] + m, k[2][2]];
+    }
+  }
+  /* the hook to the head too: elbow at the shoulder or above, the fist ends more or less across */
+  if (/crochet/.test(move) && !/bas|corps/.test(move) && rnd() < 0.6) {
+    const m = U(0, 0.45),
+      o = U(-0.4, 0.1);
+    for (const k of K.slice(-2)) {
+      k[1] = [k[1][0] + o, k[1][1] + m, k[1][2]];
+      k[2] = [k[2][0], k[2][1] + m * U(0, 1), k[2][2]];
     }
   }
   const e = K[K.length - 1];
