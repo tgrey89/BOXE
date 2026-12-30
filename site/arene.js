@@ -119,7 +119,7 @@
       if (id !== live) return;
       data = d;
       show('ring');
-      fight(id, r, lead());
+      fight(id, r, lead({ level: +$('lv').value, front: $('av').value }));
     } catch (e) {
       if (id !== live) return;
       console.error(e);
@@ -170,11 +170,13 @@
         calm: true,
         level: +$('lv').value,
         style: leader.style || $('sty').value || Adversaire.any(),
+        ...leader.blows,
       },
       C = Combat(BODY.male, data[0], data[1], Math.random, { ...opt, human: Joueur(data[2], { axis }) }),
       me = C.F[0];
     if (!ring) ring = Ring($('c'), BODY.male, data[0], C.ZONE);
     ring.clean();
+    $('ring').classList.toggle('led', leader.public === false);
     const book = $('ck').checked
         ? Carnet({
             app: VERSION.n,
@@ -193,6 +195,7 @@
       dizzy = 0,
       dark = 0;
     const real = leader.real,
+      crowd = real && leader.public !== false,
       ref = Arbitre({ round: leader.round }),
       tell = Annonce(),
       again = Ralenti();
@@ -230,6 +233,8 @@
       t0 = performance.now(),
       last = t0,
       over = false;
+    /* he rests: nobody has to be in the picture */
+    const AWAY = { feet: true, head: true, seen: true };
     const VIEWS = ['Vue 3/4', 'Vue de dos', 'Vue de côté'],
       cadre = Cadre(),
       now = () => performance.now() / 1000,
@@ -287,7 +292,7 @@
       close();
       show('start');
     };
-    $('re').onclick = () => start();
+    $('re').onclick = () => start(leader.next);
     $('c').onpointerdown = e => {
       if (ko.playing) return ko.close();
       drag = e.clientX;
@@ -383,7 +388,7 @@
         $('force').style.width = Math.round(100 * Math.min(1, (e.force.pow * me.wind.power()) / 1.3)) + '%';
       if (real && (e.type === 'hit' || e.type === 'block')) {
         heat = Math.min(1, heat + (e.type === 'hit' ? 0.16 * e.pw + (e.open ? 0.2 : 0) : 0.03));
-        if (e.type === 'hit' && (e.pw > 1 || e.open) && time - cheered > LOUD.CHEER.every) {
+        if (e.type === 'hit' && crowd && (e.pw > 1 || e.open) && time - cheered > LOUD.CHEER.every) {
           cheered = time;
           son.play(mine ? 'hourra' : 'oh', mine ? LOUD.CHEER.mine : LOUD.CHEER.his);
           ring.warm(1);
@@ -527,6 +532,8 @@
       if (!r) return;
       if (r.say) speak(r.say);
       if (r.note) note(...r.note);
+      if (r.foe) C.strikeNow(1, 'tete', r.foe);
+      if (r.fresh) for (const f of C.F) f.hp = 100;
       if (r.word) word(r.word, TONES.warn, SET.ADVICE);
       if (r.cue && son.on) snd.play('beep');
       if (r.done) finish();
@@ -538,12 +545,12 @@
       const t = now(),
         seen = t - seenAt < SET.SEEN;
       if (!paused && !over) {
-        v = ref.tick(t, seen ? see : null, [me.hp, C.F[1].hp]);
+        v = ref.tick(t, leader.resting ? AWAY : seen ? see : null, [me.hp, C.F[1].hp]);
         if (v.phase !== was) {
           if (v.phase === 'fight' && real) {
             snd.play('bell');
             heat = 0.7;
-            son.play('hourra', LOUD.CHEER.start);
+            if (crowd) son.play('hourra', LOUD.CHEER.start);
           }
           note((was = v.phase));
         }
@@ -596,7 +603,8 @@
             b.append(n);
           }
         }
-        const l = Math.ceil(v.left === undefined ? START.ROUND : v.left);
+        const own = leader.left,
+          l = Math.ceil(own !== undefined ? own : v.left === undefined ? START.ROUND : v.left);
         put('time', !real ? '' : Math.floor(l / 60) + ':' + String(l % 60).padStart(2, '0'));
       }
       const runs = paused || over || v.phase === 'lost' || ko.playing ? 0 : ko.on ? SLOWLY.FALLING * dt : dt;
@@ -617,7 +625,7 @@
       /* the public */
       heat +=
         ((v.phase === 'fight' && v.left < 12 ? 0.6 : ko.on ? 0.7 : 0.18) - heat) * Math.min(1, dt * 0.5);
-      if (real) {
+      if (crowd) {
         son.crowd(!over || ko.on);
         son.mood(heat, voice.busy());
         ring.warm(0.35 * heat);
@@ -715,10 +723,25 @@
     styled();
     Store.write('style', $('sty').value);
   };
+  recall('av', 'avant', x => x === 'R');
+  $('av').onchange = () => Store.write('avant', $('av').value);
   recall('cou', 'couleurs', x => x === '');
   $('cou').onchange = () => Store.write('couleurs', $('cou').value);
   $('go').onclick = () => start();
   $('cal').onclick = () => start(Meneur.Calibrage);
-  if (early) early.click();
+  $('spa').onclick = () => start(Meneur.Sparring);
+  if (early) {
+    /* replayed by the page: a phone may refuse the sound until the next real touch */
+    addEventListener(
+      'pointerdown',
+      () => {
+        if (son.on) son.open();
+        snd.unlock();
+        voice.unlock();
+      },
+      { once: true },
+    );
+    early.click();
+  }
   addEventListener('pagehide', close);
 }

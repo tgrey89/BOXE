@@ -259,7 +259,8 @@
       for (const m of tag[i].mats) {
         m.transparent = on;
         m.opacity = on ? 0.32 : 1;
-        m.side = on ? T3.FrontSide : m.side;
+        if (m.userData.side === undefined) m.userData.side = m.side;
+        m.side = on ? T3.FrontSide : m.userData.side;
         m.needsUpdate = true;
       }
     }

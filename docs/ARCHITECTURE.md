@@ -27,6 +27,7 @@ caméra -> lecture.js -> lecteur.js (à part)    points du corps
             prises.js (gestes réels)           squelette.js (os)   contacts.js (gants, bras)
        -> meneur.js                            que dire, que montrer, qui gagne
             commentaire.js (coach)             etalon.js (étalonnage)
+            sparring.js (séance guidée) + session.js (séries)
        -> ring.js                              l'image
             nuances.js (carte graphique)       gouttes.js   public.js
 arbitre.js : quand commencer, attendre, finir  cadre.js : place de la caméra
@@ -83,7 +84,7 @@ tenue.js : couleurs                            carnet.js : enregistrement
 3. Ses réglages dans un nouveau thème de `reglages.js`. Son essai dans `tests/test_briques.js`, sans navigateur.
 4. `C.strikeNow(1, 'tete', { kind: 'd', hand: 0 })` fait partir un coup précis de l'autre (`d` direct, `c` crochet, `u` uppercut ; 0 gauche, 1 droite).
 
-Place prévue pour le sparring guidé : sa brique devient un meneur. Il restera à écrire dans `arene.js` : appeler `strikeNow` quand il demande un coup, relire `calm` à chaque image (déjà fait) pour le round libre, laisser le meneur annoncer la fin et le repos au lieu de `arbitre.js`, et charger `session.js` avec `reglages_coach.js` dans `combat.html`.
+Exemple complet : `Meneur.Sparring`. La brique `sparring.js` décide de la consigne et juge ce qui suit ; le meneur la montre dans le ring et laisse la place à `Match` pendant l'échange libre. Il a sa propre horloge (`left`), ses repos (`resting` : la personne peut sortir de l'image) et des coups légers (`blows`).
 
 **une brique**
 1. `site/lib/nom.js`, sur le modèle d'une petite (`cadre.js`) : commentaire de tête qui dit ce qui entre et ce qui sort, `require` de ses besoins pour les essais.
@@ -96,7 +97,7 @@ Place prévue pour le sparring guidé : sa brique devient un meneur. Il restera 
 | toujours | `npm test` |
 | `eye.js`, `boxing.js`, `session.js` changent | `npm run mesures` |
 | équilibre du combat | `node outils/combat/niveaux.js 8` |
-| une page change | `npm run essai`, `node tests/essai_etalon.js`, `node tests/essai_tournage.js`, l'un après l'autre |
+| une page change | `npm run essai`, `node tests/essai_etalon.js`, `node tests/essai_sparring.js`, `node tests/essai_tournage.js`, l'un après l'autre |
 | mise en forme | `npx prettier --write fichier.js` (réglé dans `package.json`, rien à installer pour l'app) |
 
 Un essai qui modifie un fichier servi (`change` de `serveur.js`) échoue s'il ne trouve plus le texte à changer.

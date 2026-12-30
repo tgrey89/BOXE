@@ -170,18 +170,22 @@
        the page */
     function choose(o, want) {
       const r = rnd();
-      if (want) return { kind: want.kind, h: want.hand, n: 1, sure: 3, firm: 3 };
+      if (want) return { kind: want.kind, h: want.hand, n: 1, sure: 3, firm: 3, within: want.within };
       if (o.human) return { ...ad.plan(), firm: 0.15 };
       return { kind: r < 0.62 ? 'd' : r < 0.86 ? 'c' : 'u', h: null, n: null, sure: 0.25, firm: 0 };
     }
     function attack(f, d, want) {
       const o = F[1 - f.i],
-        idea = choose(o, want);
+        idea = choose(o, want),
+        /* pictures before it lands. within: s asked for, once slowed down */
+        [soon, late] = idea.within
+          ? idea.within.map(x => x * FPS * (opt.warn || lv.warn * ad.style.warn))
+          : [11, 19];
       const s = search(f, s => {
         const p = s.next;
         if (!p || !left[s.k]) return 1e9;
         const n = p.f - s.t;
-        if (n < 11 || n > 19) return 1e9;
+        if (n < soon || n > late) return 1e9;
         if (s.last && s.t - s.last.f < 5) return 1e9;
         const e = lib[s.k][p.f],
           go = qv(qy(-s.face), sub(e.r, s.r)),
@@ -472,9 +476,10 @@
         /* tired: he strikes less hard, and a punch hurts him more */
         shock(o, way, pw, h.body, h.k_ === 'c' ? (h.h ? -9 : 9) : 0);
         o.hp = Math.max(
-          0,
+          opt.floor || 0,
           o.hp -
-            (type === 'hit' ? (h.body ? LIFE.body : LIFE.head) : LIFE.block) *
+            (opt.mild || 1) *
+              (type === 'hit' ? (h.body ? LIFE.body : LIFE.head) : LIFE.block) *
               pw *
               o.wind.hurt() *
               (o.human ? lv.hard : f.human ? lv.soft : 1),
@@ -482,7 +487,7 @@
         o.wind.took(type, pw, h.body);
         if (type === 'hit' && pw > 1) o.stun = STUN;
         h.pw = pw;
-        if (type === 'hit' && !h.body) wound(f, o, h.zone, pw);
+        if (type === 'hit' && !h.body) wound(f, o, h.zone, pw * (opt.mild || 1));
         if (o.hp <= 0 && !o.fall && ad) down(f, o, way);
       }
       f.wind.threw(type, h.pow);

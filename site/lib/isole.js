@@ -4,7 +4,7 @@ let touched = false,
 addEventListener(
   'click',
   e => {
-    const b = e.target.closest('#go,#cal');
+    const b = e.target.closest('#go,#cal,#spa');
     if (b && !b.onclick) early = b;
   },
   true,

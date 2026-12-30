@@ -13,6 +13,7 @@ Promise.all(
     'session',
     'combat',
     'briques',
+    'sparring',
     'serveur',
     'rangement',
   ].map(

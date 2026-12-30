@@ -25,7 +25,7 @@ https://tgrey89.github.io/BOXE/ : GitHub Pages publie la branche `main` à chaqu
 | `npm start` | lance l'app |
 | `npm test` | tests sur cas simulés, sur le serveur et sur le rangement du dossier |
 | `npm run mesures` | coups vus, verdicts vert/rouge et total compté, sur `donnees/shadow.json` |
-| `npm run essai` | pannes de caméra simulées, puis une séance complète et un combat joués dans un navigateur, captures dans `captures/` |
+| `npm run essai` | pannes de caméra simulées, puis une séance complète, un combat et un sparring joués dans un navigateur, captures dans `captures/` |
 | `node outils/combat/relire.js boxe_combat_….txt` | relit un combat enregistré : coups vus, effets, endurance, trous de lecture |
 | `npm run analyse -- video.mov 0 5 sortie.json 1.76 male` | analyse une vidéo (ffmpeg requis) : départ, durée, sortie, taille, corps |
 
@@ -39,7 +39,7 @@ Modifier un réglage, ajouter un style, une phrase, un mode : `docs/ARCHITECTURE
 | `site/lib/` | les briques de calcul, sans dépendance entre écran et calcul |
 | `site/model/`, `site/ort/` | réseaux de neurones (découpés en morceaux) et leur moteur |
 | `site/voice/` | les phrases enregistrées du coach (392, à deux vitesses) |
-| `site/combat.html`, `site/arene.js`, `site/combat/` | le mode combat : page, écran, gestes des boxeurs et bruits |
+| `site/combat.html`, `site/arene.js`, `site/combat/` | le mode combat et le sparring : page, écran, gestes des boxeurs et bruits |
 | `tests/` | `test_*` : cas simulés à réponse connue ; `mesure_*` : sur données réelles ; `essai_seance.js`, `ecran.js` : dans un navigateur |
 | `donnees/` | lectures du réseau sur deux vidéos (positions des articulations, pas d'image) |
 | `outils/` | analyse en ligne de commande ; `voix/` : enregistrer de nouvelles phrases du coach (Python) ; `combat/` : refaire les gestes des boxeurs, réapprendre la lecture des coups, régler les niveaux ; `reseaux/` : refaire les réseaux de `site/model` (Linux ou WSL, rarement utile) |

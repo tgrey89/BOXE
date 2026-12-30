@@ -308,6 +308,14 @@
         text-shadow: 0 2px 14px #000;
         pointer-events: none;
       }
+      #ring.led #big {
+        top: auto;
+        bottom: calc(104px + env(safe-area-inset-bottom));
+        font-size: 32px;
+      }
+      #ring.led #big small {
+        color: #fff;
+      }
       #big small {
         display: block;
         font-size: 20px;
@@ -530,7 +538,19 @@
         ></label
       >
       <button id="go" class="big go">Commencer</button
-      ><button id="cal" class="big">Étalonnage : 18 coups, une minute</button>
+      ><button id="spa" class="big">Sparring : le coach te guide</button>
+      <p class="dim">
+        Trois rounds de deux minutes. Le coach annonce les coups et les esquives, l’adversaire te laisse faire
+        ou lance le coup à éviter. Chaque round finit par 35 secondes d’échange libre. Coups légers, pas de
+        K.-O.
+      </p>
+      <label class="f"
+        >Main avant, pour le sparring<select id="av">
+          <option value="L" selected>Gauche (droitier)</option>
+          <option value="R">Droite (gaucher)</option>
+        </select></label
+      >
+      <button id="cal" class="big">Étalonnage : 18 coups, une minute</button>
       <p class="dim">
         Facultatif. À faire la première fois, si tu changes de place, ou si tes coups sont mal lus. L’app
         repère vers où tu frappes et te dit quels coups elle reconnaît.
@@ -592,6 +612,7 @@
     <script src="three.min.js"></script>
     <script src="ort/ort.js"></script>
     <script src="lib/reglages.js"></script>
+    <script src="lib/reglages_coach.js"></script>
     <script src="lib/m3.js"></script>
     <script src="lib/swing.js"></script>
     <script src="lib/scene.js"></script>
@@ -613,6 +634,8 @@
     <script src="lib/commentaire.js"></script>
     <script src="lib/ralenti.js"></script>
     <script src="lib/etalon.js"></script>
+    <script src="lib/session.js"></script>
+    <script src="lib/sparring.js"></script>
     <script src="lib/meneur.js"></script>
     <script src="lib/cadre.js"></script>
     <script src="lib/voice.js"></script>

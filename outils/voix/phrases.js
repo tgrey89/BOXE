@@ -4,12 +4,14 @@ require('../../site/lib/session.js');
 require('../../site/lib/tournage.js');
 require('../../site/lib/arbitre.js');
 require('../../site/lib/commentaire.js');
+require('../../site/lib/sparring.js');
 const L = [
   ...new Set([
     ...Session.phrases(),
     ...Shoot.phrases(),
     ...Object.values(Annonce.SAY),
     ...Object.values(Commentaire.SAY).flat(),
+    ...Sparring.phrases(),
   ]),
 ];
 const say = t => {

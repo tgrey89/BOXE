@@ -1,4 +1,4 @@
-/* Who leads what happens in the ring once both are in place: a fight, the calibration, later a guided
+/* Who leads what happens in the ring once both are in place: a fight, the calibration, a guided
    sparring. No screen, no camera, no sound, no clock: arene.js asks and shows.
    A leader is:
      real     a true fight: public, bell, clock, blows that count, K.-O. Else the page keeps both whole
@@ -6,18 +6,27 @@
      style    style imposed on the other one, or null: the one of the form
      round    s before the referee stops, or undefined: REGLAGES.depart.ROUND
      again    the button at the end
+     next     what this button starts, or undefined: a fight
+     public   false: a gym, without a crowd
+     blows    { mild, floor }: lighter punches, nobody falls (combat.js), or undefined
+     left     s shown, when it has its own clock, or undefined: the one of the referee
+     resting  true: he may walk away, the referee does not look
      punches(L)      only if it is needed: the new punches of Joueur
      saw(t, e, me)   an event of combat.js. me: Souffle of the person -> { text, tone } to show, or null.
                      tone: mine, good, bad, warn
      tick(t, s)      while the fight is on. s: { dt, busy: the voice speaks, hp: [me, him], me, him: Souffle,
                      left: s, low: hands seen low } -> null or { say: for the voice, word: for the eyes,
-                     text, small: the big sign, cue: the beep, note: [name, data] for the notebook, done }
+                     text, small: the big sign, cue: the beep, note: [name, data] for the notebook, done,
+                     foe: { kind, hand, within } = punch of the other one, now,
+                     tone: of the word, fresh: life is given back }
      end(s)          s: { left: stopped before the end, hp, level: name, style: key } -> { title, text,
                      say, points: ended without K.-O., axis: deg to keep, or undefined: the one that was
                      read, note } */
 (function (g) {
   if (typeof require === 'function')
-    ['./reglages.js', './adversaire.js', './commentaire.js', './etalon.js'].forEach(f => require(f));
+    ['./reglages.js', './adversaire.js', './commentaire.js', './etalon.js', './sparring.js'].forEach(f =>
+      require(f),
+    );
   const { ROUND, POINTS } = g.REGLAGES.depart,
     s = n => (n > 1 ? 's' : '');
   /* what his own punch did; the advices come from the coach (commentaire.js) */
@@ -141,5 +150,75 @@
       },
     };
   }
-  g.Meneur = { Match, Calibrage };
+
+  /* level: 0 to 3, as in the form; front: his front hand */
+  function Sparring({ level = 1, front = 'L' } = {}) {
+    const { ARRIVE, BLOWS, ROUNDS, WORK } = g.REGLAGES.sparring,
+      S = g.Sparring({ level: Math.min(3, level + 1), lead: front }),
+      KEYS = { L: 'main gauche', R: 'main droite', esquive: 'les esquives', geste: 'le type de coup' };
+    let phase = 'start',
+      left = WORK,
+      match = Match();
+    return {
+      real: true,
+      public: false,
+      blows: BLOWS,
+      style: null,
+      round: Infinity,
+      again: 'Recommencer',
+      next: Sparring,
+      get calm() {
+        return !S.free;
+      },
+      get left() {
+        return left;
+      },
+      get resting() {
+        return phase === 'rest';
+      },
+      saw(t, e, me) {
+        S.saw(t, e);
+        /* free sparring: as in a fight */
+        if (S.free) return match.saw(t, e, me);
+        if (e.type === 'far') return { text: 'Trop loin : avance', tone: 'warn' };
+        return e.by === 1 && /hit|block|miss/.test(e.type)
+          ? { text: his(e), tone: e.type === 'hit' ? 'bad' : 'good' }
+          : null;
+      },
+      tick(t, s) {
+        const was = phase,
+          r = S.tick(t, { busy: s.busy, dazed: s.me.dazed }),
+          fresh = r.phase !== was;
+        phase = r.phase;
+        left = r.left;
+        if (fresh && phase === 'free') match = Match();
+        const free =
+          phase === 'free' && !r.say ? match.tick(t, { ...s, left: r.left, hp: [100, 100] }) : null;
+        return {
+          say: r.say || (free ? free.say : ''),
+          word: free ? free.word : '',
+          note: r.say ? ['sparring', r.say] : free ? free.note : null,
+          text: phase === 'rest' ? 'Repos' : r.text,
+          small:
+            phase === 'free' ? 'Échange libre' : phase === 'rest' ? '' : `Round ${r.round} sur ${ROUNDS}`,
+          foe: r.foe && { ...r.foe, within: ARRIVE },
+          fresh: fresh && phase === 'work',
+          done: phase === 'end',
+        };
+      },
+      end({ left }) {
+        const r = S.result(),
+          worst = Object.entries(r.missed).sort((a, b) => b[1] - a[1])[0];
+        return {
+          title: left ? 'Sparring arrêté' : 'Sparring terminé',
+          text:
+            `${r.done} consigne${s(r.done)} réussie${s(r.done)} sur ${r.asked}.` +
+            (r.dodges ? ` Coups esquivés : ${r.dodged} sur ${r.dodges}.` : '') +
+            (worst && worst[1] > 1 ? ` À revoir : ${KEYS[worst[0]]}, ou un geste que je n’ai pas vu.` : ''),
+          note: ['bilan', r],
+        };
+      },
+    };
+  }
+  g.Meneur = { Match, Calibrage, Sparring };
 })(typeof window !== 'undefined' ? window : globalThis);

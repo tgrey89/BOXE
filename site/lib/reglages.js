@@ -283,6 +283,30 @@
       ASIDE: 60, // degrés de côté avant « Tourne-toi vers le téléphone »
     },
 
+    /* ---- Sparring guidé (sparring.js) ----
+       Les séries et les esquives demandées sont celles de la séance : reglages_coach.js, series.
+       LEVELS, niveaux 1, 2, 3 (Facile, Normal, Difficile et Expert) :
+       late, per  s laissées pour chaque geste. + : plus de temps
+       gap        s entre deux consignes
+       redo       une série manquée est redemandée une fois */
+    sparring: {
+      ROUNDS: 3,
+      WORK: 120, // s d'un round
+      REST: 30, // s de repos entre deux rounds
+      FREE: 35, // s d'échange libre à la fin de chaque round
+      DODGES: [0.2, 0.6, 0.45], // part des consignes avec une esquive, round après round
+      STRIKE: 0.35, // s entre la fin de la consigne et le départ du coup à esquiver
+      ARRIVE: [0.7, 1], // s que met ce coup pour arriver. + : plus facile à esquiver
+      DODGE: 2.2, // s attendues au plus pour ce coup
+      PRAISE: 0.45, // part des séries réussies félicitées
+      BLOWS: { mild: 0.4, floor: 25 }, // poids des coups ; vie sous laquelle on ne descend pas
+      LEVELS: {
+        1: { late: 1.8, per: 0.9, gap: 2.2, redo: true },
+        2: { late: 1.3, per: 0.65, gap: 1, redo: true },
+        3: { late: 1.1, per: 0.55, gap: 0.5, redo: false },
+      },
+    },
+
     /* ---- Étalonnage (etalon.js), s ---- */
     etalonnage: {
       ROUND: 600, // s au plus, puis tout s'arrête
