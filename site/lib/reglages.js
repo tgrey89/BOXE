@@ -285,6 +285,7 @@
 
     /* ---- Étalonnage (etalon.js), s ---- */
     etalonnage: {
+      ROUND: 600, // s au plus, puis tout s'arrête
       EACH: 3, // coups demandés de chaque sorte (six sortes)
       SAY: 2.6, // laissées à la voix avant le bip
       WAIT: 2.6, // pour frapper

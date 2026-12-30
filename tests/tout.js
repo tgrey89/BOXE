@@ -12,6 +12,7 @@ Promise.all(
     'run',
     'session',
     'combat',
+    'briques',
     'serveur',
     'rangement',
   ].map(

@@ -3,6 +3,8 @@
 {
   const { ecran: SET, sons: LOUD, depart: START, ralenti: SLOWLY } = REGLAGES;
   const { $, put, Store } = Page;
+  /* colours of the words of the ring: his punches, what he suffers, what he avoids, an advice */
+  const TONES = { mine: '#fff', bad: '#ff8a8a', good: '#7ee2a8', warn: '#ffd27a' };
   const NAMES = [
     ...Array.from({ length: 6 }, (_, i) => 'bloc' + i),
     ...Array.from({ length: 5 }, (_, i) => 'corps' + i),
@@ -51,12 +53,12 @@
   const wear = Tenue();
   let stream = null,
     lock = null,
-    reader = null,
     ring = null,
     data = null,
     live = 0,
     stopAll = () => {};
   const cam = $('cam'),
+    lecture = Lecture(cam),
     close = () => {
       live++;
       voice.stop();
@@ -82,85 +84,7 @@
     return s.getVideoTracks()[0];
   }
 
-  /* the reader: beside the page if the phone accepts it, else inside. -> { read(t), apart } */
-  const step = p => {
-    $('bi').style.width = Math.round(100 * p) + '%';
-    put('wt', p < 1 ? 'Téléchargement du modèle 3D' : 'Préparation du modèle 3D');
-  };
-  function beside() {
-    return new Promise((yes, no) => {
-      if (!window.Worker || !window.createImageBitmap || !window.OffscreenCanvas)
-        return no(Error('non géré'));
-      const w = new Worker('lecteur.js');
-      let wait = null,
-        slow = null;
-      const fail = e => {
-        clearTimeout(slow);
-        w.terminate();
-        no(e);
-        if (wait) {
-          wait.no(e);
-          wait = null;
-        }
-      };
-      w.onerror = e => fail(Error(e.message || 'lecteur arrêté'));
-      w.onmessage = e => {
-        const m = e.data;
-        if (m.error) return fail(Error(m.error));
-        if (m.part !== undefined) {
-          step(m.part);
-          /* everything is there and it does not start: not here */
-          if (m.part >= 1 && !slow) slow = setTimeout(() => fail(Error('trop long')), 40000);
-          return;
-        }
-        if (m.ready) {
-          clearTimeout(slow);
-          return yes({
-            apart: true,
-            cores: m.cores,
-            read: async t => {
-              const W = cam.videoWidth,
-                H = cam.videoHeight,
-                pic = await createImageBitmap(cam);
-              return new Promise((yes, no) => {
-                wait = { yes, no };
-                w.postMessage({ t, W, H, pic }, [pic]);
-              });
-            },
-          });
-        }
-        if (wait) {
-          const k = wait;
-          wait = null;
-          k.yes(m.seen);
-        }
-      };
-      w.postMessage({ load: true });
-    });
-  }
-  async function inside() {
-    const tk = setInterval(() => step(Model.progress('w', 'l', 'z').part), 300);
-    try {
-      const model = await Model.light(),
-        read = Reader(model);
-      return { apart: false, cores: model.cores, read: t => read(cam, cam.videoWidth, cam.videoHeight, t) };
-    } finally {
-      clearInterval(tk);
-    }
-  }
-  const findReader = () =>
-    reader ||
-    (reader = beside()
-      .catch(e => {
-        console.warn('lecteur à part', e.message);
-        return inside();
-      })
-      .catch(e => {
-        reader = null;
-        throw e;
-      }));
-
-  async function start(cal = false) {
+  async function start(lead = Meneur.Match) {
     close();
     const id = live;
     son.open();
@@ -168,7 +92,7 @@
     voice.unlock();
     voice.load();
     show('wait');
-    step(0);
+    lecture.step(0);
     try {
       if (!navigator.mediaDevices) throw Object.assign(Error(), { name: 'NotAllowedError' });
       await openCam(id);
@@ -184,7 +108,7 @@
     try {
       lock = awake();
       const [r, d] = await Promise.all([
-        findReader(),
+        lecture.find(),
         data ||
           Promise.all([
             get('combat/clips.json', 'json'),
@@ -195,7 +119,7 @@
       if (id !== live) return;
       data = d;
       show('ring');
-      fight(id, r, cal);
+      fight(id, r, lead());
     } catch (e) {
       if (id !== live) return;
       console.error(e);
@@ -204,16 +128,51 @@
     }
   }
 
-  function fight(id, eye, cal) {
+  /* the video and the notebook: they stay here until the person takes them. film, book: may be missing */
+  async function offer(stream, film, book, dead) {
+    const off = () => {
+      if (stream)
+        stream.getTracks().forEach(t => {
+          t.onended = null;
+          t.stop();
+        });
+    };
+    if (!book || !book.size) return off();
+    $('ek').hidden = false;
+    put('ek', 'Préparation de l’enregistrement…');
+    const b = await (film ? film.stop() : null);
+    off();
+    if (dead()) return;
+    const n = fileName('boxe_combat'),
+      F = [
+        ...(b ? [new File([b], n + (/webm/.test(b.type) ? '.webm' : '.mp4'), { type: b.type })] : []),
+        new File([book.text(b ? film.from : null)], n + '.txt', { type: 'text/plain' }),
+      ],
+      size = Math.max(1, Math.round(F.reduce((a, f) => a + f.size, 0) / 1e6));
+    put(
+      'ek',
+      (b
+        ? `Vidéo et gestes lus (${size} Mo).`
+        : 'La vidéo n’a pas pu être filmée ici. Les gestes lus sont gardés.') +
+        ' Garde-les avant de recommencer.',
+    );
+    $('re').classList.remove('go');
+    $('send').hidden = false;
+    $('send').onclick = async () => {
+      if (await keepFiles(F)) put('ek', 'Enregistrement remis à ton téléphone.');
+    };
+  }
+
+  /* one fight, or whatever the leader makes of it (meneur.js) */
+  function fight(id, eye, leader) {
     const dead = () => id !== live,
       opt = {
         calm: true,
         level: +$('lv').value,
-        style: cal ? 'complet' : $('sty').value || Adversaire.any(),
+        style: leader.style || $('sty').value || Adversaire.any(),
       },
       C = Combat(BODY.male, data[0], data[1], Math.random, { ...opt, human: Joueur(data[2], { axis }) }),
-      me = C.F[0],
-      N = { hit: 0, got: 0, block: 0, dodge: 0 };
+      me = C.F[0];
     if (!ring) ring = Ring($('c'), BODY.male, data[0], C.ZONE);
     ring.clean();
     const book = $('ck').checked
@@ -233,25 +192,21 @@
     let film = null,
       dizzy = 0,
       dark = 0;
-    const ref = Arbitre(cal ? { round: 600 } : {}),
-      et = cal ? Etalon() : null,
+    const real = leader.real,
+      ref = Arbitre({ round: leader.round }),
       tell = Annonce(),
-      coach = et ? null : Commentaire(),
       again = Ralenti();
-    let ko = null,
-      clock = 0,
+    let clock = 0,
       heat = 0,
       cheered = -9,
       low = false;
-    let calT = 0,
-      asked = [];
-    /* the punches of the calibration also lead the mannequin */
+    /* the punches the leader wants to hear of also lead the mannequin */
     const listen = j => {
-      if (et) {
+      if (leader.punches) {
         const take = j.punches;
         j.punches = () => {
           const L = take();
-          asked.push(...L);
+          leader.punches(L);
           return L;
         };
       }
@@ -266,12 +221,9 @@
       time = 0,
       all = 0,
       v = { phase: 'place' },
-      a = 0,
-      first = true,
       view = 0,
       az = 0,
       drag = null,
-      cw,
       lev = 1,
       bad = 0,
       frames = 0,
@@ -279,14 +231,15 @@
       last = t0,
       over = false;
     const VIEWS = ['Vue 3/4', 'Vue de dos', 'Vue de côté'],
-      mid = [0, 0, 0],
+      cadre = Cadre(),
       now = () => performance.now() / 1000,
       PR = SET.SHARP.map(x => Math.min(x, devicePixelRatio));
     $('end').hidden = $('send').hidden = $('ek').hidden = true;
     $('btns').hidden = false;
     $('rev').hidden = true;
-    board('', false);
-    $('rev').onclick = () => review(true);
+    $('rev').onclick = () => {
+      if (ko.show(true)) $('end').hidden = true;
+    };
     $('re').classList.add('go');
     put('rec', '');
     $('force').style.width = 0;
@@ -329,14 +282,14 @@
       names();
     };
     $('quit').onclick = () => {
-      if (ko && !over) return closeKo();
+      if (ko.on && !over) return ko.close();
       if (film) return finish(true);
       close();
       show('start');
     };
     $('re').onclick = () => start();
     $('c').onpointerdown = e => {
-      if (ko && ko.views) return closeKo();
+      if (ko.playing) return ko.close();
       drag = e.clientX;
     };
     const drags = e => {
@@ -404,7 +357,7 @@
     })().catch(e => {
       if (dead()) return;
       console.error(e);
-      reader = null;
+      lecture.forget();
       close();
       sorry('La lecture de la caméra s’est arrêtée. Appuie sur Commencer pour reprendre.');
     });
@@ -419,21 +372,16 @@
         m.style.opacity = 0;
       }, ms);
     };
-    /* what the punch did; the advices come from the coach (commentaire.js) */
-    const told = e => {
-      const q = e.force;
-      if (!q) return '';
-      $('force').style.width = Math.round(100 * Math.min(1, (q.pow * me.wind.power()) / 1.3)) + '%';
-      if (me.wind.dazed) return 'Sans force : souffle !';
-      if (e.open) return 'En contre !';
-      if (e.type === 'hit' && q.pow * me.wind.power() > 0.8) return e.body ? 'Au corps !' : 'Beau coup !';
-      if (e.type === 'hit' && e.body) return 'Au corps !';
-      return '';
+    const showSign = s => {
+      if (s && s.text) word(s.text, TONES[s.tone]);
     };
+    /* what a punch gives: words, sounds, marks */
     function news(e) {
       const mine = e.by === 0;
-      if (coach) coach.saw(time, e, e.force ? e.force.pow * me.wind.power() : 1);
-      if (!et && (e.type === 'hit' || e.type === 'block')) {
+      const sign = leader.saw(time, e, me.wind);
+      if (real && e.force)
+        $('force').style.width = Math.round(100 * Math.min(1, (e.force.pow * me.wind.power()) / 1.3)) + '%';
+      if (real && (e.type === 'hit' || e.type === 'block')) {
         heat = Math.min(1, heat + (e.type === 'hit' ? 0.16 * e.pw + (e.open ? 0.2 : 0) : 0.03));
         if (e.type === 'hit' && (e.pw > 1 || e.open) && time - cheered > LOUD.CHEER.every) {
           cheered = time;
@@ -442,7 +390,7 @@
         }
       }
       if (e.type === 'warn') {
-        if (!et && opt.level < SET.ARROWS) {
+        if (real && opt.level < SET.ARROWS) {
           const a = $('arr');
           a.className = e.to;
           clearTimeout(a.t);
@@ -452,14 +400,14 @@
         }
         return;
       }
-      if (et) {
+      if (!real) {
         if (mine && e.p && (e.type === 'hit' || e.type === 'block'))
           son.play(e.type === 'block' ? 'bloc' : 'tete', 0.4, -LOUD.PLACE);
         return;
       }
       if (e.type === 'tired' || e.type === 'back') {
         note(e.type === 'tired' ? 'à bout' : 'souffle revenu', { by: e.by });
-        if (e.type === 'tired') word(mine ? 'Souffle !' : 'Il est à bout !', mine ? '#ffd27a' : '#7ee2a8');
+        showSign(sign);
         return;
       }
       note('coup', {
@@ -477,31 +425,7 @@
         wind: C.F.map(f => Math.round(100 * f.wind.v)),
         dark: +me.wind.dark.toFixed(2),
       });
-      if (mine && e.type === 'hit') N.hit++;
-      if (!mine) {
-        if (e.type === 'hit') N.got++;
-        else if (e.type === 'block') N.block++;
-        else if (e.dodged) N.dodge++;
-      }
-      const w =
-        e.type === 'far'
-          ? 'Trop loin : avance'
-          : mine
-            ? told(e)
-            : e.type === 'hit'
-              ? e.body
-                ? 'Touché au corps'
-                : 'Touché'
-              : e.type === 'block'
-                ? 'Bloqué'
-                : e.dodged
-                  ? e.side === 'recul'
-                    ? 'Esquivé en reculant !'
-                    : e.side === 'dessous'
-                      ? 'Esquivé dessous !'
-                      : `Esquivé à ${e.side} !`
-                  : '';
-      if (w) word(w, e.type === 'far' ? '#ffd27a' : mine ? '#fff' : e.type === 'hit' ? '#ff8a8a' : '#7ee2a8');
+      showSign(sign);
       if (e.type === 'far' || e.type === 'miss') return;
       son.play(
         e.type === 'block' ? 'bloc' : e.body ? 'corps' : 'tete',
@@ -525,19 +449,23 @@
       });
     }
     dress();
-    /* knocked out: slowly to the floor, then again from other places, as on television; a touch skips it */
-    function board(name, on) {
-      $('ring').classList.toggle('tv', on);
-      put('tvn', name);
-      if (on) {
-        const w = $('wipe');
-        w.className = '';
-        void w.offsetWidth;
-        w.className = 'on';
-      }
-    }
+    /* knocked out: slowly to the floor, then again from other places */
+    const ko = Reprise({
+      film: again,
+      C,
+      ring,
+      son,
+      onEnd(asked) {
+        if (asked) {
+          $('end').hidden = false;
+          return;
+        }
+        finish();
+        $('rev').hidden = !again.blow;
+      },
+    });
     function knocked() {
-      ko = { views: null, i: 0, u: 0 };
+      ko.fall();
       note('ko', { by: again.blow ? again.blow.e.by : null });
       $('ring').classList.remove('dizzy');
       snd.play('end');
@@ -546,116 +474,63 @@
       ring.warm(1.4);
       if (C.F[1].hp <= 0) speak(Commentaire.SAY.ko[0]);
     }
-    function review(more) {
-      const L = again.plan();
-      if (!L.length) return over ? (ko = null) : closeKo();
-      ko = { views: L, i: 0, u: 0, more, on: false };
-      $('end').hidden = true;
-      board(L[0].name, true);
-    }
-    function closeKo() {
-      const more = ko && ko.more;
-      ko = null;
-      board('', false);
-      if (more) {
-        $('end').hidden = false;
-        return;
-      }
-      finish();
-      $('rev').hidden = !again.blow;
-    }
     const speak = s => {
       voice.on = son.on;
       voice.say(s);
     };
     function finish(left) {
       over = true;
-      const cr = et && !left ? et.result() : null;
-      if (cr) {
-        note('étalonnage', cr);
-        if (cr.axis !== null) keepAxis(cr.axis);
-      } else if (!et && v.phase !== 'place') keepAxis(me.human.axis());
+      const r = leader.end({
+        left: !!left,
+        hp: C.F.map(f => f.hp),
+        level: $('lv').selectedOptions[0].textContent,
+        style: opt.style,
+      });
+      if (r.note) note(...r.note);
+      if (r.axis === undefined && v.phase !== 'place') keepAxis(me.human.axis());
+      else if (typeof r.axis === 'number') keepAxis(r.axis);
       note('fin', { axe: Math.round(axis) });
       $('ring').classList.remove('dizzy');
       $('veil').style.opacity = $('night').style.opacity = 0;
       $('arr').className = '';
       put('rec', '');
-      const s = n => (n > 1 ? 's' : ''),
-        won = C.F[1].hp <= 0,
-        lost = me.hp <= 0;
       $('btns').hidden = true;
       put('big', '');
-      const gap = me.hp - C.F[1].hp;
-      put(
-        'et',
-        et
-          ? left
-            ? 'Étalonnage arrêté'
-            : 'Étalonnage fini'
-          : left
-            ? 'Combat arrêté'
-            : won
-              ? 'Victoire par K.-O. !'
-              : lost
-                ? 'Il gagne par K.-O.'
-                : gap > START.POINTS
-                  ? 'Victoire aux points !'
-                  : gap < -START.POINTS
-                    ? 'Il gagne aux points'
-                    : 'Match nul',
-      );
-      if (!et && !left) {
-        if (!won && !lost) {
-          snd.play('end');
-          son.play('ovation', LOUD.CHEER.points);
-        }
-        const k = won ? '' : gap > START.POINTS ? 'won' : gap < -START.POINTS || lost ? 'lost' : '';
-        if (k) speak(Commentaire.SAY[k][0]);
+      put('et', r.title);
+      if (r.points) {
+        snd.play('end');
+        son.play('ovation', LOUD.CHEER.points);
       }
-      put(
-        'es',
-        cr
-          ? Object.values(Etalon.sum(cr)).join(' ')
-          : et
-            ? 'Rien n’est changé.'
-            : `${$('lv').selectedOptions[0].textContent}, style ${Adversaire.STYLES[opt.style].name.toLowerCase()}. Tu l’as touché ${N.hit} fois. Tu as bloqué ${N.block} coup${s(N.block)}, esquivé ${N.dodge}, reçu ${N.got}. Contre lui : ${Adversaire.STYLES[opt.style].tip}`,
-      );
-      put('re', et ? 'Commencer le combat' : 'Recommencer');
+      if (r.say) speak(r.say);
+      put('es', r.text);
+      put('re', leader.again);
       $('end').hidden = false;
-      const s_ = stream,
-        off = () => {
-          if (s_)
-            s_.getTracks().forEach(t => {
-              t.onended = null;
-              t.stop();
-            });
-        };
-      if (!book || !book.size)
-        return off(); /* the video and the notebook: they stay here until the person takes them */
-      $('ek').hidden = false;
-      put('ek', 'Préparation de l’enregistrement…');
-      (film ? film.stop() : Promise.resolve(null)).then(b => {
-        off();
-        if (dead()) return;
-        const n = fileName('boxe_combat'),
-          F = [
-            ...(b ? [new File([b], n + (/webm/.test(b.type) ? '.webm' : '.mp4'), { type: b.type })] : []),
-            new File([book.text(b ? film.from : null)], n + '.txt', { type: 'text/plain' }),
-          ],
-          size = Math.max(1, Math.round(F.reduce((a, f) => a + f.size, 0) / 1e6));
-        put(
-          'ek',
-          (b
-            ? `Vidéo et gestes lus (${size} Mo).`
-            : 'La vidéo n’a pas pu être filmée ici. Les gestes lus sont gardés.') +
-            ' Garde-les avant de recommencer.',
-        );
-        $('re').classList.remove('go');
-        $('send').hidden = false;
-        $('send').onclick = async () => {
-          if (await keepFiles(F)) put('ek', 'Enregistrement remis à ton téléphone.');
-        };
+      offer(stream, film, book, dead);
+    }
+
+    /* what the leader says and shows now */
+    function led(dt, seen) {
+      if (!real)
+        for (const f of C.F) {
+          f.hp = 100;
+          f.wind.v = 1;
+        }
+      const r = leader.tick(time, {
+        dt,
+        busy: voice.busy(),
+        hp: [me.hp, C.F[1].hp],
+        me: me.wind,
+        him: C.F[1].wind,
+        left: v.left,
+        low: low && seen,
       });
+      if (!r) return;
+      if (r.say) speak(r.say);
+      if (r.note) note(...r.note);
+      if (r.word) word(r.word, TONES.warn, SET.ADVICE);
+      if (r.cue && son.on) snd.play('beep');
+      if (r.done) finish();
+      else if (r.text !== undefined) v = { ...v, text: r.text, small: r.small };
     }
 
     /* second beat: the drawing */
@@ -665,7 +540,7 @@
       if (!paused && !over) {
         v = ref.tick(t, seen ? see : null, [me.hp, C.F[1].hp]);
         if (v.phase !== was) {
-          if (v.phase === 'fight' && !et) {
+          if (v.phase === 'fight' && real) {
             snd.play('bell');
             heat = 0.7;
             son.play('hourra', LOUD.CHEER.start);
@@ -677,22 +552,6 @@
           if (s) speak(s);
         }
         if ((v.phase === 'place' || v.phase === 'count') && !frames) dress();
-        if (coach && v.phase === 'fight') {
-          const r = coach.tick(time, {
-            busy: voice.busy(),
-            hp: [me.hp, C.F[1].hp],
-            me: me.wind,
-            him: C.F[1].wind,
-            left: v.left,
-            round: START.ROUND,
-            low: low && seen,
-          });
-          if (r) {
-            speak(r.say);
-            note('coach', r.k);
-            if (r.kind === 'advice') word(r.say, '#ffd27a', SET.ADVICE);
-          }
-        }
         if (book && !film && all > SET.FILM) {
           /* as soon as he is read, not at the count: on an iPhone it stops the pictures for 2 to 4 s (two
              fights, 30/12/2026) */
@@ -700,51 +559,32 @@
           put('rec', '● Enregistre');
         }
         if (v.fresh) {
-          if (!et) axis = me.human.axis();
-          me.human = listen(Joueur(data[2], { axis: et ? 0 : axis }));
+          if (real) axis = me.human.axis();
+          me.human = listen(Joueur(data[2], { axis: real ? axis : 0 }));
           me.see = null;
           note('axe', Math.round(me.human.axis()));
         }
-        C.calm(!!et || v.phase !== 'fight');
+        C.calm(leader.calm || v.phase !== 'fight');
         if (v.phase !== 'fight') me.human.punches();
-        if (v.phase === 'end' && !ko) {
-          if (!et && (me.hp <= 0 || C.F[1].hp <= 0)) knocked();
+        if (v.phase === 'end' && !ko.on) {
+          if (real && (me.hp <= 0 || C.F[1].hp <= 0)) knocked();
           else finish();
         }
-        if (et && v.phase === 'fight' && !over) {
-          for (const f of C.F) {
-            f.hp = 100;
-            f.wind.v = 1;
-          }
-          calT += dt;
-          const L = asked;
-          asked = [];
-          const q = et.tick(calT, L);
-          if (q.say) {
-            voice.on = son.on;
-            voice.say(q.say);
-          }
-          if (q.cue) {
-            note('demande', q.ask);
-            if (son.on) snd.play('beep');
-          }
-          if (q.done) finish();
-          else v = { ...v, text: q.go ? q.text + ' !' : q.text, small: q.n + ' sur ' + q.of };
-        }
+        if (v.phase === 'fight' && !over) led(dt, seen);
       }
       $('cam').classList.toggle('ok', !!(seen && see && see.feet && see.head));
       if (!over) {
         const b = $('big'),
           k = paused
             ? 'Pause'
-            : ko
-              ? ko.views
+            : ko.on
+              ? ko.playing
                 ? ''
                 : 'K.-O. !'
               : v.text + '|' + (v.count || '') + (v.small || '');
         if (b.dataset.k !== k) {
           b.dataset.k = k;
-          b.textContent = paused ? 'Pause' : ko ? (ko.views ? '' : 'K.-O. !') : v.text;
+          b.textContent = paused ? 'Pause' : ko.on ? (ko.playing ? '' : 'K.-O. !') : v.text;
           if (!paused && v.small) {
             const n = document.createElement('small');
             n.textContent = v.small;
@@ -757,10 +597,9 @@
           }
         }
         const l = Math.ceil(v.left === undefined ? START.ROUND : v.left);
-        put('time', et ? '' : Math.floor(l / 60) + ':' + String(l % 60).padStart(2, '0'));
+        put('time', !real ? '' : Math.floor(l / 60) + ':' + String(l % 60).padStart(2, '0'));
       }
-      const runs =
-        paused || over || v.phase === 'lost' || (ko && ko.views) ? 0 : ko ? SLOWLY.FALLING * dt : dt;
+      const runs = paused || over || v.phase === 'lost' || ko.playing ? 0 : ko.on ? SLOWLY.FALLING * dt : dt;
       if (runs) {
         for (const e of C.step(runs)) {
           if (!again.blow && /hit|block/.test(e.type) && C.F[1 - e.by].hp <= 0) again.hit(clock + runs, e);
@@ -768,7 +607,7 @@
         }
         time += runs;
         clock += runs;
-        if (!et && (v.phase === 'fight' || ko))
+        if (real && (v.phase === 'fight' || ko.on))
           again.keep(clock, {
             bones: C.F.map(C.bones),
             pos: C.F.map(f => f.pos.slice()),
@@ -776,69 +615,23 @@
           });
       }
       /* the public */
-      heat += ((v.phase === 'fight' && v.left < 12 ? 0.6 : ko ? 0.7 : 0.18) - heat) * Math.min(1, dt * 0.5);
-      if (!et) {
-        son.crowd(!over || !!ko);
+      heat +=
+        ((v.phase === 'fight' && v.left < 12 ? 0.6 : ko.on ? 0.7 : 0.18) - heat) * Math.min(1, dt * 0.5);
+      if (real) {
+        son.crowd(!over || ko.on);
         son.mood(heat, voice.busy());
         ring.warm(0.35 * heat);
       }
-      if (ko && !ko.views && !paused && !over) {
+      const tall = innerHeight > innerWidth;
+      if (ko.on && !ko.playing && !paused && !over) {
         const f = C.F.find(f => f.fall);
-        if (!f || f.fall.a > 1.7) review(false);
+        if ((!f || f.fall.a > 1.7) && !ko.show(false)) ko.close();
       }
-      if (ko && ko.views && !paused) {
-        const L = ko.views,
-          S = L[ko.i];
-        ko.u += dt;
-        if (ko.u > S.long + 0.35) {
-          ko.i++;
-          ko.u = 0;
-          ko.on = false;
-          if (ko.i >= L.length) closeKo();
-          else board(L[ko.i].name, true);
-        } else {
-          const q = again.at(S, ko.u, innerHeight > innerWidth ? 1.5 : 1);
-          if (q.on && !ko.on) {
-            ko.on = true;
-            ring.hit(again.blow.e, C.F[1 - again.blow.e.by], time);
-            son.play('corps', 1, 0, 0.5);
-          }
-          q.bones.forEach((b, i) => {
-            ring.pose(i, b);
-            ring.state(i, C.F[i], time);
-          });
-          ring.cam.position.set(...q.cam);
-          ring.cam.lookAt(...q.look);
-          return ring.draw(innerWidth, innerHeight, dt * 0.25, PR[lev]);
-        }
-      }
-      const [A, B] = C.F,
-        port = innerHeight > innerWidth;
-      for (const i of [0, 2])
-        mid[i] += ((A.pos[i] + B.pos[i]) / 2 - mid[i]) * (first ? 1 : Math.min(1, dt * 4));
-      const w = Math.atan2(B.pos[0] - A.pos[0], B.pos[2] - A.pos[2]);
-      cw = cw === undefined ? w : cw + Math.atan2(Math.sin(w - cw), Math.cos(w - cw)) * Math.min(1, dt * 4);
-      first = false;
-      const s = Math.sin(cw),
-        k = Math.cos(cw),
-        cam3 = ring.cam;
-      if (view === 1) {
-        const wide = port ? 0 : 1,
-          back = SET.BACK.back[wide],
-          off = SET.BACK.off[wide],
-          ahead = SET.BACK.ahead;
-        cam3.position.set(mid[0] - s * back - k * off, SET.BACK.h, mid[2] - k * back + s * off);
-        cam3.lookAt(mid[0] + s * ahead, SET.BACK.look, mid[2] + k * ahead);
-      } else {
-        /* three quarters: from the side, a little behind the person, who stays on the left */
-        const wide = port ? 0 : 1,
-          place = view ? SET.SIDE : SET.QUARTER,
-          q = cw + (view ? -Math.PI / 2 : Math.PI + SET.QUARTER.turn[wide]) + az,
-          far = Math.max(0, C.dist() - 1) * 0.8,
-          d = place.far[wide] + far;
-        cam3.position.set(mid[0] + d * Math.sin(q), place.h, mid[2] + d * Math.cos(q));
-        cam3.lookAt(mid[0], SET.LOOK, mid[2]);
-      }
+      if (ko.playing && !paused && ko.tick({ dt, time, tall, sharp: PR[lev] })) return;
+      const cam3 = ring.cam,
+        q = cadre.at({ me: me.pos, him: C.F[1].pos, view, turn: az, tall, dt });
+      cam3.position.set(...q.from);
+      cam3.lookAt(...q.to);
       /* no breath left: the sight sways, slowly */
       dizzy += ((me.wind.dazed && !over ? 1 : 0) - dizzy) * Math.min(1, dt * 2.5);
       $('ring').classList.toggle('dizzy', me.wind.dazed && !over);
@@ -921,6 +714,6 @@
   recall('cou', 'couleurs', x => x === '');
   $('cou').onchange = () => Store.write('couleurs', $('cou').value);
   $('go').onclick = () => start();
-  $('cal').onclick = () => start(true);
+  $('cal').onclick = () => start(Meneur.Calibrage);
   addEventListener('pagehide', close);
 }
