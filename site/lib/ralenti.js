@@ -5,7 +5,7 @@
    landed), way, by */
 (function (g) {
   if (typeof require === 'function') require('./reglages.js');
-  const { add, sub, mul, lerp, clamp, ease } = g.M3,
+  const { add, mul, lerp, clamp, ease } = g.M3,
     { KEEP, SHOTS } = g.REGLAGES.ralenti;
   function Ralenti() {
     let film = [],

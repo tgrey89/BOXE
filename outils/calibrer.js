@@ -2,7 +2,6 @@
 // READ and checks that changed proportions are found again
 const { chromium } = require('playwright'),
   fs = require('fs'),
-  path = require('path'),
   ort = require('onnxruntime-node'),
   cp = require('child_process');
 for (const f of ['m3', 'track', 'shape']) require(__dirname + '/../site/lib/' + f + '.js');
@@ -52,8 +51,7 @@ const srv = require('../serveur.js')
           GR[a] = M.mm(base, R1);
           GR[e] = GR[w] = M.mm(base, R2);
         }
-        const Gt = [],
-          P = [0, -A.sole * K * -1, dist];
+        const Gt = [];
         const bones = new Float32Array(nb * 12);
         const J = A.joint.map(q => M.mul(q, K));
         Gt[0] = M.sub([0, 0, 0], M.app(GR[0], [0, 0, 0]));

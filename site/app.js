@@ -609,8 +609,7 @@
       guide: 'Le coach annonce les coups, vérifie que tu les fais et corrige ta garde et tes appuis.',
       libre: 'Tu travailles comme tu veux. Le coach surveille et ne parle que pour corriger.',
     };
-  let cmode = 'guide',
-    seance = 0;
+  let cmode = 'guide';
   Eye.NOSE = Solve.KP[0];
   const setMode = m => {
     cmode = m;
@@ -730,7 +729,6 @@
       lock = null,
       timer = null,
       lost = () => {};
-    seance = id;
     leave = coachForm;
     const el = document.createElement('video'),
       open_cam = async () => {

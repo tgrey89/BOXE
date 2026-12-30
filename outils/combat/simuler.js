@@ -3,8 +3,7 @@
    coups donnés, dodges, fps }. Erreurs du réseau de points comme dans outils/leger/gen.js */
 const S = __dirname + '/../../site/lib/';
 for (const f of ['m3', 'swing', 'scene', 'solve', 'track', 'boxing', 'leger']) require(S + f + '.js');
-const { Boxer, COUPS } = require('../leger/boxeur.js'),
-  M = M3;
+const { Boxer, COUPS } = require('../leger/boxeur.js');
 /* gestes serrés, comme en combat : le bras reste plié */
 Object.assign(COUPS, {
   crochet_serre: {

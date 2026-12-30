@@ -156,13 +156,12 @@ function Boxer(o) {
     }
     return [unit(a), unit(f)];
   };
-  const DROP = q => q.drop || 0;
+
   function pose(t) {
     let yaw = guardYaw,
       hy = guardYaw * 0.9,
       cm = 0,
-      low = [0, 0],
-      rec = null;
+      low = [0, 0];
     for (const q of seq) {
       const u = t - q.t,
         b = u < 0 ? sm((u + 0.24) / 0.24) : sm(1 - (u - 0.1) / 0.32),
@@ -298,8 +297,7 @@ function Boxer(o) {
       1.4, 1.2, 0.7, 0.7, 0.7, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3,
     ],
     slowE = Array.from({ length: 33 }, () => [N(), N(), N()]);
-  let tl = null,
-    burst = [0, 0];
+  let tl = null;
   function look(t) {
     const X = pose(t),
       X2 = pose(t - 0.02),

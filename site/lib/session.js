@@ -499,7 +499,6 @@
     }
     /* faults of the punches themselves: said when they come back */
     function technique(p) {
-      const r = cur();
       recent.push(p);
       if (recent.length > 6) recent.shift();
     }

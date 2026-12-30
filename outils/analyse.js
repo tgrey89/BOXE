@@ -198,7 +198,7 @@ const [, , file, start, dur, out, hh, sex, bagf, hd] = process.argv,
     }
     obs.push(Track.steady(r, S, W, H, f));
   };
-  let rest = Buffer.alloc(0);
+
   for await (const c of ff.stdout) {
     buf.push(c);
     n += c.length;

@@ -3,7 +3,7 @@
    bag:null|{hook,top,bottom:[px],width, swing[T] rad}, onsets[s], impacts:null|[{t,hand,kind}], look} */
 (function (g) {
   const M = g.M3,
-    { add, sub, mul, len, app, tapp, median } = M;
+    { add, mul, app, tapp, median } = M;
   const BALL_R = 0.092; // radius of the usual balls on a pole, m
   function run(q) {
     g.Boxing.hands(!!q.bare);
@@ -134,19 +134,18 @@
         ks = [];
       for (let q = 0.86; q <= 1.141; q += 0.02) ks.push(q);
       {
-        const G = g.Boxing.gloves(r.kp),
-          q = g.Swing.depth(
-            swingOf,
-            hits
-              .filter(h => 'LR'.includes(h.hand))
-              .map(h => {
-                const c = add(mul(bag.hook, k), mul(bag.u[h.frame], ((bag.s0 + bag.s1) / 2) * k)),
-                  d = add(c, mul(r.kp[h.frame]['LR'.indexOf(h.hand) + 5], -1)),
-                  n = Math.hypot(d[0], d[2]) || 1;
-                return { t: h.frame, across: d[0] / n, away: d[2] / n };
-              }),
-            fps,
-          );
+        const q = g.Swing.depth(
+          swingOf,
+          hits
+            .filter(h => 'LR'.includes(h.hand))
+            .map(h => {
+              const c = add(mul(bag.hook, k), mul(bag.u[h.frame], ((bag.s0 + bag.s1) / 2) * k)),
+                d = add(c, mul(r.kp[h.frame]['LR'.indexOf(h.hand) + 5], -1)),
+                n = Math.hypot(d[0], d[2]) || 1;
+              return { t: h.frame, across: d[0] / n, away: d[2] / n };
+            }),
+          fps,
+        );
         bag.u = bag.u.map((u, t) => M.unit(add(u, tapp(R, [0, 0, q[t]]))));
       }
       k = k0 * g.Boxing.fitDistance(S, q => far(k0 * q), ks, hits);

@@ -2,7 +2,7 @@
    and coach_rules.json */
 (function (g) {
   const M = g.M3,
-    { add, sub, mul, dot, cross, len, unit, app, tapp, median, pct, clamp } = M,
+    { add, sub, mul, dot, cross, len, unit, median, pct, clamp } = M,
     DEG = 180 / Math.PI;
   /* the hand, from the wrist, along the forearm: middle of the fist and its radius, knuckles, spheres that
      stop at the target. A glove is 6 cm longer than a bare fist: with the wrong one the elbow has to fold
@@ -39,8 +39,7 @@
   function velocity(X, fps) {
     const T = X.length,
       m = Math.max(2, Math.round(fps / 6) >> 1),
-      S2 = [],
-      n = 2 * m + 1;
+      S2 = [];
     let s2 = 0,
       s4 = 0,
       s6 = 0;
@@ -260,7 +259,6 @@
     const s = fps / 30,
       x = ball.p.map((p, t) => p * ball.dir[0] + ball.q[t] * ball.dir[1]),
       T = x.length,
-      at = t => x[clamp(Math.round(t), 0, T - 1)],
       G = gloves(kp),
       out = [];
     /* kick given to the ball around each instant (lib/swing.js), counted along the punch: away from the

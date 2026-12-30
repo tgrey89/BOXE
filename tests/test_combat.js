@@ -470,8 +470,7 @@ const his = r => r.ev.filter(e => e.by === 1),
     },
     hue = x => {
       const [r, g, b] = [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)),
-        a = Math.max(r, g, b),
-        d = a - Math.min(r, g, b) || 1;
+        a = Math.max(r, g, b);
       return a === r ? 'rouge' : a === g ? 'vert' : 'bleu';
     },
     wearing = (top, low, leg, skin, lamp = [1, 0.85, 0.62]) => {

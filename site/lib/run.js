@@ -13,8 +13,7 @@
   const LATE = 0.02;
   const ANK = [7, 8],
     TOE = [27, 30],
-    HEEL = [29, 32],
-    N = 33;
+    HEEL = [29, 32];
   const mid = (a, b) => mul(add(a, b), 0.5);
   /* joints on the line of sight where they are seen, at the depth given by the network, for a runner of
      this height */
@@ -587,7 +586,7 @@
   /* ---- everything for the viewer. q as for Pipeline.run ---- */
   function run(q) {
     const asset = q.shape ? g.Shape.apply(g.BODY[q.sex], q.shape) : g.BODY[q.sex],
-      { W, H, f, fps } = q,
+      { W, H, fps } = q,
       T = q.obs.length,
       b0 = body(q.obs, q, fps);
     /* sizes: the network draws everybody at the same height */
@@ -643,7 +642,6 @@
       seen = (t, s) => [ANK[s], TOE[s], HEEL[s]].every(j => inside(q.obs[t].P[j])),
       w = g.Foot.gait(b.Q, b.L, fps, F, seen),
       known = w.steps.filter(p => p.sure),
-      rad = r.B.k,
       home = [0, 0, D],
       hipAt = t => [home[0], -w.hip[t], home[2]],
       place = (t, s) => {

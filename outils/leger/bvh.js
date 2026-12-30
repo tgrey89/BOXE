@@ -104,17 +104,7 @@ module.exports = f => {
   return { pose, dt };
 };
 /* memes directions, longueurs du corps de l'app (k : variation par personne) */
-const LONG = [
-  [1, 0.12],
-  [4, 0.436],
-  [5, 0.436],
-  [7, 0.47],
-  [8, 0.47],
-  [18, 0.262],
-  [19, 0.262],
-  [20, 0.262],
-  [21, 0.262],
-];
+
 module.exports.recale = (J, k) => {
   const m = (a, b) => mul(add(J[a], J[b]), 0.5),
     Q = J.map(p => p.slice()),

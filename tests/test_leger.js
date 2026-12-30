@@ -24,8 +24,7 @@ const b = fs.readFileSync(path.join(__dirname, '../site/model/z0.wasm')),
   w = Light.unpack(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)),
   W = 720,
   H = 1280,
-  F = (30 / 43.27) * Math.hypot(W, H),
-  I = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  F = (30 / 43.27) * Math.hypot(W, H);
 for (const tilt of [0, 0.25])
   for (const fps of [20, 12]) {
     let asked = 0,

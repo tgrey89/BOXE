@@ -279,8 +279,7 @@ const Dessins = (() => {
     b.hidden = true;
     q('.A text').textContent = 'G';
     q('.B text').textContent = 'D';
-    const far = 'l-14 -12v24z',
-      close = 'l14 -12v24z';
+
     return {
       hide() {
         b.hidden = true;
@@ -417,7 +416,6 @@ const Dessins = (() => {
       arrow(w, to);
     } else if (what === 'elbow') {
       const e = p(18 + j),
-        s = p(16 + j),
         out = Math.sign(e[0] - sh[0]) || 1;
       arrow([e[0] + out * 0.75 * u, e[1]], [e[0] + out * 0.08 * u, e[1]]);
     } else if (what === 'lift') go(p(18 + j), 0, -0.8);

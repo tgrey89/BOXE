@@ -7,7 +7,7 @@
 (function (g) {
   if (typeof require === 'function') require('./reglages.js');
   const M = g.M3,
-    { sub, add, mul, dot, cross, len, unit, median, clamp } = M;
+    { sub, add, mul, dot, len, unit, median, clamp } = M;
   const { GO, SAFE, BACK, ON, OFF, FIX, LONG, AHEAD, SLOW, SPARSE, JUDGE, AGAIN, DEEP, AIMS, SOON } =
       g.REGLAGES.lecture,
     { NEED, AGREE, KEEP, TURN, WAY } = g.REGLAGES.axe,

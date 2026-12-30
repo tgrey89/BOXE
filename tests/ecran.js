@@ -34,8 +34,7 @@ const srv = require('../serveur.js')
     await p.goto('http://localhost:8140/');
     await p.evaluate(() => __go());
     await p.waitForTimeout(600);
-    const o = process.argv[4] || 'u',
-      n = [];
+    const o = process.argv[4] || 'u';
     const sh = async (k, full) => {
       await p.waitForTimeout(400);
       await p.screenshot({ path: `captures/${o}${k}.png`, fullPage: !!full });

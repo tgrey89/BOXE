@@ -67,16 +67,14 @@ const srv = require('../serveur.js')
       };
       const T = performance.now();
       window.SFX = [];
-      const S0 = Sounds;
-      const V = speechSynthesis.speak.bind(speechSynthesis);
+
       speechSynthesis.speak = u => {
         if (u.text.trim()) LOG.push(((performance.now() - T) / 1000).toFixed(1) + ' ' + u.text);
         setTimeout(() => u.onend && u.onend(), 250 + 62 * u.text.length);
       };
       if (m === 'fake') {
         const O = (await (await fetch('/obs')).json()).obs;
-        let t0 = null,
-          k0 = 0;
+        let t0 = null;
         Light.Lift = () => 0;
         Light.Tracker = (r, l, W, H) => async () => {
           await new Promise(y => setTimeout(y, 60));

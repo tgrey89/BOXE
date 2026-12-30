@@ -731,8 +731,7 @@
       for (const i of [0, 1]) {
         const k = i ? 150 : 90,
           c = i ? 15 : 13,
-          s = f.shock[i],
-          v = f.sv ? f.sv[i] : [0, 0, 0];
+          s = f.shock[i];
         f.sv = f.sv || [
           [0, 0, 0],
           [0, 0, 0],
@@ -775,8 +774,7 @@
     function stand(f, q, root, y, low, dt) {
       const s = cur(f);
       {
-        const G = place(q, root),
-          base = place(f.out0.q, [f.pos[0], y, f.pos[2]]);
+        const base = place(f.out0.q, [f.pos[0], y, f.pos[2]]);
         for (const j of [0, 1]) {
           const A = joint(f.out0.q, base, B.leg[j][2]);
           if (s.foot[j]) {

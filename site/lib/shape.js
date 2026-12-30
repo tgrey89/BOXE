@@ -5,7 +5,7 @@
    what the legs leave */
 (function (g) {
   const M = g.M3,
-    { add, sub, mul, dot, len, unit, median } = M;
+    { add, sub, mul, len, unit, median } = M;
   const SEG = {
       arm: [
         [16, 18],
@@ -238,7 +238,6 @@
     const r = full(r0),
       id = n => asset.bones.indexOf(n),
       J = asset.joint,
-      n = J.length,
       N = J.map(p => p.slice()),
       S = J.map(() => [1, 0, 0, 0, 1, 0, 0, 0, 1]),
       app = M.app,

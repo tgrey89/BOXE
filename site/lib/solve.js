@@ -36,9 +36,6 @@
     PZ = 4,
     CL0 = 1.2,
     CL1 = 2.6,
-    V1 = 0.045,
-    S0 = 0.45,
-    S1 = 0.8,
     FLOOR = 0.8,
     KNEE = 0.35;
   let A1 = 0.4,
@@ -496,8 +493,7 @@
       }
     }
     function onImage(share) {
-      const U = { L: [], R: [] },
-        kps = GRs.map((G, t) => B.points(G, B.place(G, W3[t])));
+      const kps = GRs.map((G, t) => B.points(G, B.place(G, W3[t])));
       for (const s of 'LR') {
         const L = s === 'L',
           J = L
@@ -715,7 +711,6 @@
         Gt = B.place(GR, W3[t]),
         h = H[s][kind],
         arm = kind === 'arm',
-        root = B.joint(GR, Gt, id((arm ? 'upperarm01.' : 'upperleg01.') + s)),
         kp = B.points(GR, Gt);
       const a = kp[arm ? (s === 'L' ? 5 : 6) : s === 'L' ? 11 : 12],
         n0 = pl[s + kind][t];
@@ -803,21 +798,7 @@
       }
     };
     if (!free) plant();
-    const steadyPos = (X, w) => {
-      const A0 = M.smooth(X, w, S0 * s30),
-        A1_ = M.smooth(X, w, S1 * s30),
-        A = A0.map((p, t) => lerp(A1_[t], p, clamp((w[t] - 0.6) / 0.3, 0, 1))),
-        B2 = M.smooth(X, w, 2 * s30),
-        v = B2.map((_, t) => [(len(sub(B2[Math.min(T - 1, t + 1)], B2[Math.max(0, t - 1)])) / 2) * s30]),
-        sp = M.smooth(
-          v,
-          v.map(() => 1),
-          1.5 * s30,
-        );
-      return A.map((p, t) => {
-        return lerp(B2[t], p, M.ease(sp[t][0] / V1 - 0.2));
-      });
-    };
+
     /* hands: closed loop on the picture, along the line of sight, as far as the arm can reach */
     for (let it = 0; it < 3; it++)
       for (const [s, i, a, j] of [

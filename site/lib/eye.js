@@ -244,9 +244,7 @@
         }
       }
       const flat = v => [v[0], 0, v[2]],
-        f = flat(sub(J[7], J[8])),
-        x = unit(flat(sub(J[17], J[16]))),
-        fw = [x[2], 0, -x[0]];
+        f = flat(sub(J[7], J[8]));
       S.width = S.feet ? len(f) / len(sub(J[16], J[17])) : null;
       S.knee = [0, 1].map(j => (S.feet ? bend(J[1 + j], J[4 + j], J[7 + j]) : null));
       S.ahead = S.feet ? dot(f, unit(flat(add(mul(sub(J[1], J[2]), 0), [0, 0, -1])))) : 0;
