@@ -14,6 +14,12 @@
     "onnxruntime-node": "1.22.0",
     "playwright": "1.66.1"
   },
+  "prettier": {
+    "printWidth": 110,
+    "singleQuote": true,
+    "arrowParens": "avoid",
+    "quoteProps": "preserve"
+  },
   "engines": {
     "node": ">=18"
   }
