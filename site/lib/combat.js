@@ -6,46 +6,23 @@
    Then: feet held on the floor, fist led to its target, dodge, guard and shock added on top. y up, m, s.
    Bones: rotation in the world [x, y, z, w]. */
 (function (g) {
-  if (typeof require === 'function') ['./reglages.js', './m3.js', './quat.js'].forEach(f => require(f));
+  if (typeof require === 'function')
+    ['./reglages.js', './m3.js', './quat.js', './squelette.js', './prises.js', './contacts.js'].forEach(f =>
+      require(f),
+    );
   const M = g.M3,
     { add, sub, mul, dot, cross, len, unit, lerp, clamp, ease, wrap } = M,
     FPS = 30;
-  const { mul: qm, inv: qc, turn: qv, about: qa, aboutY: qy, axes: mq, slerp, between, I } = g.Quat;
-  const B = {
-    arm: [
-      [8, 9, 10],
-      [15, 16, 17],
-    ],
-    leg: [
-      [11, 12, 13],
-      [18, 19, 20],
-    ],
-  };
+  const { mul: qm, inv: qc, turn: qv, about: qa, aboutY: qy, axes: mq, slerp, between, I } = g.Quat,
+    { B } = g.Squelette;
   const LEVELS = g.REGLAGES.niveaux,
     { LIFE, BLOCKED, HAND, COUNTER, STUN } = g.REGLAGES.coups,
     { FAR, NEAR, ROPES, TOUCH, LUNGE, RUSH, COME, LATE } = g.REGLAGES.deplacement,
     { SLIP, ASIDE, BACK, PACE, LATER, BELLY, FACE } = g.REGLAGES.deplacement;
   function Combat(asset, meta, X, rnd = Math.random, opt = {}) {
     const lv = LEVELS[opt.level || 0],
-      nb = asset.bones.length,
-      W = 4 * nb + 3,
-      K = meta.height / asset.height,
-      Jn = asset.joint.map(p => mul(p, K)),
-      Pr = mul(add(asset.rest[11], asset.rest[12]), 0.5 * K),
-      par = asset.parent,
-      HEAD = mul(asset.rest[0], K),
-      FIST = asset.mesh.gl.map(h => mul(add(h.p, mul(h.d, 0.09)), K));
-    const place = (q, root) => {
-        const G = [sub(root, qv(q[0], Pr))];
-        for (let i = 1; i < nb; i++) {
-          const p = par[i];
-          G[i] = sub(add(G[p], qv(q[p], Jn[i])), qv(q[i], Jn[i]));
-        }
-        return G;
-      },
-      at = (q, G, b, v) => add(qv(q[b], v), G[b]),
-      joint = (q, G, b) => at(q, G, b, Jn[b]),
-      fistOf = (q, G, h) => at(q, G, B.arm[h][2] - 1, FIST[h]);
+      sk = g.Squelette(asset, meta.height),
+      { K, Jn, HEAD, place, at, joint, fistOf, turn, bend, ik } = sk;
     /* the face, seen from its owner: left eye, right eye, nose, mouth, left cheek, right cheek */
     const ZONE = [
       [0.034, -0.138, 0.893],
@@ -55,96 +32,7 @@
       [0.05, -0.112, 0.858],
       [-0.05, -0.112, 0.858],
     ].map(p => mul(p, K));
-    const kids = Array.from({ length: nb }, (_, b) => {
-        const o = [b];
-        for (let i = b + 1; i < nb; i++) if (o.includes(par[i])) o.push(i);
-        return o;
-      }),
-      turn = (q, b, d) => {
-        for (const i of kids[b]) q[i] = qm(d, q[i]);
-      };
-    /* ---- the library: what each picture looks like, seen from the way the boxer faces ---- */
-    const lib = [];
-    meta.takes.forEach((tk, k) => {
-      const rd = t => {
-          const o = tk.at + t * W,
-            q = [];
-          for (let b = 0; b < nb; b++)
-            q.push([X[o + 4 * b], X[o + 4 * b + 1], X[o + 4 * b + 2], X[o + 4 * b + 3]]);
-          return { q, r: [X[o + 4 * nb], X[o + 4 * nb + 1], X[o + 4 * nb + 2]] };
-        },
-        S = [];
-      for (let t = 0; t < tk.T; t++) {
-        const s = rd(t),
-          G = place(s.q, s.r),
-          v = sub(joint(s.q, G, 11), joint(s.q, G, 18));
-        s.hip = Math.atan2(-v[2], v[0]);
-        s.p = [
-          fistOf(s.q, G, 0),
-          fistOf(s.q, G, 1),
-          joint(s.q, G, 13),
-          joint(s.q, G, 20),
-          at(s.q, G, 6, HEAD),
-        ].map(p => sub(p, [s.r[0], 0, s.r[2]]));
-        S.push(s);
-      }
-      /* hip: way the belly looks, atan2(x, z). The boxer stands sideways: the target is where the straight
-         punches go */
-      for (let t = 1; t < tk.T; t++) S[t].hip = S[t - 1].hip + wrap(S[t].hip - S[t - 1].hip);
-      const off = tk.punch
-          .filter(p => p.k === 'd')
-          .map(p => {
-            const s = S[p.f],
-              G = place(s.q, s.r),
-              d = sub(s.p[p.h], sub(joint(s.q, G, 3), [s.r[0], 0, s.r[2]])),
-              a = Math.max(0, p.f - 14);
-            return wrap(Math.atan2(d[0], d[2]) - S[a].hip);
-          }),
-        o = M.median(off),
-        h = M.smooth(
-          S.map(s => [s.hip]),
-          S.map(() => 1),
-          12,
-        );
-      S.forEach((s, t) => {
-        s.face = h[t][0] + o;
-      });
-      S.forEach((s, t) => {
-        const a = S[Math.max(0, t - 1)],
-          b = S[Math.min(tk.T - 1, t + 1)],
-          c = S[Math.min(tk.T - 1, t + 15)],
-          I_ = qy(-s.face);
-        s.feat = [
-          ...s.p.map(p => qv(I_, p)),
-          ...[0, 1, 2, 3].map(i => mul(qv(I_, sub(add(b.p[i], b.r), add(a.p[i], a.r))), 1.2)),
-        ];
-        s.go = mul(qv(I_, [c.r[0] - s.r[0], 0, c.r[2] - s.r[2]]), 2);
-        s.turn = 2 * wrap(c.face - s.face);
-        s.next = tk.punch.find(p => p.f >= t);
-        s.last = [...tk.punch].reverse().find(p => p.f < t);
-        s.k = k;
-        s.t = t;
-        s.low = [2, 3].map(
-          i =>
-            (Math.hypot(b.p[i][0] + b.r[0] - a.p[i][0] - a.r[0], b.p[i][2] + b.r[2] - a.p[i][2] - a.r[2]) *
-              FPS) /
-            2,
-        );
-        s.foot = [2, 3].map(i => {
-          const sp =
-            (Math.hypot(b.p[i][0] + b.r[0] - a.p[i][0] - a.r[0], b.p[i][2] + b.r[2] - a.p[i][2] - a.r[2]) *
-              FPS) /
-            2;
-          return (
-            sp < 0.45 &&
-            s.p[i][1] < Math.min(...S.slice(Math.max(0, t - 30), t + 30).map(q => q.p[i][1])) + 0.05
-          );
-        });
-      });
-      lib.push(S);
-    });
-    const all = lib.flat(),
-      left = meta.takes.map((_, k) => M.median(lib[k].map(s => s.feat[2][2] - s.feat[3][2])) > 0);
+    const { lib, all, left, reach } = g.Prises(sk, meta, X);
     const F = [0, 1].map(i => ({
       i,
       k: 0,
@@ -170,15 +58,12 @@
         [0, 0, 0],
         [0, 0, 0],
       ],
-      sink: [0, 0],
       lock: [null, null],
       slide: [
         [0, 0, 0],
         [0, 0, 0],
       ],
       ex: null,
-      hold: 0,
-      done: new Set(),
       side: rnd() < 0.5 ? 1 : -1,
       sideT: 2,
       stat: { hit: 0, block: 0, miss: 0, thrown: 0 },
@@ -250,11 +135,6 @@
       }
       return best;
     }
-    /* fist of the punch s.next from the feet, seen from the facing */
-    const reach = p => {
-      const s = lib[p.k][p.f];
-      return s.reach || (s.reach = qv(qy(-s.face), s.p[p.h]));
-    };
     function walk(f, d) {
       const o = F[1 - f.i];
       f.sideT -= 0.5;
@@ -284,11 +164,19 @@
         return 0.55 * (v[0] * v[0] + v[2] * v[2]) + 0.02 * s.turn * s.turn;
       });
     }
-    function attack(f, d) {
+    /* the punch to throw: kind, h: hand (null: either), n: how many in the series (null: drawn later),
+       sure and
+       firm: price of another kind and of the other hand. want { kind, hand }: one precise punch, asked by
+       the page */
+    function choose(o, want) {
+      const r = rnd();
+      if (want) return { kind: want.kind, h: want.hand, n: 1, sure: 3, firm: 3 };
+      if (o.human) return { ...ad.plan(), firm: 0.15 };
+      return { kind: r < 0.62 ? 'd' : r < 0.86 ? 'c' : 'u', h: null, n: null, sure: 0.25, firm: 0 };
+    }
+    function attack(f, d, want) {
       const o = F[1 - f.i],
-        r = rnd(),
-        idea = o.human ? ad.plan() : null,
-        kind = idea ? idea.kind : r < 0.62 ? 'd' : r < 0.86 ? 'c' : 'u';
+        idea = choose(o, want);
       const s = search(f, s => {
         const p = s.next;
         if (!p || !left[s.k]) return 1e9;
@@ -300,8 +188,8 @@
           q = reach({ ...p, k: s.k }),
           gap = d - (q[2] + go[2]) - 0.1;
         return (
-          (p.k === kind ? 0 : idea ? idea.sure : 0.25) +
-          (idea && idea.h !== null && p.h !== idea.h ? 0.15 : 0) +
+          (p.k === idea.kind ? 0 : idea.sure) +
+          (idea.h !== null && p.h !== idea.h ? idea.firm : 0) +
           2.2 * gap * gap +
           (Math.abs(gap) > 0.45 ? 0.6 : 0) +
           Math.abs(q[0]) * 0.3
@@ -311,7 +199,7 @@
       /* how many punches of the real series are kept */
       const S = meta.takes[s.k].punch,
         i0 = S.findIndex(p => p.f >= s.t),
-        n = idea ? idea.n : 1 + Math.floor(rnd() * 3.2),
+        n = idea.n === null ? 1 + Math.floor(rnd() * 3.2) : idea.n,
         L = [S[i0]];
       while (L.length < n && S[i0 + L.length] && S[i0 + L.length].f - L[L.length - 1].f < 26)
         L.push(S[i0 + L.length]);
@@ -323,7 +211,7 @@
       f.breath -= 0.11 * L.length;
       /* he aims at the head as it was when he left */
       if (o.human && o.G) f.plan.L[0].aim = own(f, o);
-      if (idea) {
+      if (o.human) {
         f.plan.L[0].from_ = o.nz || 0;
         for (const p of f.plan.L) p.pow = (0.8 + 0.4 * rnd()) * ad.style.pow;
         ad.left((f.plan.stop - s.t) / FPS);
@@ -380,37 +268,7 @@
             ? 'block'
             : 'hit';
     }
-    /* two bones led so that the end reaches a point */
-    function ik(q, root, bones, goal, w, end) {
-      const [a, b, c] = bones;
-      let G = place(q, root);
-      const A = joint(q, G, a),
-        E = joint(q, G, b),
-        H = end ? end(q, G) : joint(q, G, c),
-        T = lerp(H, goal, w),
-        l1 = len(sub(E, A)),
-        l2 = len(sub(H, E)),
-        d = clamp(len(sub(T, A)), Math.abs(l1 - l2) + 0.02, l1 + l2 - 0.004),
-        tdir = unit(sub(T, A)),
-        hd = unit(sub(H, A));
-      let n = cross(sub(E, A), sub(H, E));
-      if (len(n) < 1e-5) n = [1, 0, 0];
-      n = unit(n);
-      const now = Math.acos(clamp(dot(unit(sub(E, A)), hd), -1, 1)),
-        a1 = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1)),
-        keep = q[c];
-      turn(q, a, qa(n, now - a1));
-      G = place(q, root);
-      {
-        const E2 = joint(q, G, b),
-          H2 = end ? end(q, G) : joint(q, G, c),
-          dir = unit(add(mul(hd, 0), unit(sub(add(A, mul(hd, d)), E2))));
-        turn(q, b, between(unit(sub(H2, E2)), dir));
-      }
-      turn(q, a, between(hd, tdir));
-      if (!end) q[c] = keep;
-      return q;
-    }
+    const { shapes, deep, solve: contacts, inside } = g.Contacts(sk, asset, F);
     function step(dt) {
       const n = Math.max(1, Math.ceil(dt * 119)),
         ev = [];
@@ -419,8 +277,7 @@
     }
     function move(dt) {
       const ev = [],
-        d = dist(),
-        gap = d;
+        d = dist();
       if (ad) ad.tick(dt, F[1].wind, F[0].wind);
       for (const f of F) {
         const o = F[1 - f.i],
@@ -473,56 +330,7 @@
           for (const h of p.L) {
             const lead = (h.f - f.t) / FPS;
             if (h.state === 0 && lead < 0.36) {
-              h.state = 1;
-              h.out = d > 1.6 ? 'far' : answer(o, h);
-              h.air = h.out === 'slip' || h.out === 'roll' || h.out === 'pull';
-              h.body = h.where
-                ? h.where === 'corps'
-                : h.k_ !== 'u' &&
-                  rnd() <
-                    (o.human
-                      ? /* hands up: to the body; hands low: to the head */ ad.body(
-                          o.see ? o.see.arm.every(a => a.v[1] > -0.08) : undefined,
-                        )
-                      : 0.2) &&
-                  !h.air;
-              {
-                const u = rnd(),
-                  s = h.h ? 0 : 1;
-                h.zone =
-                  h.k_ === 'c'
-                    ? u < 0.55
-                      ? 4 + s
-                      : s
-                    : h.k_ === 'u'
-                      ? u < 0.6
-                        ? 3
-                        : 2
-                      : u < 0.34
-                        ? s
-                        : u < 0.64
-                          ? 2
-                          : u < 0.82
-                            ? 3
-                            : 4 + s;
-              }
-              f.stat.thrown++;
-              /* seen leaving: where to go. A hook passes above, a straight punch or an uppercut is left on
-                 the outside of the arm */
-              if (o.human && h === p.L[0])
-                ev.push({
-                  type: 'warn',
-                  to: h.body ? 'corps' : h.k_ === 'c' ? 'dessous' : h.h ? 'gauche' : 'droite',
-                  k: h.k_,
-                });
-              if (h.air)
-                o.ex = {
-                  kind: h.out,
-                  a: 0,
-                  at: lead,
-                  side: h.out === 'slip' ? (h.h ? -1 : 1) : h.h ? 1 : -1,
-                };
-              else if (h.out === 'block') o.ex = { kind: 'block', a: 0, at: lead, body: h.body, h: h.h };
+              leave(f, o, h, lead, d, ev);
             }
             /* the feet slip a little so that the punch arrives at the right distance */
             if (h.state === 1 && lead > 0.02) {
@@ -542,29 +350,7 @@
               land(f, o, h, ev);
             }
           }
-        if (over && f.t < 1e9) {
-          if (f.human)
-            /* the other one sets the distance; a real step forward or back changes it */
-            f.keep = clamp(ad.held() - (f.see ? f.see.near : 0) * 1.1, 0.85, 1.9);
-          const want =
-            !f.human &&
-            !(opt.calm && f.i) &&
-            (back || (f.wait < 0 && !(o.human && ad.resting()))) &&
-            f.breath > (back ? 0.2 : 0.35) &&
-            !f.wind.dazed &&
-            (!o.human || f.wind.v > 0.22) &&
-            d < 1.6 &&
-            !(f.stun > 0) &&
-            !(o.plan && o.plan.kind === 'attack' && rnd() < 0.75);
-          if (want) {
-            attack(f, d);
-            f.wait = (0.5 + 1.6 * rnd() + (1 - f.breath)) * (o.human ? ad.pace() : 1);
-            f.keep = 1.2 + 0.35 * rnd();
-          } else {
-            if (o.human) f.keep = ad.keep();
-            walk(f, d);
-          }
-        }
+        if (over && f.t < 1e9) next(f, o, d, back);
         if (f.stun > 0) f.stun -= dt;
       }
       for (const f of F) if (f.human) lead(f, dt, ev);
@@ -583,6 +369,83 @@
       contacts(dt);
       for (const f of F) for (const z of f.face) z.flow += (z.blood - z.flow) * Math.min(1, dt * 0.5);
       return ev;
+    }
+    /* his punch leaves: what the other does, where it goes, and what the person is told */
+    function leave(f, o, h, lead, d, ev) {
+      h.state = 1;
+      h.out = d > 1.6 ? 'far' : answer(o, h);
+      h.air = h.out === 'slip' || h.out === 'roll' || h.out === 'pull';
+      h.body = h.where
+        ? h.where === 'corps'
+        : h.k_ !== 'u' &&
+          rnd() <
+            (o.human
+              ? /* hands up: to the body; hands low: to the head */ ad.body(
+                  o.see ? o.see.arm.every(a => a.v[1] > -0.08) : undefined,
+                )
+              : 0.2) &&
+          !h.air;
+      {
+        const u = rnd(),
+          s = h.h ? 0 : 1;
+        h.zone =
+          h.k_ === 'c'
+            ? u < 0.55
+              ? 4 + s
+              : s
+            : h.k_ === 'u'
+              ? u < 0.6
+                ? 3
+                : 2
+              : u < 0.34
+                ? s
+                : u < 0.64
+                  ? 2
+                  : u < 0.82
+                    ? 3
+                    : 4 + s;
+      }
+      f.stat.thrown++;
+      /* seen leaving: where to go. A hook passes above, a straight punch or an uppercut is left on
+                 the outside of the arm */
+      if (o.human && h === f.plan.L[0])
+        ev.push({
+          type: 'warn',
+          to: h.body ? 'corps' : h.k_ === 'c' ? 'dessous' : h.h ? 'gauche' : 'droite',
+          k: h.k_,
+        });
+      if (h.air)
+        o.ex = {
+          kind: h.out,
+          a: 0,
+          at: lead,
+          side: h.out === 'slip' ? (h.h ? -1 : 1) : h.h ? 1 : -1,
+        };
+      else if (h.out === 'block') o.ex = { kind: 'block', a: 0, at: lead, body: h.body, h: h.h };
+    }
+    /* the piece is over: strike, or move. back: he strikes back at once */
+    function next(f, o, d, back) {
+      if (f.human)
+        /* the other one sets the distance; a real step forward or back changes it */
+        f.keep = clamp(ad.held() - (f.see ? f.see.near : 0) * 1.1, 0.85, 1.9);
+      const want =
+        !f.human &&
+        !(opt.calm && f.i) &&
+        (back || (f.wait < 0 && !(o.human && ad.resting()))) &&
+        f.breath > (back ? 0.2 : 0.35) &&
+        !f.wind.dazed &&
+        (!o.human || f.wind.v > 0.22) &&
+        d < 1.6 &&
+        !(f.stun > 0) &&
+        !(o.plan && o.plan.kind === 'attack' && rnd() < 0.75);
+      if (want) {
+        attack(f, d);
+        f.wait = (0.5 + 1.6 * rnd() + (1 - f.breath)) * (o.human ? ad.pace() : 1);
+        f.keep = 1.2 + 0.35 * rnd();
+      } else {
+        if (o.human) f.keep = ad.keep();
+        walk(f, d);
+      }
     }
     function land(f, o, h, ev) {
       h.state = 2;
@@ -673,184 +536,6 @@
       const b = Math.max(...o.face.map(x => x.blood));
       o.stain += (1 - o.stain) * 0.1 * b;
       f.gloves += (1 - f.gloves) * 0.14 * b;
-    }
-    /* ---- contacts: gloves, arms, heads and trunks are round bars that may not enter one another ---- */
-    function closest(a, b, c, d) {
-      const u = sub(b, a),
-        v = sub(d, c),
-        w = sub(a, c),
-        A = dot(u, u) + 1e-9,
-        E = dot(v, v) + 1e-9,
-        g_ = dot(u, v),
-        p = dot(u, w),
-        q = dot(v, w),
-        D = A * E - g_ * g_;
-      let s = D > 1e-9 ? clamp((g_ * q - p * E) / D, 0, 1) : 0,
-        t = clamp((g_ * s + q) / E, 0, 1);
-      s = clamp((g_ * t - p) / A, 0, 1);
-      return [add(a, mul(u, s)), add(c, mul(v, t))];
-    }
-    function shapes(f) {
-      const q = f.q,
-        G = f.G,
-        P = (b, p) => at(q, G, b, mul(p, K));
-      return {
-        glove: [0, 1].map(h => {
-          const g_ = asset.mesh.gl[h],
-            b = B.arm[h][2] - 1;
-          return [P(b, sub(g_.p, mul(g_.d, 0.03))), P(b, add(g_.p, mul(g_.d, 0.1))), 0.057];
-        }),
-        fore: [0, 1].map(h => [
-          joint(q, G, B.arm[h][1]),
-          P(B.arm[h][2] - 1, sub(asset.mesh.gl[h].p, mul(asset.mesh.gl[h].d, 0.06))),
-          0.038,
-        ]),
-        up: [0, 1].map(h => [joint(q, G, B.arm[h][0]), joint(q, G, B.arm[h][1]), 0.045]),
-        head: [P(6, [0, -0.052, 0.925]), P(6, [0, -0.07, 0.862]), 0.086],
-        trunk: [
-          [P(1, [0.055, -0.005, 0.25]), P(3, [0.06, -0.005, 0.6]), 0.12],
-          [P(1, [-0.055, -0.005, 0.25]), P(3, [-0.06, -0.005, 0.6]), 0.12],
-        ],
-      };
-    }
-    function deep(a, b) {
-      const [p, q] = closest(a[0], a[1], b[0], b[1]),
-        n = sub(p, q),
-        l = len(n);
-      return {
-        d: a[2] + b[2] - l,
-        n: l > 1e-5 ? mul(n, 1 / l) : [0, 1, 0],
-        p: add(q, mul(n, l > 1e-5 ? b[2] / l : 0)),
-      };
-    }
-    /* who gives way: the punch that lands opens the guard, the one that is blocked stops on it */
-    function soft(f, h) {
-      if (f.human)
-        return f.hits.some(x => x.h === h && Math.abs(x.u) < 0.15)
-          ? f.hits.find(x => x.h === h).out === 'block'
-            ? 1
-            : 0.1
-          : 0.15;
-      const L =
-        f.plan && f.plan.kind === 'attack'
-          ? f.plan.L.find(x => x.h === h && x.state > 0 && Math.abs(x.f - f.t) / FPS < 0.2)
-          : null;
-      return L ? (L.out === 'block' ? 1 : 0.1) : f.cover > 0.3 ? 0.12 : 0.5;
-    }
-    function reachTo(f, h, v) {
-      ik(f.q, f.root, B.arm[h], add(fistOf(f.q, f.G, h), v), 1, (a, G) => fistOf(a, G, h));
-      f.G = place(f.q, f.root);
-    }
-    function contacts(dt) {
-      for (const f of F) {
-        f.gap = [
-          { head: 9, trunk: 9, arm: 9 },
-          { head: 9, trunk: 9, arm: 9 },
-        ];
-        for (const h of [0, 1]) {
-          f.off[h] = mul(f.off[h], Math.exp(-dt / 0.07));
-          if (len(f.off[h]) > 0.002) reachTo(f, h, f.off[h]);
-        }
-      }
-      for (let n = 0; n < 7; n++) {
-        const S = F.map(shapes),
-          V = F.map(() => [
-            [0, 0, 0],
-            [0, 0, 0],
-          ]),
-          give = (i, h, n_, d) => {
-            const v = V[i][h],
-              k = Math.max(0, d - Math.max(0, dot(v, n_)));
-            V[i][h] = add(v, mul(n_, k));
-          };
-        let any = false;
-        const both = (i, h, a, j, k, b) => {
-            const c = deep(a, b);
-            if (i !== j && c.d > -0.2) {
-              f_gap(i, h, 'arm', c, n);
-              f_gap(j, k, 'arm', c, n);
-            }
-            if (c.d <= 0.001) return;
-            any = true;
-            const x = soft(F[i], h),
-              y = soft(F[j], k),
-              w = i === j ? 0.5 : x / (x + y);
-            give(i, h, c.n, c.d * w);
-            give(j, k, mul(c.n, -1), c.d * (1 - w));
-          },
-          wall = (i, h, a, b, name, slack = 0) => {
-            const c = deep(a, b);
-            if (name) f_gap(i, h, name, c, n);
-            if (c.d - slack > 0.001) {
-              any = true;
-              give(i, h, c.n, c.d - slack);
-            }
-          };
-        for (const i of [0, 1]) {
-          const m = S[i],
-            e = S[1 - i];
-          for (const h of [0, 1]) {
-            wall(i, h, m.glove[h], e.head, 'head');
-            for (const t of e.trunk) wall(i, h, m.glove[h], t, 'trunk');
-            wall(i, h, m.fore[h], e.head);
-            for (const t of e.trunk) wall(i, h, m.fore[h], t);
-            wall(i, h, m.glove[h], m.head);
-            for (const t of m.trunk) wall(i, h, m.glove[h], t, null, 0.02);
-            for (const k of [0, 1]) both(i, h, m.glove[h], 1 - i, k, e.up[k]);
-          }
-          both(i, 0, m.glove[0], i, 1, m.glove[1]);
-          both(i, 0, m.fore[0], i, 1, m.fore[1]);
-        }
-        for (const h of [0, 1])
-          for (const k of [0, 1]) {
-            both(0, h, S[0].glove[h], 1, k, S[1].glove[k]);
-            both(0, h, S[0].glove[h], 1, k, S[1].fore[k]);
-            both(0, h, S[0].fore[h], 1, k, S[1].glove[k]);
-            both(0, h, S[0].fore[h], 1, k, S[1].fore[k]);
-          }
-        if (!any) break;
-        F.forEach((f, i) => {
-          for (const h of [0, 1]) {
-            const v = V[i][h],
-              l = len(v);
-            if (l > 0.0008) {
-              const w = mul(v, 1.02);
-              f.off[h] = add(f.off[h], w);
-              const L = len(f.off[h]);
-              if (L > 0.4) f.off[h] = mul(f.off[h], 0.4 / L);
-              reachTo(f, h, w);
-            }
-          }
-        });
-      }
-    }
-    function f_gap(i, h, name, c, n) {
-      const g_ = F[i].gap[h];
-      if (n < 3 && -c.d < g_[name]) {
-        g_[name] = -c.d;
-        if (name === 'head' || g_.head > 0.03) F[i].at = c.p;
-      }
-    }
-    /* what still enters what, in m: for the measures */
-    function inside() {
-      const S = F.map(shapes),
-        o = { gants: 0, bras: 0, tete: 0, buste: 0 },
-        t = (n, a, b) => {
-          o[n] = Math.max(o[n], deep(a, b).d);
-        };
-      for (const i of [0, 1])
-        for (const h of [0, 1]) {
-          const m = S[i],
-            e = S[1 - i];
-          t('tete', m.glove[h], e.head);
-          for (const x of e.trunk) t('buste', m.glove[h], x);
-          for (const k of [0, 1]) {
-            t('gants', m.glove[h], e.glove[k]);
-            t('bras', m.glove[h], e.fore[k]);
-            t('bras', m.fore[h], e.fore[k]);
-          }
-        }
-      return o;
     }
     /* a push on the body: springs, [bend of the trunk, bend of the head], axis x angle */
     /* the punch of the person: it left, the arm is taken to its target in the time a punch takes */
@@ -979,6 +664,144 @@
       );
       o.pushV = add(o.pushV || [0, 0, 0], mul([way[0], 0, way[2]], 0.55 * pw));
     }
+    /* the head never stays in place: side, forward, down; off the line, on the other side of the arm that
+       punches */
+    function sway(f, q, root, rt, fw, dt) {
+      const m = f.mv,
+        near = clamp(1.9 - dist(), 0.35, 1),
+        hit = f.plan && f.plan.kind === 'attack' && f.plan.L.find(h => h.f - f.t > -3 && h.f - f.t < 9);
+      m.t -= dt;
+      if (hit) {
+        m.to = [
+          (hit.h ? 1 : -1) * 0.13,
+          hit.body ? 0.3 : 0.08,
+          /* he goes down to hit the body */ hit.body ? 0.17 : 0.02,
+        ];
+        m.t = Math.min(m.t, 0.12);
+      } else if (m.t < 0) {
+        const s = m.to[0] > 0 ? -1 : 1,
+          big = rnd() < 0.3;
+        m.to = [
+          (rnd() < 0.8 ? s : -s) * (0.1 + 0.16 * rnd() + (big ? 0.1 : 0)) * near,
+          (-0.05 + 0.2 * rnd()) * near,
+          (big ? 0.05 + 0.06 * rnd() : 0.035 * rnd()) * near,
+        ];
+        m.t = 0.24 + 0.42 * rnd();
+      }
+      for (const i of [0, 1, 2]) {
+        m.v[i] += ((m.to[i] - m.p[i]) * 130 - m.v[i] * 19) * dt;
+        m.p[i] += m.v[i] * dt;
+      }
+      root = add(root, add(mul(rt, 0.16 * m.p[0]), [0, -m.p[2], 0]));
+      const ax = add(mul(fw, -m.p[0]), mul(rt, m.p[1])),
+        a = len(ax);
+      if (a > 1e-4) bend(q, unit(ax), a, 0.1);
+      return root;
+    }
+    /* the dodge or the cover */
+    function evade(f, q, root, rt, fw, dt) {
+      /* dodge: known in advance, the head is out when the glove passes */
+      if (f.ex) {
+        const e = f.ex;
+        e.a += dt;
+        const T = e.at,
+          w = e.a < T ? ease(e.a / Math.max(0.12, T * 0.9)) : ease(1 - (e.a - T - 0.06) / 0.34);
+        if (e.a > T + 0.42) f.ex = null;
+        else if (e.kind === 'slip') {
+          root = add(root, add(mul(rt, 0.07 * e.side * w), [0, -0.07 * w, 0]));
+          const ax = add(mul(fw, -e.side * 0.5 * w), mul(rt, 0.22 * w)),
+            a = len(ax);
+          if (a > 1e-4) bend(q, unit(ax), a, 0.15);
+        } else if (e.kind === 'roll') {
+          const u = clamp((e.a - T) / 0.3, -1, 1);
+          root = add(root, add(mul(rt, 0.1 * e.side * u * w), [0, -0.24 * w, 0]));
+          const ax = add(mul(rt, 0.5 * w), mul(fw, -e.side * 0.3 * u * w)),
+            a = len(ax);
+          if (a > 1e-4) bend(q, unit(ax), a, -0.1);
+        } else if (e.kind === 'pull') {
+          root = add(root, mul(fw, -0.09 * w));
+          bend(q, rt, -0.42 * w, 0.35);
+        } else f.cover = w;
+      } else f.cover = 0;
+      return root;
+    }
+    /* the shock of a punch, trunk and head: two springs */
+    function shaken(f, dt) {
+      /* shock */
+      for (const i of [0, 1]) {
+        const k = i ? 150 : 90,
+          c = i ? 15 : 13,
+          s = f.shock[i],
+          v = f.sv ? f.sv[i] : [0, 0, 0];
+        f.sv = f.sv || [
+          [0, 0, 0],
+          [0, 0, 0],
+        ];
+        if (len(s) > 0) {
+          f.sv[i] = add(f.sv[i], mul(s, 1));
+          f.shock[i] = [0, 0, 0];
+        }
+        f.sp = f.sp || [
+          [0, 0, 0],
+          [0, 0, 0],
+        ];
+        f.sv[i] = add(f.sv[i], mul(add(mul(f.sp[i], -k), mul(f.sv[i], -c)), dt));
+        f.sp[i] = add(f.sp[i], mul(f.sv[i], dt));
+      }
+    }
+    /* knocked out, on the way to the floor. low: 0 to 1 */
+    function lie(f, q, root, low) {
+      const w = f.fall.w;
+      root = add(root, mul(w, 0.5 * low));
+      /* the back becomes straight and lies flat, belly up; the knees point to the ceiling */
+      for (const b of [1, 2, 3, 4, 5, 6, B.arm[0][0] - 1, B.arm[1][0] - 1]) q[b] = slerp(q[b], q[0], low);
+      for (const j of [0, 1]) {
+        const L = B.leg[j],
+          up = qm(q[0], qa([1, 0, 0], j ? -0.9 : -0.25)),
+          dn = qm(q[0], qa([1, 0, 0], j ? 0.8 : 0.1));
+        q[L[0]] = slerp(q[L[0]], up, low);
+        q[L[1]] = slerp(q[L[1]], dn, low);
+        q[L[2]] = slerp(q[L[2]], q[0], low);
+      }
+      const y = [0, -1, 0],
+        to = mq(cross(y, w), y, w);
+      turn(q, 0, qm(slerp(q[0], to, low), qc(q[0])));
+      /* the head rests on the floor */
+      for (const b of [4, 5, 6]) turn(q, b, qa(cross([0, 1, 0], w), 0.16 * low));
+      root[1] += (LIE - root[1]) * low;
+      return root;
+    }
+    /* the feet hold the floor. y: height of the hips in the take */
+    function stand(f, q, root, y, low, dt) {
+      const s = cur(f);
+      {
+        const G = place(q, root),
+          base = place(f.out0.q, [f.pos[0], y, f.pos[2]]);
+        for (const j of [0, 1]) {
+          const A = joint(f.out0.q, base, B.leg[j][2]);
+          if (s.foot[j]) {
+            if (!f.lock[j]) f.lock[j] = add(A, f.slide[j]);
+            f.slide[j] = [f.lock[j][0] - A[0], 0, f.lock[j][2] - A[2]];
+            if (Math.hypot(f.slide[j][0], f.slide[j][2]) > 0.16) {
+              f.lock[j] = null;
+              f.slide[j] = mul(f.slide[j], 0.9);
+            }
+          } else {
+            f.lock[j] = null;
+            f.slide[j] = mul(f.slide[j], Math.exp(-dt / 0.09));
+          }
+          const goal = add(A, f.slide[j]);
+          goal[1] = Math.max(goal[1], SOLE);
+          if (low) {
+            goal[1] += (SOLE - goal[1]) * low;
+            if (!j) for (const i of [0, 2]) goal[i] -= 0.3 * low * f.fall.w[i];
+          }
+          f.ank = f.ank || [];
+          f.ank[j] = goal;
+          ik(q, root, B.leg[j], goal, 1);
+        }
+      }
+    }
     function pose(f, dt) {
       const o = F[1 - f.i],
         r = raw(f);
@@ -1004,89 +827,15 @@
         rt = [fw[2], 0, -fw[0]];
       /* rt: his left */
       let root = [f.pos[0], y, f.pos[2]];
-      /* the head never stays in place: side, forward, down; off the line, on the other side of the arm
-         that punches */
       if (f.human) copy(f, q, root, rt, fw, dt);
-      else {
-        const m = f.mv,
-          near = clamp(1.9 - dist(), 0.35, 1),
-          hit = f.plan && f.plan.kind === 'attack' && f.plan.L.find(h => h.f - f.t > -3 && h.f - f.t < 9);
-        m.t -= dt;
-        if (hit) {
-          m.to = [
-            (hit.h ? 1 : -1) * 0.13,
-            hit.body ? 0.3 : 0.08,
-            /* he goes down to hit the body */ hit.body ? 0.17 : 0.02,
-          ];
-          m.t = Math.min(m.t, 0.12);
-        } else if (m.t < 0) {
-          const s = m.to[0] > 0 ? -1 : 1,
-            big = rnd() < 0.3;
-          m.to = [
-            (rnd() < 0.8 ? s : -s) * (0.1 + 0.16 * rnd() + (big ? 0.1 : 0)) * near,
-            (-0.05 + 0.2 * rnd()) * near,
-            (big ? 0.05 + 0.06 * rnd() : 0.035 * rnd()) * near,
-          ];
-          m.t = 0.24 + 0.42 * rnd();
-        }
-        for (const i of [0, 1, 2]) {
-          m.v[i] += ((m.to[i] - m.p[i]) * 130 - m.v[i] * 19) * dt;
-          m.p[i] += m.v[i] * dt;
-        }
-        root = add(root, add(mul(rt, 0.16 * m.p[0]), [0, -m.p[2], 0]));
-        const ax = add(mul(fw, -m.p[0]), mul(rt, m.p[1])),
-          a = len(ax);
-        if (a > 1e-4) bend(q, unit(ax), a, 0.1);
-      }
+      else root = sway(f, q, root, rt, fw, dt);
       {
         const G = place(q, root);
         f.aim = at(q, G, 6, HEAD);
         f.belly = add(at(q, G, 2, Jn[2]), mul(fw, 0.1));
       }
-      /* dodge: known in advance, the head is out when the glove passes */
-      if (f.ex) {
-        const e = f.ex;
-        e.a += dt;
-        const T = e.at,
-          w = e.a < T ? ease(e.a / Math.max(0.12, T * 0.9)) : ease(1 - (e.a - T - 0.06) / 0.34);
-        if (e.a > T + 0.42) f.ex = null;
-        else if (e.kind === 'slip') {
-          root = add(root, add(mul(rt, 0.07 * e.side * w), [0, -0.07 * w, 0]));
-          const ax = add(mul(fw, -e.side * 0.5 * w), mul(rt, 0.22 * w)),
-            a = len(ax);
-          if (a > 1e-4) bend(q, unit(ax), a, 0.15);
-        } else if (e.kind === 'roll') {
-          const u = clamp((e.a - T) / 0.3, -1, 1);
-          root = add(root, add(mul(rt, 0.1 * e.side * u * w), [0, -0.24 * w, 0]));
-          const ax = add(mul(rt, 0.5 * w), mul(fw, -e.side * 0.3 * u * w)),
-            a = len(ax);
-          if (a > 1e-4) bend(q, unit(ax), a, -0.1);
-        } else if (e.kind === 'pull') {
-          root = add(root, mul(fw, -0.09 * w));
-          bend(q, rt, -0.42 * w, 0.35);
-        } else f.cover = w;
-      } else f.cover = 0;
-      /* shock */
-      for (const i of [0, 1]) {
-        const k = i ? 150 : 90,
-          c = i ? 15 : 13,
-          s = f.shock[i],
-          v = f.sv ? f.sv[i] : [0, 0, 0];
-        f.sv = f.sv || [
-          [0, 0, 0],
-          [0, 0, 0],
-        ];
-        if (len(s) > 0) {
-          f.sv[i] = add(f.sv[i], mul(s, 1));
-          f.shock[i] = [0, 0, 0];
-        }
-        f.sp = f.sp || [
-          [0, 0, 0],
-          [0, 0, 0],
-        ];
-        f.sv[i] = add(f.sv[i], mul(add(mul(f.sp[i], -k), mul(f.sv[i], -c)), dt));
-        f.sp[i] = add(f.sp[i], mul(f.sv[i], dt));
-      }
+      root = evade(f, q, root, rt, fw, dt);
+      shaken(f, dt);
       {
         const a = len(f.sp[0]);
         if (a > 1e-3) bend(q, unit(f.sp[0]), Math.min(0.5, a), 0.3);
@@ -1126,54 +875,10 @@
       }
       const low = fallen(f);
       if (low) {
-        const w = f.fall.w;
-        root = add(root, mul(w, 0.5 * low));
-        /* the back becomes straight and lies flat, belly up; the knees point to the ceiling */
-        for (const b of [1, 2, 3, 4, 5, 6, B.arm[0][0] - 1, B.arm[1][0] - 1]) q[b] = slerp(q[b], q[0], low);
-        for (const j of [0, 1]) {
-          const L = B.leg[j],
-            up = qm(q[0], qa([1, 0, 0], j ? -0.9 : -0.25)),
-            dn = qm(q[0], qa([1, 0, 0], j ? 0.8 : 0.1));
-          q[L[0]] = slerp(q[L[0]], up, low);
-          q[L[1]] = slerp(q[L[1]], dn, low);
-          q[L[2]] = slerp(q[L[2]], q[0], low);
-        }
-        const y = [0, -1, 0],
-          to = mq(cross(y, w), y, w);
-        turn(q, 0, qm(slerp(q[0], to, low), qc(q[0])));
-        /* the head rests on the floor */
-        for (const b of [4, 5, 6]) turn(q, b, qa(cross([0, 1, 0], w), 0.16 * low));
-        root[1] += (LIE - root[1]) * low;
+        root = lie(f, q, root, low);
       }
       /* feet on the floor */
-      const s = cur(f);
-      {
-        const G = place(q, root),
-          base = place(f.out0.q, [f.pos[0], y, f.pos[2]]);
-        for (const j of [0, 1]) {
-          const A = joint(f.out0.q, base, B.leg[j][2]);
-          if (s.foot[j]) {
-            if (!f.lock[j]) f.lock[j] = add(A, f.slide[j]);
-            f.slide[j] = [f.lock[j][0] - A[0], 0, f.lock[j][2] - A[2]];
-            if (Math.hypot(f.slide[j][0], f.slide[j][2]) > 0.16) {
-              f.lock[j] = null;
-              f.slide[j] = mul(f.slide[j], 0.9);
-            }
-          } else {
-            f.lock[j] = null;
-            f.slide[j] = mul(f.slide[j], Math.exp(-dt / 0.09));
-          }
-          const goal = add(A, f.slide[j]);
-          goal[1] = Math.max(goal[1], SOLE);
-          if (low) {
-            goal[1] += (SOLE - goal[1]) * low;
-            if (!j) for (const i of [0, 2]) goal[i] -= 0.3 * low * f.fall.w[i];
-          }
-          f.ank = f.ank || [];
-          f.ank[j] = goal;
-          ik(q, root, B.leg[j], goal, 1);
-        }
-      }
+      stand(f, q, root, y, low, dt);
       f.q = q;
       f.root = root;
       f.G = place(q, root);
@@ -1388,15 +1093,6 @@
       }
       f.G = place(q, f.root);
     }
-    function bend(q, ax, a, neck) {
-      for (const [b, k] of [
-        [1, 0.3],
-        [2, 0.35],
-        [3, 0.35],
-        [4, -neck],
-      ])
-        turn(q, b, qa(ax, a * k));
-    }
     const bones = f => f.q.map((q, b) => ({ q, p: f.G[b] }));
     for (const f of F) pose(f, 1 / 60);
     return {
@@ -1406,8 +1102,9 @@
       calm: on => {
         opt.calm = on;
       } /* the other one waits */,
-      strikeNow: (i, where) => {
-        attack(F[i], dist());
+      /* one punch now; where: 'tete' or 'corps'; want: { kind: d, c or u, hand: 0 or 1 }, or his choice */
+      strikeNow: (i, where, want) => {
+        attack(F[i], dist(), want);
         const p = F[i].plan;
         if (p.kind === 'attack') {
           p.L = p.L.slice(0, 1);
@@ -1416,10 +1113,10 @@
         }
       },
       ZONE,
+      /* for the measures */
       lib,
       cur,
       bones,
-      K,
       dist,
       fist: (f, h) => fistOf(f.q, f.G, h),
       headOf: f => at(f.q, f.G, 6, HEAD),

@@ -67,6 +67,21 @@ const his = r => r.ev.filter(e => e.by === 1),
   );
 }
 {
+  /* a precise punch asked by the page: the guided sparring will need it */
+  let good = 0;
+  const all = [];
+  for (const kind of ['d', 'c', 'u'])
+    for (const hand of [0, 1]) {
+      const C = Combat(BODY.male, meta, X, seed(5), { human: Joueur(), calm: true });
+      for (let i = 0; i < 60; i++) C.step(1 / 60);
+      C.strikeNow(1, 'tete', { kind, hand });
+      const p = C.F[1].plan;
+      if (p.kind === 'attack' && p.L.length === 1 && p.L[0].k_ === kind && p.L[0].h === hand) good++;
+      else all.push(kind + hand);
+    }
+  ok('le coup demandé est celui qui part', good === 6, good + ' sur 6 ' + all.join(' '));
+}
+{
   const r = play(12, () => ({}));
   ok('garde immobile : aucun coup inventé', !mine(r).length && !r.bad, mine(r).length);
 }
