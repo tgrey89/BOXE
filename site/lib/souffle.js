@@ -9,7 +9,7 @@ function Souffle() { let since = 9, now = 0, last = []; const S = { v: 1, dazed:
   /* a punch in the air costs more than one that lands; force: 1 = a good punch */
   function threw(type, force = 1) { since = 0; last = last.filter(t => now-t < 2); last.push(now); const rush = Math.max(0, last.length-3); use((.036+.018*Math.min(1.5, force))*(1+.35*Math.min(4, rush))+(type === 'miss' || type === 'far' ? .015 : 0)); }
   /* a punch to the body takes the breath away */
-  function took(type, pw, body) { use(type === 'hit' ? (body ? .11 : .065)*pw : type === 'block' ? .03*pw : 0); }
+  function took(type, pw, body) { use(type === 'hit' ? (body ? .085 : .065)*pw : type === 'block' ? .03*pw : 0); }
   return S; }
 g.Souffle = Souffle;
 })(typeof window !== 'undefined' ? window : globalThis);

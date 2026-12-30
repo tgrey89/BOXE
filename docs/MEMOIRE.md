@@ -86,6 +86,11 @@
 - Au corps : c'est la hauteur du poing à la frappe qui décide (`DEEP`), et non plus la tête baissée ; valable aussi pour l'uppercut. Combat relu : les 5 coups bas vont au corps, aucun autre.
 - Esquive : l'écart latéral est corrigé du biais (divisé par le cosinus de l'axe), il faut 10 cm ; flèche en Facile et Normal vers l'extérieur du bras, vers le bas pour un crochet ; le côté est annoncé.
 - L'étalonnage accepte un coup donné sur la voix, avant le bip.
+- Troisième combat réel (30/12, version 2.3, Normal, pieds dans l'image), examen sans réglage : 49 coups vus sur 49, 47 bons types, 4 inventés ; étalonnage 19 sur 19. Perdu par K.-O. à 96 s : 20 coups au corps sur 25 passaient.
+- Version 2.4, équilibre : un coup au corps s'esquive (tronc décalé de 10 cm), se bloque plus facilement avec les coudes, est annoncé « Coudes ! », coûte moins de vie et moins de souffle. Les deux combats de l'utilisateur rejoués 8 fois : Facile 16 gagnés sur 16, Normal 14 (avant 1), Difficile 6 (avant 0).
+- Version 2.4, enregistrement : une case cochée avant la fin du chargement était décochée par la page (combat non enregistré, sans message). Et le film attend 5 lectures en tout, pas 5 dans la même seconde (`local/combat/coche.js`, essai dans `tests/essai_combat.js`).
+- « Saut » du mannequin à l'uppercut (constat de l'utilisateur) : il était tiré de 50 cm vers l'autre en 0,12 s. Maintenant un pas de 1,8 m/s au plus (`LUNGE`), l'autre vient un peu, le coup attend jusqu'à 0,12 s.
+- iPhone : lancer l'enregistrement coupe les images 2 à 4 s. Il démarre donc dès la mise en place, plus au décompte.
 - Étalonnage (`lib/etalon.js`) : 18 coups demandés à la voix, il donne l'axe et ce qui est reconnu. Avec l'enregistrement coché, le `.txt` contient le type demandé (note « demande ») : à garder comme vérité pour les prochains réglages.
 - Essayé et abandonné : adapter la dernière couche du réseau à la personne. Appris sur le premier film, noté sur le combat : jamais mieux (23 à 26 sur 29), et deux fois plus de coups inventés si l'adaptation touche aussi « il y a un coup ». À revoir avec plus de coups réels.
 - Refaire les poids : `simuler.js` par morceaux, puis `apprendre.py` (torch), dans `outils/combat/`.
