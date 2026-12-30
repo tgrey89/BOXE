@@ -8,7 +8,7 @@
   if (typeof require === 'function') require('./reglages.js');
   const M = g.M3,
     { sub, add, mul, dot, len, unit, median, clamp } = M;
-  const { GO, SAFE, BACK, ON, OFF, FIX, LONG, AHEAD, SLOW, SPARSE, JUDGE, AGAIN, DEEP, AIMS, SOON } =
+  const { GO, SAFE, BACK, ON, OFF, FIX, LONG, AHEAD, SLOW, SPARSE, JUDGE, AGAIN, DEEP, BODY, AIMS, SOON } =
       g.REGLAGES.lecture,
     { NEED, AGREE, KEEP, TURN, WAY } = g.REGLAGES.axe,
     FORCE = g.REGLAGES.force;
@@ -62,7 +62,8 @@
   }
   function Joueur(weights, { axis = 0 } = {}) {
     const ax = Axe(axis);
-    let before = null;
+    let before = null,
+      says = [null, null];
     const net = weights ? g.Gestes(weights) : null,
       look = Look();
     let aims = [],
@@ -151,18 +152,22 @@
       /* an arm that ends straight is not a hook */
       for (const p of live)
         if (p.kind === 'c' && p.open > LONG && Math.abs(p.aim - ax.deg) < AHEAD) p.kind = 'd';
+      const tells = net ? net.see(t, ...(s => [s.arms, s.body])(look(t, o, R, ax.deg / 57.29578))) : null;
       {
-        const down = b('high') - q.high;
+        const down = b('high') - q.high,
+          hy = clamp(down, -0.05, 0.5);
         aims = aims.filter(p => t - p.t < AIMS);
         for (const p of aims) {
           const a = arm[p.h],
             y = a.v[1] - down;
           if (p.kind === 'u' ? y > p.deep : a.ext >= p.wideAt) p.deep = y;
           p.wideAt = Math.max(p.wideAt, a.ext);
-          p.low = p.deep < DEEP[p.kind];
+          const w = net && net.where(p.h, hy);
+          if (w) p.to = w;
+          p.low = p.to ? p.to.y < BODY[p.kind] : p.deep < DEEP[p.kind];
         }
       }
-      const tells = net ? net.see(t, ...(s => [s.arms, s.body])(look(t, o, R, ax.deg / 57.29578))) : null;
+      says = tells || [null, null];
       const go = (a, j, kind) => {
         const p = arms[j].last,
           dt = p ? Math.max(0.02, t - p.t) : 1;
@@ -189,7 +194,8 @@
         };
         p_.least = SLOW * clamp((SPARSE[1] - dt) / (SPARSE[1] - SPARSE[0]), 0, 1);
         p_.no = p_.speed < p_.least;
-        p_.low = p_.deep < DEEP[kind];
+        p_.to = net && net.where(j, clamp(b('high') - q.high, -0.05, 0.5));
+        p_.low = p_.to ? p_.to.y < BODY[kind] : p_.deep < DEEP[kind];
         aims.push(p_);
         told.push(p_);
         live.push(p_);
@@ -262,6 +268,8 @@
       };
       return S.out;
     }
+    /* what the network says of each arm: [nothing, straight, hook, uppercut] or null */
+    S.says = () => says;
     S.axis = () => ax.deg;
     function punches() {
       const r = told;

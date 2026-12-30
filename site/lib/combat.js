@@ -7,9 +7,15 @@
    Bones: rotation in the world [x, y, z, w]. */
 (function (g) {
   if (typeof require === 'function')
-    ['./reglages.js', './m3.js', './quat.js', './squelette.js', './prises.js', './contacts.js'].forEach(f =>
-      require(f),
-    );
+    [
+      './reglages.js',
+      './m3.js',
+      './quat.js',
+      './squelette.js',
+      './prises.js',
+      './contacts.js',
+      './cible.js',
+    ].forEach(f => require(f));
   const M = g.M3,
     { add, sub, mul, dot, cross, len, unit, lerp, clamp, ease, wrap } = M,
     FPS = 30;
@@ -18,7 +24,7 @@
   const LEVELS = g.REGLAGES.niveaux,
     { LIFE, BLOCKED, HAND, COUNTER, STUN } = g.REGLAGES.coups,
     { FAR, NEAR, ROPES, TOUCH, LUNGE, RUSH, COME, LATE } = g.REGLAGES.deplacement,
-    { SLIP, ASIDE, BACK, PACE, LATER, BELLY, FACE } = g.REGLAGES.deplacement;
+    { SLIP, ASIDE, BACK, PACE, LATER, BELLY, FACE, WAIT } = g.REGLAGES.deplacement;
   function Combat(asset, meta, X, rnd = Math.random, opt = {}) {
     const lv = LEVELS[opt.level || 0],
       sk = g.Squelette(asset, meta.height),
@@ -71,7 +77,8 @@
     /* boxer 0 may be led by a person: opt.human = Joueur() */
     if (opt.human) Object.assign(F[0], { human: opt.human, hits: [], see: null });
     /* and the other one then thinks: adversaire.js */
-    const ad = opt.human ? g.Adversaire(opt.style, lv, rnd) : null;
+    const cible = g.Cible(),
+      ad = opt.human ? g.Adversaire(opt.style, lv, rnd) : null;
     const rootAt = (k, t) => {
         const S = lib[k],
           a = S[Math.min(S.length - 1, Math.floor(t))],
@@ -624,8 +631,17 @@
           h.k_ = h.p.kind;
           h.body = !!h.p.low;
           h.lo += clamp((h.body ? 1 : 0) - h.lo, -dt * 9, dt * 9);
-          /* a low fist may still rise: a hook or an uppercut waits a little before it lands */
-          if (h.k_ !== 'd' && h.body && h.u <= dt && (h.held = (h.held || 0) + dt) < 0.13) h.u = dt + 0.001;
+          /* the height of an uppercut is known late */
+          if (h.u <= dt && (h.held = (h.held || 0) + dt) < WAIT[h.k_]) h.u = dt + 0.001;
+          /* where his fist arrives; the reading gets surer on the way, the glove glides */
+          if (h.p.to) {
+            const c = (h.spot = cible.of(h.p));
+            if (h.body) h.side_ = lerp(h.side_ || [0, 0, 0], [c.left, c.up, 0], Math.min(1, 12 * dt));
+            else {
+              h.zone = c.zone;
+              h.mark = lerp(h.mark || ZONE[c.zone], ZONE[c.zone], Math.min(1, 12 * dt));
+            }
+          }
         }
         if (h.state === 1) {
           if (h.need) {
@@ -647,6 +663,9 @@
             h.force = Joueur.force(h.p);
             h.pow = h.force.pow * (h.open ? COUNTER : 1);
             land(f, o, h, ev);
+            cible.saw(h.p);
+            ev[ev.length - 1].spot = h.spot && h.spot.name;
+            ev[ev.length - 1].to = h.p.to;
             ev[ev.length - 1].force = h.force;
             ev[ev.length - 1].speed = h.p.speed;
             ev[ev.length - 1].aim = h.p.aim;
@@ -1015,7 +1034,9 @@
               ? ease(1 - u / 0.24)
               : ease(1 + u / 0.17),
           real = h.air;
-        let head = real || !o.G ? o.aim : at(o.q, o.G, 6, ZONE[h.zone]);
+        let head = real || !o.G ? o.aim : at(o.q, o.G, 6, h.mark || ZONE[h.zone]);
+        const belly =
+          o.belly && h.side_ ? add(o.belly, add(mul(rt, h.side_[0]), [0, h.side_[1], 0])) : o.belly;
         /* against a person: the punch goes where the head was, he has time to leave */
         if (o.human && !h.body && o.G) {
           /* the dodge is the way of the head on his own feet: side and height; the steps do not count */
@@ -1056,7 +1077,7 @@
         if (h.out === 'block' && !h.body && o.G)
           head = lerp(fistOf(o.q, o.G, h.k_ === 'c' ? 1 - h.h : h.h ? 0 : 1), head, 0.35);
         let T = add(
-          h.lo !== undefined && o.belly ? lerp(head, o.belly, h.lo) : h.body ? o.belly : head,
+          h.lo !== undefined && belly ? lerp(head, belly, h.lo) : h.body ? belly : head,
           add(mul(unit(from), 0.05), mul(rt, gone)),
         );
         /* a step back since the punch left: it stops short */

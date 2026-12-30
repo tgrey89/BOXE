@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
   <head>
     <meta charset="utf-8" />
@@ -353,16 +353,16 @@
         font-size: 34px;
       }
       #arr.corps::before {
-        content: "Coudes !";
+        content: 'Coudes !';
       }
       #arr.gauche::before {
-        content: "◀\FE0E";
+        content: '◀\FE0E';
       }
       #arr.droite::before {
-        content: "▶\FE0E";
+        content: '▶\FE0E';
       }
       #arr.dessous::before {
-        content: "▼\FE0E";
+        content: '▼\FE0E';
       }
       #tv {
         position: absolute;
@@ -372,7 +372,7 @@
       }
       #tv::before,
       #tv::after {
-        content: "";
+        content: '';
         position: absolute;
         left: 0;
         right: 0;
@@ -556,6 +556,7 @@
         repère vers où tu frappes et te dit quels coups elle reconnaît.
       </p>
       <a class="btn big" href="./">Accueil</a>
+      <a class="btn big" href="../outils/combat/labo.html">Labo : tester la lecture des coups</a>
       <p class="dim">Tout est calculé sur ton téléphone : l’image de la caméra n’est envoyée nulle part.</p>
       <p class="dim">La force est un repère de jeu, pas une mesure.</p>
       <p class="dim">
@@ -585,7 +586,7 @@
         <div class="b w l" role="img" aria-label="Son endurance"><i id="w1"></i></div>
         <span>Toi</span><span id="rec"></span><span>Lui</span>
       </div>
-      <div id="fb"><i id="force"></i><span>Force</span></div>
+      <div id="fb"><i id="force"></i><span id="vu">Force</span></div>
       <div id="veil"></div>
       <div id="night"></div>
       <video id="cam" muted playsinline autoplay></video>
@@ -627,6 +628,7 @@
     <script src="lib/squelette.js"></script>
     <script src="lib/prises.js"></script>
     <script src="lib/contacts.js"></script>
+    <script src="lib/cible.js"></script>
     <script src="lib/combat.js"></script>
     <script src="lib/gestes.js"></script>
     <script src="lib/joueur.js"></script>

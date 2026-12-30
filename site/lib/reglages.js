@@ -191,6 +191,8 @@
 
       RUSH: 18, // m/s² : prise de vitesse de ce pas
       COME: 0.8, // m/s : l'autre fait le reste du chemin
+      // s d'attente de plus avant l'impact : la hauteur d'un uppercut se lit en fin de course
+      WAIT: { d: 0, c: 0, u: 0.06 },
       LATE: 0.12, // s d'attente au plus d'un bras plié encore trop loin
       SLIP: 0.1, // m : la tête doit bouger d'autant pour esquiver un coup à la tête. + : esquive plus dure
       ASIDE: 0.1, // m : le tronc, pour esquiver un coup au corps
@@ -220,6 +222,9 @@
       JUDGE: 0.125, // s laissées pour juger cette vitesse, avant que le combat compte le coup
       AGAIN: 0.42, // s : le même bras plus tôt que cela revient, il ne frappe pas (sauf deux directs)
       // m sous l'épaule habituelle : coup au corps. Filmé : au corps -0,10 à -0,33, à la tête -0,05 et plus
+      // m : le poing arrive plus bas que cela sous les épaules, coup au corps. + : plus de coups au corps
+      BODY: { d: -0.06, c: -0.12, u: -0.1 },
+      // la même chose sans le réseau :
       DEEP: { d: -0.12, c: -0.15, u: -0.06 },
       AIMS: 0.28, // s pendant lesquelles cette hauteur est regardée
       SOON: 5, // lectures pour mesurer un pas en avant ou en arrière. + : plus calme, mais en retard
@@ -236,6 +241,19 @@
       KEEP: 8, // directs gardés en mémoire
       TURN: 25, // degrés par seconde : lentement, sinon la mémoire du réseau saute
       WAY: 80, // axe le plus de côté accepté
+    },
+
+    /* ---- Où le coup touche l'autre (cible.js) : m, contre les épaules et le milieu du corps ---- */
+    cible: {
+      // plus bas : menton ou joue ; plus haut : œil ou nez. Réglé pour partager en trois les coups filmés
+      MOUTH: { d: 0.07, c: 0.07, u: 0.1 },
+      EYES: { d: 0.18, c: 0.09, u: 0.12 },
+      SIDE: 0.05, // écart avec son côté habituel : à côté du nez. La lecture se trompe d'environ 4 cm
+      USUAL: { d: 0.14, c: 0.08, u: 0.13 }, // côté habituel tant qu'on ne le connaît pas
+      KEEP: 8, // coups gardés pour connaître son côté habituel
+      BELLY: { at: -0.3, down: 0.06, up: 0.12 }, // hauteur du ventre, et jusqu'où viser autour
+      FLANK: 0.09, // crochet au corps : sur le côté. Du gauche, c'est le foie
+      WIDE: 0.06, // direct ou uppercut au corps : écart de côté au plus
     },
 
     /* ---- Force d'un coup : vitesse x rotation x pieds (joueur.js). Un repère de jeu ---- */

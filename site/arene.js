@@ -248,6 +248,7 @@
     $('re').classList.add('go');
     put('rec', '');
     $('force').style.width = 0;
+    $('vu').textContent = 'Force';
     $('mot').style.opacity = 0;
     put('info', '');
     ring.ghost(0, false);
@@ -386,6 +387,8 @@
       const sign = leader.saw(time, e, me.wind);
       if (real && e.force)
         $('force').style.width = Math.round(100 * Math.min(1, (e.force.pow * me.wind.power()) / 1.3)) + '%';
+      /* what was read: he can check it */
+      if (real && mine && e.k && e.type !== 'far') $('vu').textContent = Cible.text(e);
       if (real && (e.type === 'hit' || e.type === 'block')) {
         heat = Math.min(1, heat + (e.type === 'hit' ? 0.16 * e.pw + (e.open ? 0.2 : 0) : 0.03));
         if (e.type === 'hit' && crowd && (e.pw > 1 || e.open) && time - cheered > LOUD.CHEER.every) {
@@ -424,6 +427,8 @@
         dodged: e.dodged,
         pw: +(e.pw || 0).toFixed(2),
         force: e.force,
+        spot: e.spot,
+        to: e.to && [+e.to.y.toFixed(2), +e.to.x.toFixed(2)],
         aim: e.aim === undefined ? undefined : Math.round(e.aim),
         speed: e.speed && +e.speed.toFixed(1),
         hp: C.F.map(f => Math.round(f.hp)),

@@ -44,6 +44,25 @@ Object.assign(COUPS, {
       [0.8, [0.05, 0.0, 0.98], [-0.95, 0.0, 0.05]],
     ],
   },
+  /* to the body: the fist ends at the height of the belly, variant() draws how low */
+  direct_corps: { D: 0.42, p: 0.47, k: [[0.47, [0.08, -0.62, 0.78], [-0.1, -0.35, 0.94]]] },
+  crochet_corps: {
+    D: 0.52,
+    p: 0.54,
+    k: [
+      [0.28, [0.72, -0.72, 0.2], [0.05, -0.12, 0.99]],
+      [0.54, [0.3, -0.78, 0.6], [-0.88, -0.05, 0.42]],
+      [0.68, [0.08, -0.78, 0.65], [-0.97, 0.0, 0.1]],
+    ],
+  },
+  uppercut_corps: {
+    D: 0.5,
+    p: 0.56,
+    k: [
+      [0.3, [0.25, -0.95, 0.0], [0.0, -0.45, 0.88]],
+      [0.56, [0.12, -0.82, 0.55], [-0.12, 0.05, 0.98]],
+    ],
+  },
   crochet_large: {
     D: 0.55,
     p: 0.5,
@@ -68,6 +87,9 @@ const NAME = {
     uppercut_plat: 'u',
     uppercut_tendu: 'u',
     uppercut_serre: 'u',
+    direct_corps: 'd',
+    crochet_corps: 'c',
+    uppercut_corps: 'u',
   },
   MV = [
     'direct',
@@ -89,6 +111,12 @@ const NAME = {
     'uppercut_serre',
     'uppercut_plat',
     'uppercut_tendu',
+    'direct_corps',
+    'direct_corps',
+    'crochet_corps',
+    'crochet_corps',
+    'uppercut_corps',
+    'uppercut_corps',
     'main_basse',
     'main_basse',
     'main_basse_vite',
@@ -130,6 +158,10 @@ function variant(move, rnd, U, N, front) {
     mix = (v, w, k) => v.map((x, i) => x + (w[i] - x) * k),
     j = v => v.map(x => x + 0.07 * N()),
     K = c.k.map(([t, a, f]) => [at(t), j(a), j(f)]);
+  if (/corps/.test(move)) {
+    const m = U(-0.22, 0.12);
+    for (const k of K) for (const v of [k[1], k[2]]) v[1] += m;
+  }
   if (/crochet|upper|direct/.test(move) && rnd() < 0.55) {
     const k = U(0.2, 0.75),
       low = /upper/.test(move) ? [0.2, -0.95, 0.15] : [U(0.3, 0.75), -0.85, U(0.1, 0.5)];
@@ -143,7 +175,7 @@ function variant(move, rnd, U, N, front) {
       ]);
   }
   /* le direct monte plus ou moins, coude plus ou moins ouvert */
-  if (/direct|court/.test(move)) {
+  if (/direct$|court/.test(move)) {
     const m = U(-0.1, 0.55),
       o = U(-0.15, 0.4);
     for (const k of K) {
@@ -169,7 +201,8 @@ function variant(move, rnd, U, N, front) {
   return { move: name, hold, ...(/basse/.test(move) ? {} : { yaw: (front ? 1 : -1) * turn * U(0, 1.15) }) };
 }
 const base = m => m.replace(/_n\d+$/, '');
-function Simuler(g, weights, sec = 22) {
+/* want: { move, hand, view (deg), fps }: always this punch, seen from there; each may be left out */
+function Simuler(g, weights, sec = 22, want = {}) {
   let s = g * 7919 + 13;
   const rnd = () => {
       s |= 0;
@@ -184,11 +217,11 @@ function Simuler(g, weights, sec = 22) {
     seq = [];
   let t = 2.5;
   while (t < sec - 1) {
-    const k = rnd() < 0.55 ? 1 + Math.floor(4 * rnd()) : 1;
+    const k = rnd() < 0.55 && !want.move ? 1 + Math.floor(4 * rnd()) : 1;
     for (let i = 0; i < k; i++) {
-      const move = MV[Math.floor(rnd() * MV.length)];
+      const move = want.move || MV[Math.floor(rnd() * MV.length)];
       if (/basse/.test(move) && /main/.test(move) && k > 1) continue;
-      const hand = rnd() < 0.52 ? 'L' : 'R',
+      const hand = want.hand || (rnd() < 0.52 ? 'L' : 'R'),
         v = variant(move, rnd, U, N, hand === lead);
       seq.push({ t, hand, ...v, shift: U(-5, 12), slow: U(0.75, 1.4) });
       t += U(0.32, 0.75) + (v.hold || 0);
@@ -205,6 +238,18 @@ function Simuler(g, weights, sec = 22) {
         amp: U(0.1, 0.3),
         dip: U(0.03, 0.3),
         slow: U(0.8, 1.5),
+      });
+  /* to hit the body, most go down a little with the punch */
+  for (const q of seq)
+    if (/corps/.test(q.move) && rnd() < 0.6)
+      dodges.push({
+        t: q.t,
+        side: q.hand,
+        kind: 'slip',
+        amp: U(0, 0.08),
+        dip: U(0.04, 0.22),
+        slow: U(0.8, 1.3),
+        down: true,
       });
   const size = U(0.9, 1.12),
     b = Boxer({
@@ -233,7 +278,8 @@ function Simuler(g, weights, sec = 22) {
               ];
   /* il se tourne vers l'adversaire de l'écran, pas vers le téléphone : ses directs partent presque de côté
      (premier combat filmé) */
-  const view = ((rnd() < 0.4 ? U(-28, 28) : (rnd() < 0.5 ? 1 : -1) * U(30, 100)) * Math.PI) / 180,
+  const drawn = ((rnd() < 0.4 ? U(-28, 28) : (rnd() < 0.5 ? 1 : -1) * U(30, 100)) * Math.PI) / 180,
+    view = want.view === undefined ? drawn : (want.view * Math.PI) / 180,
     cv = Math.cos(view),
     sv = Math.sin(view),
     D = U(1.8, 3.6),
@@ -244,7 +290,8 @@ function Simuler(g, weights, sec = 22) {
     W = 720,
     H = 1280,
     F = (30 / 43.27) * Math.hypot(W, H),
-    fps = U(7, 18),
+    pace = U(7, 22),
+    fps = want.fps || pace,
     lift = Light.Lift(weights),
     R = [1, 0, 0, 0, 1, 0, 0, 0, 1],
     amp = U(0.5, 1.1);
@@ -299,11 +346,18 @@ function Simuler(g, weights, sec = 22) {
     seq: b.seq.map(q => ({ ...q, move: base(q.move) })),
     dodges,
     fps,
+    pose: b.pose,
+    /* the true points on the picture, px */
+    picture: t =>
+      b
+        .pose(t)
+        .map(cam)
+        .map(p => [(p[0] / p[2]) * F + W / 2, (p[1] / p[2]) * F + H / 2]),
     /* where he aims, seen as lib/joueur.js does, rad */
     axis: -view,
   };
 }
-module.exports = { Simuler, NAME };
+module.exports = { Simuler, NAME, MV };
 /* node outils/combat/simuler.js site/model/z0.wasm dossier debut fin : exemples pour
    outils/combat/apprendre.py */
 if (require.main === module) {
@@ -314,7 +368,10 @@ if (require.main === module) {
     b = fs.readFileSync(w),
     W = Light.unpack(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)),
     X = [],
-    Y = [];
+    Y = [],
+    /* the same, for where the fist arrives: height and side, m */
+    OX = [],
+    OY = [];
   for (let g = +a; g < +z; g++) {
     const m = Simuler(g, W),
       u = Math.abs(Math.sin((g + 1) * 12.9898) * 43758.5453) % 1,
@@ -322,10 +379,20 @@ if (require.main === module) {
       /* the axis is known within some degrees, or not yet */
       ax = u < 0.2 ? 0 : Math.max(-1.4, Math.min(1.4, m.axis + e)),
       mem = Gestes.Memory(),
-      look = Joueur.Look();
+      look = Joueur.Look(),
+      body = Joueur(null, { axis: ax * 57.3 }),
+      P = m.pose(1.2),
+      guard = (P[16][1] + P[17][1]) / 2;
+    for (const q of m.seq) {
+      const J = m.pose(q.t),
+        h = 'LR'.indexOf(q.hand),
+        w = J[20 + h];
+      q.to = [w[1] - guard, (h ? -1 : 1) * (w[0] - (J[16][0] + J[17][0]) / 2)];
+    }
     for (const o of m.obs) {
       const s = look(o.t, o, o.R, ax),
-        f = mem.push(o.t, s.arms, s.body);
+        f = mem.push(o.t, s.arms, s.body),
+        { hy } = body.push(o.t, o, o.R);
       f.forEach((x, j) => {
         if (!x) return;
         let y = 0,
@@ -348,6 +415,13 @@ if (require.main === module) {
           }
           if (u > 0 && o.t < q.t0 + q.D + 0.05) w = o.t < q.t ? 0.2 : 0.4;
         }
+        const near = m.seq.find(
+          q => NAME[q.move] && 'LR'[j] === q.hand && q.t - o.t <= 0.15 && o.t <= q.t + 0.2,
+        );
+        if (near) {
+          OX.push(...x, hy);
+          OY.push(...near.to);
+        }
         X.push(...x);
         Y.push(y, w);
       });
@@ -355,5 +429,7 @@ if (require.main === module) {
   }
   fs.writeFileSync(`${dir}/x_${a}.f32`, Buffer.from(Float32Array.from(X).buffer));
   fs.writeFileSync(`${dir}/y_${a}.f32`, Buffer.from(Float32Array.from(Y).buffer));
+  fs.writeFileSync(`${dir}/ox_${a}.f32`, Buffer.from(Float32Array.from(OX).buffer));
+  fs.writeFileSync(`${dir}/oy_${a}.f32`, Buffer.from(Float32Array.from(OY).buffer));
   console.log(a, Y.length / 2);
 }

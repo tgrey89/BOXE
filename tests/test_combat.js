@@ -642,6 +642,48 @@ const his = r => r.ev.filter(e => e.by === 1),
     j.push(t, boxer({ dx: 0.15 * Math.sin(t * 2), down: 0.08 * (1 + Math.sin(t * 1.3)) }), R);
   ok('réseau : bouger en garde n’est pas frapper', !j.punches().length);
 }
+/* to the head or to the body, as the fight decides it, on simulated boxers never seen. On 1000 of them 94 %
+   of the straight punches to the body are seen; these 100 are among the hardest */
+{
+  const z = fs.readFileSync(S + 'model/z0.wasm'),
+    E = require('../outils/combat/examen.js')(
+      require('../outils/combat/simuler.js'),
+      Light.unpack(z.buffer.slice(z.byteOffset, z.byteOffset + z.length)),
+      JSON.parse(fs.readFileSync(S + 'combat/coups.json')),
+    ),
+    rows = Array.from({ length: 100 }, (_, n) => E.one(400 + n).rows).flat();
+  for (const [k, name] of [
+    ['d', 'directs'],
+    ['c', 'crochets'],
+    ['u', 'uppercuts'],
+  ])
+    for (const p of ['tete', 'corps']) {
+      const s = Examen.sum(rows.filter(r => r.k === k && r.place === p));
+      ok(
+        `endroit lu : ${name}, ${p}`,
+        s.seen > 0.82 && s.kind > 0.72 && s.place > 0.88,
+        [s.seen, s.kind, s.place].map(v => Math.round(100 * v) + ' %').join(' ') + ` sur ${s.n}`,
+      );
+    }
+}
+/* the punch lands where the fist arrives */
+{
+  const c = Cible(),
+    of = (kind, h, y, x, low) => c.of({ kind, h, low, to: { y, x } });
+  ok(
+    'cible : du menton à l’œil',
+    of('d', 1, 0, 0.14).name === 'menton' &&
+      of('d', 1, 0.12, 0.14).name === 'nez' &&
+      of('d', 1, 0.25, 0.25).zone === 0 &&
+      of('d', 0, 0.25, 0.25).zone === 1,
+  );
+  ok(
+    'cible : crochet du gauche au corps, le foie',
+    of('c', 0, -0.3, 0.1, true).name === 'foie' && of('c', 1, -0.3, 0.1, true).left < 0,
+  );
+  for (let i = 0; i < 8; i++) c.saw({ kind: 'd', h: 1, to: { y: 0.12, x: 0.26 } });
+  ok('cible : son côté habituel est appris', of('d', 1, 0.12, 0.26).name === 'nez');
+}
 /* a fist that jumps while the network doubts is not believed; a sure one is */
 {
   const o = boxer({ fists: HIGH }),

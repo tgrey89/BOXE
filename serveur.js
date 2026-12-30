@@ -4,7 +4,8 @@
 const http = require('http'),
   fs = require('fs'),
   path = require('path'),
-  ROOT = path.join(__dirname, 'site');
+  ROOT = path.join(__dirname, 'site'),
+  LAB = path.join(__dirname, 'outils');
 const TYPE = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -34,8 +35,12 @@ function serve({ files = {}, change = {} } = {}) {
     } catch (e) {
       return no(400, 'adresse illisible');
     }
-    f = Object.hasOwn(files, p) ? files[p] : path.join(ROOT, p === '/' ? 'index.html' : p);
-    if (!Object.hasOwn(files, p) && !f.startsWith(ROOT + path.sep)) return no(404, 'introuvable');
+    /* as online: the app is also under /site/, the pages of the tools under /outils/ */
+    const lab = p.startsWith('/outils/'),
+      base = lab ? LAB : ROOT;
+    p = p.replace(/^\/(site|outils)\//, '/');
+    f = Object.hasOwn(files, p) ? files[p] : path.join(base, p === '/' ? 'index.html' : p);
+    if (!Object.hasOwn(files, p) && !f.startsWith(base + path.sep)) return no(404, 'introuvable');
     try {
       const s = fs.statSync(f);
       if (!s.isFile()) return no(404, 'introuvable');

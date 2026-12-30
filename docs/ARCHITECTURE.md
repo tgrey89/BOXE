@@ -24,6 +24,7 @@ caméra -> lecture.js -> lecteur.js (à part)    points du corps
        -> joueur.js + gestes.js                coups et mouvements de la personne
        -> combat.js                            le combat : positions, coups, vie
             adversaire.js (que fait l'autre)   souffle.js (endurance)
+            cible.js (où le coup touche)
             prises.js (gestes réels)           squelette.js (os)   contacts.js (gants, bras)
        -> meneur.js                            que dire, que montrer, qui gagne
             commentaire.js (coach)             etalon.js (étalonnage)
@@ -90,12 +91,20 @@ Exemple complet : `Meneur.Sparring`. La brique `sparring.js` décide de la consi
 1. `site/lib/nom.js`, sur le modèle d'une petite (`cadre.js`) : commentaire de tête qui dit ce qui entre et ce qui sort, `require` de ses besoins pour les essais.
 2. L'ajouter à la page, après ses besoins, et à `importScripts` de `lecteur.js` si la lecture s'en sert. `npm test` contrôle l'ordre.
 
+### Une façon de frapper que le réseau lit mal
+
+1. Dans `outils/combat/simuler.js` : le geste dans `COUPS`, son type dans `NAME`, sa fréquence dans `MV`. Son nom clair dans `WAY` de `labo.js`.
+2. Exemples, par morceaux lancés ensemble : `node outils/combat/simuler.js site/model/z0.wasm dossier 10000 10220`, puis 10220 10440... (20 morceaux).
+3. `python outils/combat/apprendre.py dossier site/combat/coups.json` (torch).
+4. Examen dans le labo : il compare au réseau d'avant. Puis `npm test`.
+
 ## Vérifier
 
 | quand | commande |
 |---|---|
 | toujours | `npm test` |
 | `eye.js`, `boxing.js`, `session.js` changent | `npm run mesures` |
+| lecture des coups | page `outils/combat/labo.html` ou `node outils/combat/examen.js 100`, `node tests/essai_labo.js` |
 | équilibre du combat | `node outils/combat/niveaux.js 8` |
 | une page change | `npm run essai`, `node tests/essai_etalon.js`, `node tests/essai_sparring.js`, `node tests/essai_tournage.js`, l'un après l'autre |
 | mise en forme | `npx prettier --write fichier.js` (réglé dans `package.json`, rien à installer pour l'app) |

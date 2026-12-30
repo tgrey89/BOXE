@@ -27,6 +27,7 @@ https://tgrey89.github.io/BOXE/ : GitHub Pages publie la branche `main` à chaqu
 | `npm run mesures` | coups vus, verdicts vert/rouge et total compté, sur `donnees/shadow.json` |
 | `npm run essai` | pannes de caméra simulées, puis une séance complète, un combat et un sparring joués dans un navigateur, captures dans `captures/` |
 | `node outils/combat/relire.js boxe_combat_….txt` | relit un combat enregistré : coups vus, effets, endurance, trous de lecture |
+| `node serveur.js`, puis http://localhost:8080/outils/combat/labo.html | labo des coups : ce que le réseau comprend d'un boxeur simulé, examen, points faibles |
 | `npm run analyse -- video.mov 0 5 sortie.json 1.76 male` | analyse une vidéo (ffmpeg requis) : départ, durée, sortie, taille, corps |
 
 Modifier un réglage, ajouter un style, une phrase, un mode : `docs/ARCHITECTURE.md`.

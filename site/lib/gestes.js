@@ -61,7 +61,7 @@
       },
     };
   }
-  /* weights: { mu, sd, W: [[inputs, outputs, w, b], ...] } */
+  /* weights: { mu, sd, W: [[inputs, outputs, w, b], ...] }, and ou: the same for where() */
   function run(N, x) {
     let v = x.map((a, i) => Math.max(-6, Math.min(6, (a - N.mu[i]) / N.sd[i])));
     N.W.forEach(([a, b, w, c], l) => {
@@ -73,6 +73,9 @@
       }
       v = o;
     });
+    return v;
+  }
+  function soft(v) {
     const m = Math.max(...v),
       e = v.map(a => Math.exp(a - m)),
       s = e.reduce((a, c) => a + c, 0);
@@ -80,7 +83,17 @@
   }
   function Gestes(N) {
     const mem = Memory();
-    return { see: (t, arms, x) => mem.push(t, arms, x).map(f => (f ? run(N, f) : null)) };
+    let F = [null, null];
+    return {
+      see: (t, arms, x) => (F = mem.push(t, arms, x)).map(f => (f ? soft(run(N, f)) : null)),
+      /* where the fist of arm j arrives, m: { y: above his shoulders in guard, x: outwards from the middle
+         of his body }. hy: how much lower than usual his head is, m */
+      where(j, hy) {
+        if (!N.ou || !F[j]) return null;
+        const [y, x] = run(N.ou, [...F[j], hy]);
+        return { y: y / 5, x: x / 5 };
+      },
+    };
   }
   Object.assign(Gestes, { Memory, NI, NC, LAGS });
   g.Gestes = Gestes;
