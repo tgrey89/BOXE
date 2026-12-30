@@ -1,0 +1,102 @@
+# Architecture
+
+Pour savoir où changer quoi. Les règles de rangement sont dans `RANGEMENT.md`, l'histoire et les mesures dans `MEMOIRE.md`.
+
+## Principe
+
+Des briques en JavaScript simple, sans compilation. Chacune pose un nom global (`Combat`, `Etalon`...) et la page les charge dans l'ordre par des balises `<script>`.
+
+| qui | fichiers | a le droit de |
+|---|---|---|
+| **pages** | `site/app.js` (analyse, séance), `site/arene.js` (combat) | tout relier : caméra, écran, son, horloge |
+| **écran** | `dessins.js`, `viewer.js`, `ring.js` et ses morceaux, `reprise.js` | dessiner ce qu'on lui donne |
+| **caméra** | `image.js`, `lecture.js`, `lecteur.js` | lire l'image, rien décider |
+| **décision** | `site/lib/` | calculer. Ni écran, ni caméra, ni horloge : le temps est donné en argument |
+| **réglages** | `lib/reglages.js`, `lib/reglages_coach.js` | contenir des nombres, rien d'autre |
+
+Une page appelle les briques ; une brique n'appelle jamais une page. Une brique peut utiliser une autre brique de `lib/`.
+Exceptions dans `lib/` : `page.js`, `model.js`, `isole.js`, `voice.js`, `bruits.js` et `sound.js` parlent au navigateur (mémoire, téléchargement, son).
+
+## Mode combat, dans l'ordre
+
+```
+caméra -> lecture.js -> lecteur.js (à part)    points du corps
+       -> joueur.js + gestes.js                coups et mouvements de la personne
+       -> combat.js                            le combat : positions, coups, vie
+            adversaire.js (que fait l'autre)   souffle.js (endurance)
+            prises.js (gestes réels)           squelette.js (os)   contacts.js (gants, bras)
+       -> meneur.js                            que dire, que montrer, qui gagne
+            commentaire.js (coach)             etalon.js (étalonnage)
+       -> ring.js                              l'image
+            nuances.js (carte graphique)       gouttes.js   public.js
+arbitre.js : quand commencer, attendre, finir  cadre.js : place de la caméra
+ralenti.js + reprise.js : K.-O. revu           bruits.js : sons   voice.js : voix
+tenue.js : couleurs                            carnet.js : enregistrement
+```
+
+## Séance et analyse
+
+- Séance : `eye.js` regarde, `session.js` décide et choisit les phrases, `voice.js` parle, `dessins.js` montre, `app.js` relie. `tournage.js` : filmer des gestes dictés.
+- Analyse d'une vidéo : `model.js` et `pipeline.js`, puis `solve.js` (3D), `boxing.js` ou `run.js` (coups, foulées), `viewer.js` (résultat). `viewer.js` est recopié tel quel par `outils/calibrer.js` : il garde ses propres petites fonctions.
+
+## Outils communs, à prendre au lieu de recopier
+
+| besoin | où |
+|---|---|
+| vecteurs, matrices, médiane, bornes (`clamp`), départ doux (`ease`), angle (`wrap`) | `lib/m3.js` |
+| rotations | `lib/quat.js` |
+| éléments de la page (`$`, `put`), mémoire du téléphone (`Store`) | `lib/page.js` |
+| demander la caméra, filmer, garder l'écran allumé, remettre un fichier | `image.js` |
+
+`npm test` refuse une copie de ces fonctions.
+
+## Où sont les réglages
+
+- Combat : `site/lib/reglages.js`. Séance : `site/lib/reglages_coach.js`. Chaque valeur est expliquée sur sa ligne, avec son unité.
+- Les briques lisent sous le même nom : chercher `LUNGE` montre la valeur et son emploi.
+- Restent dans leur brique : l'anatomie, les seuils de la reconstruction 3D (`solve.js`, `boxing.js`, `run.js`) et les durées liées à une phrase (`session.js`).
+- Les phrases sont à côté de ce qui les dit : `commentaire.js` (combat), `arbitre.js` (placement), `etalon.js`, `session.js`, `meneur.js` (mots à l'écran, bilan).
+
+## Ajouter...
+
+**un style d'adversaire**
+1. Dans `reglages.js`, `styles` : copier `complet`, changer la clé, `name`, `say`, `tip`, puis les valeurs. Le menu se remplit seul.
+2. `node outils/combat/niveaux.js 8 sa_cle` : il doit rester battable en Facile. Puis `npm test`.
+
+**un niveau**
+1. Une ligne de plus dans `niveaux`, de la plus facile à la plus dure.
+2. Une ligne `<option value="4">` dans le menu `lv` de `combat.html`. `ecran.ARROWS` dit jusqu'à quel niveau la flèche d'esquive se voit.
+3. `node outils/combat/niveaux.js 8`, puis `npm test`.
+
+**une phrase du coach pendant le combat**
+1. La phrase dans `SAY` de `commentaire.js`. Sous une clé qui existe, c'est fini : elle alterne avec les autres.
+2. Sous une nouvelle clé : un conseil s'ajoute dans `advice()` avec sa condition, à son rang d'utilité ; une félicitation s'ajoute dans `saw()`.
+3. L'enregistrer : voir « Ajouter une phrase au coach » dans le `README.md`. `npm test` échoue tant qu'elle ne l'est pas.
+
+**un son**
+1. Le fichier `nom0.mp3` dans `site/combat/` (plusieurs : `nom0`, `nom1`, tirés au sort), libre de droits.
+2. L'ajouter à `NAMES` dans `arene.js`, puis `son.play('nom', volume)`. Le volume va dans `sons` de `reglages.js`.
+
+**un mode dans le ring**
+1. Un meneur dans `lib/meneur.js` (ou un fichier à part ajouté à `combat.html`), qui répond comme `Match` et `Calibrage` : le début du fichier décrit chaque champ.
+2. Un bouton dans `combat.html`, et dans `arene.js` : `$('bouton').onclick = () => start(MonMeneur)`.
+3. Ses réglages dans un nouveau thème de `reglages.js`. Son essai dans `tests/test_briques.js`, sans navigateur.
+4. `C.strikeNow(1, 'tete', { kind: 'd', hand: 0 })` fait partir un coup précis de l'autre (`d` direct, `c` crochet, `u` uppercut ; 0 gauche, 1 droite).
+
+Place prévue pour le sparring guidé : sa brique devient un meneur. Il restera à écrire dans `arene.js` : appeler `strikeNow` quand il demande un coup, relire `calm` à chaque image (déjà fait) pour le round libre, laisser le meneur annoncer la fin et le repos au lieu de `arbitre.js`, et charger `session.js` avec `reglages_coach.js` dans `combat.html`.
+
+**une brique**
+1. `site/lib/nom.js`, sur le modèle d'une petite (`cadre.js`) : commentaire de tête qui dit ce qui entre et ce qui sort, `require` de ses besoins pour les essais.
+2. L'ajouter à la page, après ses besoins, et à `importScripts` de `lecteur.js` si la lecture s'en sert. `npm test` contrôle l'ordre.
+
+## Vérifier
+
+| quand | commande |
+|---|---|
+| toujours | `npm test` |
+| `eye.js`, `boxing.js`, `session.js` changent | `npm run mesures` |
+| équilibre du combat | `node outils/combat/niveaux.js 8` |
+| une page change | `npm run essai`, `node tests/essai_etalon.js`, `node tests/essai_tournage.js`, l'un après l'autre |
+| mise en forme | `npx prettier --write fichier.js` (réglé dans `package.json`, rien à installer pour l'app) |
+
+Un essai qui modifie un fichier servi (`change` de `serveur.js`) échoue s'il ne trouve plus le texte à changer.

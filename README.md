@@ -29,6 +29,8 @@ https://tgrey89.github.io/BOXE/ : GitHub Pages publie la branche `main` à chaqu
 | `node outils/combat/relire.js boxe_combat_….txt` | relit un combat enregistré : coups vus, effets, endurance, trous de lecture |
 | `npm run analyse -- video.mov 0 5 sortie.json 1.76 male` | analyse une vidéo (ffmpeg requis) : départ, durée, sortie, taille, corps |
 
+Modifier un réglage, ajouter un style, une phrase, un mode : `docs/ARCHITECTURE.md`.
+
 ## Dossiers
 
 | dossier | contenu |
@@ -36,13 +38,13 @@ https://tgrey89.github.io/BOXE/ : GitHub Pages publie la branche `main` à chaqu
 | `site/` | l'app complète : c'est ce dossier qu'il faut mettre en ligne |
 | `site/lib/` | les briques de calcul, sans dépendance entre écran et calcul |
 | `site/model/`, `site/ort/` | réseaux de neurones (découpés en morceaux) et leur moteur |
-| `site/voice/` | les 220 phrases du coach |
-| `site/combat.html`, `site/arene.js`, `site/combat/` | le mode combat (essai) : page, écran, gestes des boxeurs et bruits |
+| `site/voice/` | les phrases enregistrées du coach (392, à deux vitesses) |
+| `site/combat.html`, `site/arene.js`, `site/combat/` | le mode combat : page, écran, gestes des boxeurs et bruits |
 | `tests/` | `test_*` : cas simulés à réponse connue ; `mesure_*` : sur données réelles ; `essai_seance.js`, `ecran.js` : dans un navigateur |
 | `donnees/` | lectures du réseau sur deux vidéos (positions des articulations, pas d'image) |
 | `outils/` | analyse en ligne de commande ; `voix/` : enregistrer de nouvelles phrases du coach (Python) ; `combat/` : refaire les gestes des boxeurs, réapprendre la lecture des coups, régler les niveaux ; `reseaux/` : refaire les réseaux de `site/model` (Linux ou WSL, rarement utile) |
 | `analyse_python/` | la voie lente et plus fine : scripts Python, vidéo coach (`SKILL.md` la décrit) |
-| `docs/` | mémoire du projet et règles de rangement (`RANGEMENT.md`) |
+| `docs/` | où changer quoi (`ARCHITECTURE.md`), mémoire du projet, règles de rangement (`RANGEMENT.md`) |
 | `local/` | brouillons et archives, dont le skill `boxe-3d.skill` ; jamais publié |
 
 ## Ajouter une phrase au coach

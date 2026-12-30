@@ -1,4 +1,6 @@
-# Mémoire du projet (29 décembre 2026)
+# Mémoire du projet (30 décembre 2026)
+
+Les noms en majuscules (`LUNGE`, `LEVELS`, `STRICT`...) sont des réglages : `site/lib/reglages.js` (combat, où `LEVELS` s'appelle `niveaux`) et `reglages_coach.js` (séance). Carte du code : `ARCHITECTURE.md`.
 
 ## État
 

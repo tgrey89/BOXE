@@ -689,7 +689,11 @@
     const x = Store.read(name);
     if (x !== null && ok(x)) $(id).value = x;
   };
-  recall('lv', 'adversaire', x => /^[0-3]$/.test(x) && $('lv').selectedOptions[0].defaultSelected);
+  recall(
+    'lv',
+    'adversaire',
+    x => /^\d$/.test(x) && Combat.LEVELS[x] && $('lv').selectedOptions[0].defaultSelected,
+  );
   $('lv').onchange = () => Store.write('adversaire', $('lv').value);
   /* ticked while the page was still loading: it stays ticked */
   if (Store.read('garder') === '1') $('ck').checked = true;

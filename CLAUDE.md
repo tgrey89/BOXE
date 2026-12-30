@@ -9,3 +9,4 @@
 - Pièges connus : fin de `analyse_python/SKILL.md`. État et décisions : `docs/MEMOIRE.md`.
 - Rangement : suivre `docs/RANGEMENT.md`, contrôlé par `npm test`. Rien de nouveau à la racine ; un essai va dans `local/` ; rien de personnel dans git, le dépôt est public.
 - Tout push sur `main` met le site en ligne : `npm test` et `npm run mesures` d'abord.
+- Où changer quoi, réglages, ajouter une fonction : `docs/ARCHITECTURE.md`.
