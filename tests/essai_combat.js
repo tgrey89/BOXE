@@ -197,6 +197,15 @@ const srv = serve({
     await p.click('#go');
     await p.waitForTimeout(500);
     ok('caméra refusée : message', /Safari/.test(await p.textContent('#err')));
+    /* a slow network: the button is there before the script that answers it */
+    await p.route('**/arene.js', async r => {
+      await new Promise(y => setTimeout(y, 1500));
+      await r.continue();
+    });
+    await p.goto(url + 'combat.html', { waitUntil: 'commit' });
+    await p.click('#go');
+    await p.waitForTimeout(3000);
+    ok('Commencer touché pendant le chargement : pris', /Safari/.test(await p.textContent('#err')));
     await b.close();
   };
   await Promise.all(

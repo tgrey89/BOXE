@@ -719,5 +719,6 @@
   $('cou').onchange = () => Store.write('couleurs', $('cou').value);
   $('go').onclick = () => start();
   $('cal').onclick = () => start(Meneur.Calibrage);
+  if (early) early.click();
   addEventListener('pagehide', close);
 }

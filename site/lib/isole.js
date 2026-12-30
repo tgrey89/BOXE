@@ -1,5 +1,14 @@
 /* the live session reads on the processor: isolate the page once, so that several cores can work (sw.js) */
-let touched = false;
+let touched = false,
+  early = null; /* button of the fight touched before the page could answer: arene.js does it when ready */
+addEventListener(
+  'click',
+  e => {
+    const b = e.target.closest('#go,#cal');
+    if (b && !b.onclick) early = b;
+  },
+  true,
+);
 addEventListener(
   'pointerdown',
   () => {
