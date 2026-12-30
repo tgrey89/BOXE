@@ -274,7 +274,7 @@
         const a = sum(ball.kick[0], t),
           b = sum(ball.kick[1], t),
           n = Math.hypot(a, b),
-          d = Math.abs(Math.atan2(Math.sin(Math.atan2(b, a) - e0), Math.cos(Math.atan2(b, a) - e0)));
+          d = Math.abs(M.wrap(Math.atan2(b, a) - e0));
         return s * n * Math.cos(Math.max(0, d - 60 / DEG));
       });
     /* a punch: a fist on the ball on the picture, its arm out, and the ball sent away. With a noise the

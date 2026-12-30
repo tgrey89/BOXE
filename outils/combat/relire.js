@@ -9,7 +9,13 @@ const c = Carnet.open(fs.readFileSync(process.argv[2], 'utf8')),
   at = t => (t - T).toFixed(2),
   NAME = { d: 'direct', c: 'crochet', u: 'uppercut' },
   hand = h => (h ? 'droit' : 'gauche'),
-  med = M3.median;
+  med = M3.median,
+  WHAT = { hit: 'touche', block: 'bloqué', miss: 'raté', far: 'trop loin' },
+  force = ({ force: f, speed }) => {
+    if (!f) return '';
+    const feet = f.seen ? Math.round(100 * f.feet) + ' %' : 'non vus';
+    return `, force ${f.pow.toFixed(2)} (vitesse ${speed}, rotation ${Math.round(100 * f.turn)} %, pieds ${feet})`;
+  };
 const r = c.reads,
   gap = r.slice(1).map((q, i) => q.t - r[i].t),
   S = c.notes.filter(n => n[1] === 'fight')[0],
@@ -27,7 +33,7 @@ for (const [t, k, d] of c.notes) {
   console.log(
     at(t).padStart(6),
     k === 'coup'
-      ? `${who} ${NAME[d.k] || ''} ${hand(d.h)}${d.body ? ' au corps' : ''} : ${d.dodged ? 'esquivé' : { hit: 'touche', block: 'bloqué', miss: 'raté', far: 'trop loin' }[d.type]}${d.force ? `, force ${d.force.pow.toFixed(2)} (vitesse ${d.speed}, rotation ${Math.round(100 * d.force.turn)} %, pieds ${d.force.seen ? Math.round(100 * d.force.feet) + ' %' : 'non vus'})` : ''} | vie ${d.hp.join('/')} souffle ${d.wind.join('/')}`
+      ? `${who} ${NAME[d.k] || ''} ${hand(d.h)}${d.body ? ' au corps' : ''} : ${d.dodged ? 'esquivé' : WHAT[d.type]}${force(d)} | vie ${d.hp.join('/')} souffle ${d.wind.join('/')}`
       : `--- ${k} ${d ? JSON.stringify(d) : ''}`,
   );
 }

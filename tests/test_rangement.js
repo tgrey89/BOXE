@@ -74,16 +74,114 @@ no(
   'pas de chemin de ce PC',
   text.filter(f => /[A-Z]:[\\/]+Users[\\/]/i.test(fs.readFileSync(path.join(ROOT, f), 'utf8'))),
 );
-const html = fs.readFileSync(path.join(ROOT, 'site/index.html'), 'utf8');
+const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'),
+  PAGES = ['index.html', 'combat.html'];
 no(
   'site/ ne charge rien d’ailleurs',
-  [...html.matchAll(/(?:src|href)="(https?:[^"]+)"/g)].map(m => m[1]),
+  PAGES.flatMap(p => [...read('site/' + p).matchAll(/(?:src|href)="(https?:[^"]+)"/g)].map(m => m[1])),
+);
+/* what each page and the reader load, in order */
+const loads = Object.fromEntries([
+  ...PAGES.map(p => [p, [...read('site/' + p).matchAll(/<script src="([^"]+)"/g)].map(m => m[1])]),
+  [
+    'lecteur.js',
+    [
+      ...read('site/lecteur.js')
+        .match(/importScripts\(([^)]*)\)/)[1]
+        .matchAll(/'([^']+)'/g),
+    ].map(m => m[1]),
+  ],
+]);
+const each = f => Object.entries(loads).flatMap(([page, L]) => f(L).map(x => page + ' > ' + x));
+no(
+  'chaque script chargé existe, une seule fois',
+  each(L => L.filter((s, i) => !fs.existsSync(path.join(ROOT, 'site', s)) || L.indexOf(s) !== i)),
+);
+const code = F.filter(f => /^site\/(lib\/)?\w+\.js$/.test(f) && f !== 'site/lib/body.js'),
+  used = new Set([...Object.values(loads).flat(), 'sw.js', 'lecteur.js']);
+no(
+  'chaque script de site/ sert à une page',
+  code.map(f => f.slice(5)).filter(f => !used.has(f)),
+);
+/* a brick says what it needs: './x.js' required for the tests, g.X in its code */
+const home = {};
+for (const f of [...code.filter(f => f.startsWith('site/lib/')), 'site/lib/body.js'])
+  for (const m of read(f).matchAll(/(?:\bg\.|^var |^const |\()([A-Z]\w*) ?= ?/gm))
+    home[m[1]] = home[m[1]] || f.slice(5);
+const bricks = L => L.filter(s => s.startsWith('lib/') && s !== 'lib/body.js');
+no(
+  'une brique est chargée après celles dont elle a besoin',
+  each(L =>
+    bricks(L).flatMap(s =>
+      [...read('site/' + s).matchAll(/'\.\/(\w+\.js)'/g)]
+        .map(m => 'lib/' + m[1])
+        .filter(n => !L.slice(0, L.indexOf(s)).includes(n))
+        .map(n => s + ' avant ' + n),
+    ),
+  ),
 );
 no(
-  'chaque script de la page existe',
-  [...html.matchAll(/<script src="([^"]+)"/g)]
-    .map(m => m[1])
-    .filter(s => !fs.existsSync(path.join(ROOT, 'site', s))),
+  'une page charge toutes les briques utilisées',
+  each(L =>
+    bricks(L).flatMap(s =>
+      [...new Set([...read('site/' + s).matchAll(/\bg\.([A-Z]\w*)/g)].map(m => home[m[1]]))]
+        .filter(h => h && !L.includes(h))
+        .map(h => s + ' sans ' + h),
+    ),
+  ),
+);
+/* readable: 110 columns, long texts left aside */
+const bare = l =>
+  l
+    .replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`[^`]*`/g, "''")
+    .replace(/`.*$/, '')
+    .replace(/\/(?:[^/\\]|\\.)+\/\w*/g, '');
+no(
+  'lignes de 110 colonnes au plus, longs textes à part',
+  F.filter(f => /\.js$/.test(f) && !/^site\/(ort|three|lib\/body)/.test(f)).flatMap(f =>
+    read(f)
+      .split(/\r?\n/)
+      .map((l, i) => (l.length > 110 && bare(l).length > 110 ? f + ':' + (i + 1) : ''))
+      .filter(Boolean),
+  ),
+);
+/* one place for what everybody uses. viewer.js is copied as a whole into the page that is given away: it
+   keeps its own */
+const ONCE = [
+    [/=\s*\(\w+, \w+, \w+\) =>\s*Math\.max\(\w+, Math\.min\(/, 'M3.clamp', ['site/lib/m3.js']],
+    [/\* \(3 - 2 \* \w+\)/, 'M3.ease', ['site/lib/m3.js']],
+    [/Math\.atan2\(Math\.sin\(/, 'M3.wrap', ['site/lib/m3.js']],
+    [/\.getUserMedia\(/, 'askCamera', ['site/image.js']],
+    [/localStorage/, 'Page.Store', ['site/lib/page.js', 'site/lib/model.js']],
+  ],
+  ours = code.filter(f => f !== 'site/viewer.js');
+no(
+  'pas de fonction commune recopiée',
+  ONCE.flatMap(([re, name, ok]) =>
+    ours.filter(f => !ok.includes(f) && re.test(read(f))).map(f => f + ' (prendre ' + name + ')'),
+  ),
+);
+/* a setting has one home: reglages.js for the fight, reglages_coach.js for the session */
+require('../site/lib/reglages.js');
+require('../site/lib/reglages_coach.js');
+no(
+  'un réglage ne s’écrit que dans son fichier de réglages',
+  ours
+    .filter(f => !/reglages/.test(f))
+    .flatMap(f => {
+      const s = read(f),
+        names = [];
+      for (const [R, sets] of [
+        ['REGLAGES', REGLAGES],
+        ['REGLAGES_COACH', REGLAGES_COACH],
+      ])
+        for (const k in sets)
+          if (new RegExp('\\b' + R + '\\.' + k + '\\b').test(s))
+            names.push(...Object.keys(sets[k]).filter(n => /^[A-Z]/.test(n)));
+      return names
+        .filter(n => new RegExp('(?:const|let|,)\\s+' + n + ' = [-\\d\\[{]').test(s))
+        .map(n => f + ' ' + n);
+    }),
 );
 /* against what is online: a changed site/ needs a new number, or nobody can tell which version a phone
    runs. Only on main, which is what gets published: a working branch keeps the old number */
