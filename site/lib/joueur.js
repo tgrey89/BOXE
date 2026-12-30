@@ -5,52 +5,19 @@
    Copied: trunk, arms, head to the side, knees. A punch is told as soon as the arm leaves, the end of its
    way is left to the fight. */
 (function (g) {
+  if (typeof require === 'function') require('./reglages.js');
   const M = g.M3,
     { sub, add, mul, dot, cross, len, unit, median } = M,
     clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-  const GO = 0.57,
-    SAFE = 0.52,
-    /* arm: 1 = straight; guard .35 to .45, dodges under .55, punches .7 to .9 (film of one boxer,
-       29/12/2026) */
-    BACK = 0.11;
-  /* turn of the shoulders a good punch has one reading after it left, deg; feet: in widths of shoulders
-     (first film: guard 1, punches 1 to 1.7) */
-  const ON = 0.6,
-    OFF = 0.25,
-    FIX = 0.2 /* s */,
-    best = q =>
-      'dcu'[[1, 2, 3].reduce((m, i) => (q[i] > q[m] ? i : m), 1) - 1]; /* how sure the network must be */
-  const SOON = 5,
-    /* arm, 1 = straight: a hook stays bent (first fight filmed: hooks .71 to .75, straight punches .88 to
-       .98). Lower, long hooks of the simulated boxers are lost */
-    LONG = 0.9;
-  /* slower than SLOW arms a second just after it left: not a punch, a hand that moves. The same arm again
-     before AGAIN s, unless two straight punches: it is coming back. Second fight filmed, 30/12/2026: real
-     punches 2.7 and more, wrong ones 2.4 and less */
-  const SLOW = 1.4,
-    SPARSE = [
-      0.075, 0.14,
-      /* s between readings: the farther apart, the slower a real punch looks; from the second on, nothing is
-       refused */
-    ],
-    JUDGE = 0.125 /* s: before the fight counts it */,
-    AGAIN = 0.42,
-    AHEAD = 40; /* deg: a straight arm that points to the side is a hook being prepared */
-  /* to the body: height of the fist against the usual shoulder, m, where the arm is most open, or at the
-     top of an uppercut. Second fight filmed: to the body -.10 to -.33, to the head -.05 and more. Looked
-     at for AIMS s */
-  const DEEP = { d: -0.12, c: -0.15, u: -0.06 },
-    AIMS = 0.28;
-  const FULL = { d: 40, c: 45, u: 24 },
-    WIDE = [0.65, 0.95, 1.8, 2.3];
+  const { GO, SAFE, BACK, ON, OFF, FIX, LONG, AHEAD, SLOW, SPARSE, JUDGE, AGAIN, DEEP, AIMS, SOON } =
+      g.REGLAGES.lecture,
+    { NEED, AGREE, KEEP, TURN, WAY } = g.REGLAGES.axe,
+    FORCE = g.REGLAGES.force;
+  /* the punch the network is the most sure of */
+  const best = q => 'dcu'[[1, 2, 3].reduce((m, i) => (q[i] > q[m] ? i : m), 1) - 1];
   /* The axis of his punches: he may aim at the boxer on the screen and not at the camera. Axe(start deg)
      -> { deg, saw(aim deg), rest(dt) }. Learnt from his straight arms, moved slowly: the memory of the
      network must not jump */
-  const NEED = 3 /* two are enough if they agree */,
-    AGREE = 25,
-    KEEP = 8,
-    TURN = 25 /* deg a second */,
-    WAY = 80;
   function Axe(start = 0) {
     const L = [],
       S = {
@@ -76,14 +43,18 @@
   };
   /* strength of a punch in the game: speed x turn x feet. A foot that is not seen is not judged */
   function force(p) {
-    const v = clamp(0.4 + p.speed * 0.22, 0.5, 1.3) /* 1 arm a second: a push, 3 and more: a real punch */,
-      turn = clamp((p.rot || 0) / FULL[p.kind], 0, 1),
+    const v = clamp(FORCE.SPEED.base + p.speed * FORCE.SPEED.gain, FORCE.SPEED.min, FORCE.SPEED.max),
+      turn = clamp((p.rot || 0) / FORCE.FULL[p.kind], 0, 1),
       w = p.wide,
-      [a, b, c, d] = WIDE,
+      [a, b, c, d] = FORCE.WIDE,
       feet =
         w === null ? 1 : w < b ? clamp((w - a) / (b - a), 0, 1) : w > c ? clamp((d - w) / (d - c), 0, 1) : 1;
     return {
-      pow: clamp(v * (0.6 + 0.6 * turn) * (0.65 + 0.35 * feet), 0.25, 1.55),
+      pow: clamp(
+        v * (FORCE.TURN.base + FORCE.TURN.gain * turn) * (FORCE.FEET.base + FORCE.FEET.gain * feet),
+        FORCE.LIMIT[0],
+        FORCE.LIMIT[1],
+      ),
       turn,
       feet,
       narrow: w !== null && w < b,

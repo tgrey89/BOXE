@@ -43,7 +43,7 @@ const srv = serve({
         'lecteur.js': READ,
         'model.js': NET,
         /* tires ten times faster, to see it */
-        'souffle.js': s => s.replace(/use\(\s*\(0\.036 \+/, 'use((0.3 +'),
+        'souffle.js': s => s.replace('(PUNCH +', '(0.3 +'),
       },
 }).listen(0, '127.0.0.1', async () => {
   const url = `http://localhost:${srv.address().port}/`;

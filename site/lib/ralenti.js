@@ -4,30 +4,14 @@
    frame: { bones: [b0, b1], pos: [p0, p1], heart: [middle of each body] } ; e: the punch, with p (where it
    landed), way, by */
 (function (g) {
+  if (typeof require === 'function') require('./reglages.js');
   const { add, sub, mul, lerp } = g.M3,
-    KEEP = 5 /* s */,
+    { KEEP, SHOTS } = g.REGLAGES.ralenti,
     clamp = (x, a, b) => Math.max(a, Math.min(b, x)),
     sm = x => {
       x = clamp(x, 0, 1);
       return x * x * (3 - 2 * x);
     };
-  /* from, to: s around the punch; slow: speed far from it, and on it; side: way of the camera round the
-     two boxers, deg, 0 on the side; far, m; near: how much it closes in on the punch; h: height, m */
-  const SHOTS = [
-    { name: 'Ralenti', from: -0.75, to: 0.75, slow: 0.5, on: 0.14, side: 20, far: 2.7, near: 0.55, h: 1.62 },
-    {
-      name: 'Autre angle',
-      from: -0.4,
-      to: 0.4,
-      slow: 0.3,
-      on: 0.1,
-      side: 214,
-      far: 2.1,
-      near: 0.75,
-      h: 1.75,
-    },
-    { name: 'La chute', from: -0.25, to: 1.55, slow: 0.5, on: 0.3, side: -38, far: 3.6, near: 0.15, h: 0.95 },
-  ];
   function Ralenti() {
     let film = [],
       blow = null;

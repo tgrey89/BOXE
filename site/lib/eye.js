@@ -18,15 +18,13 @@
    it by 15 to 30 cm each time they hit. Never announced, only believed when one was asked for.
    Nothing here looks ahead more than AHEAD seconds: it is the delay of the coach. */
 (function (g) {
+  if (typeof require === 'function') require('./reglages_coach.js');
   const M = g.M3,
     { add, sub, mul, dot, len, unit, median } = M,
     DEG = 180 / Math.PI,
     FPS = 30,
-    AHEAD = 0.14,
     KEEP = 1.6,
-    REACH = 0.11 /* m */,
-    SLIP = 9 /* cm of the head to one side */,
-    DEEP = 9 /* cm down */,
+    { AHEAD, REACH, SLIP, DEEP } = g.REGLAGES_COACH.oeil,
     clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const bend = (a, b, c) => Math.acos(clamp(dot(unit(sub(b, a)), unit(sub(c, b))), -1, 1)) * DEG;
   function Eye(opt = {}) {

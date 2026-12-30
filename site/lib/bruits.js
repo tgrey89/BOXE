@@ -1,6 +1,7 @@
 /* Real recordings of gloves on pads, bag and guard. Son(files or promises of files) -> { open(),
    play(kind, power, side, slow), on }. Opened by a touch: the phone asks for it. */
 (function (g) {
+  const { HALL, CROWD } = g.REGLAGES.sons;
   function Son(files) {
     let ac = null,
       out,
@@ -36,7 +37,7 @@
       hall = ac.createConvolver();
       hall.buffer = b;
       const w = ac.createGain();
-      w.gain.value = 0.16;
+      w.gain.value = HALL;
       hall.connect(w);
       w.connect(out);
       return (S.ready = Promise.all(
@@ -138,7 +139,7 @@
       if (!bed) return;
       const T = ac.currentTime;
       bed.v.gain.setTargetAtTime(
-        S.on ? bed.g * (0.07 + 0.3 * x) * (hush ? 0.4 : 1) : 0,
+        S.on ? bed.g * (CROWD.quiet + CROWD.hot * x) * (hush ? CROWD.hush : 1) : 0,
         T,
         hush ? 0.12 : 0.35,
       );

@@ -6,6 +6,7 @@
    Then: feet held on the floor, fist led to its target, dodge, guard and shock added on top. y up, m, s.
    Bones: rotation in the world [x, y, z, w]. */
 (function (g) {
+  if (typeof require === 'function') require('./reglages.js');
   const M = g.M3,
     { add, sub, mul, dot, cross, len, unit, lerp } = M,
     FPS = 30,
@@ -70,26 +71,10 @@
     ],
     head: 6,
   };
-  /* the other boxer against a person: pause between two attacks, speed of the start of his first punch,
-     longest series, share of the punches he would have taken and that he stops, weight of his punches and
-     of the punches he takes, eye for an open guard, speed at which he gets his breath back. Set on
-     simulated fights (outils/combat/niveaux.js) */
-  const LEVELS = [
-    { wait: 1, warn: 0.5, series: 3.2, save: 0, hard: 0.7, soft: 0.85, eye: 0, lungs: 1, mind: 0.25 },
-    {
-      wait: 0.75,
-      warn: 0.58,
-      series: 3.5,
-      save: 0.2,
-      hard: 0.7,
-      soft: 0.56,
-      eye: 0.3,
-      lungs: 1.5,
-      mind: 0.55,
-    },
-    { wait: 0.5, warn: 0.7, series: 4, save: 0.4, hard: 0.8, soft: 0.44, eye: 0.6, lungs: 1.8, mind: 0.8 },
-    { wait: 0.3, warn: 0.85, series: 5, save: 0.6, hard: 1, soft: 0.38, eye: 1, lungs: 2.2, mind: 1 },
-  ];
+  const LEVELS = g.REGLAGES.niveaux,
+    { LIFE, BLOCKED, HAND, COUNTER, STUN } = g.REGLAGES.coups,
+    { FAR, NEAR, ROPES, TOUCH, LUNGE, RUSH, COME, LATE } = g.REGLAGES.deplacement,
+    { SLIP, ASIDE, BACK, PACE, LATER, BELLY, FACE } = g.REGLAGES.deplacement;
   function Combat(asset, meta, X, rnd = Math.random, opt = {}) {
     const lv = LEVELS[opt.level || 0],
       nb = asset.bones.length,
@@ -635,13 +620,13 @@
       for (const f of F) if (f.human) lead(f, dt, ev);
       /* never one inside the other, never out of the ring */
       {
-        const e = (0.98 - dist()) * Math.min(1, dt * 7);
+        const e = (NEAR - dist()) * Math.min(1, dt * 7);
         if (e > 0) {
           const u = [Math.sin(dirTo(F[0], F[1])), 0, Math.cos(dirTo(F[0], F[1]))];
           F[0].pos = add(F[0].pos, mul(u, -e / 2));
           F[1].pos = add(F[1].pos, mul(u, e / 2));
         }
-        for (const f of F) for (const i of [0, 2]) f.pos[i] = clamp(f.pos[i], -2.1, 2.1);
+        for (const f of F) for (const i of [0, 2]) f.pos[i] = clamp(f.pos[i], -ROPES, ROPES);
       }
       for (const f of F) pose(f, dt);
       for (const f of F) strike(f, dt);
@@ -670,20 +655,19 @@
               ? add(mul(fw, 0.5), [0, 0.9, 0])
               : fw;
       if (type !== 'miss') {
-        const pw =
-          (type === 'hit' ? 1 : 0.28) * (h.h ? 1.15 : 0.8) * (h.pow || 0.8 + 0.4 * rnd()) * f.wind.power();
+        const pw = (type === 'hit' ? 1 : BLOCKED) * HAND[h.h] * (h.pow || 0.8 + 0.4 * rnd()) * f.wind.power();
         /* tired: he strikes less hard, and a punch hurts him more */
         shock(o, way, pw, h.body, h.k_ === 'c' ? (h.h ? -9 : 9) : 0);
         o.hp = Math.max(
           0,
           o.hp -
-            (type === 'hit' ? (h.body ? 2.6 /* the body: above all the breath */ : 4) : 0.6) *
+            (type === 'hit' ? (h.body ? LIFE.body : LIFE.head) : LIFE.block) *
               pw *
               o.wind.hurt() *
               (o.human ? lv.hard : f.human ? lv.soft : 1),
         );
         o.wind.took(type, pw, h.body);
-        if (type === 'hit' && pw > 1) o.stun = 0.35;
+        if (type === 'hit' && pw > 1) o.stun = STUN;
         h.pw = pw;
         if (type === 'hit' && !h.body) wound(f, o, h.zone, pw);
         if (o.hp <= 0 && !o.fall && ad) down(f, o, way);
@@ -920,16 +904,6 @@
     }
     /* a push on the body: springs, [bend of the trunk, bend of the head], axis x angle */
     /* the punch of the person: it left, the arm is taken to its target in the time a punch takes */
-    const LUNGE = 1.8 /* m/s */,
-      RUSH = 18 /* m/s2 */,
-      COME = 0.8 /* m/s */,
-      LATE = 0.12; /* s */
-    const TOUCH = 0.12,
-      ASIDE = 0.1 /* m */,
-      BACK = 0.2 /* m: a step back that leaves the punch short */,
-      PACE = 1.8 /* m/s */,
-      LATER = 0.45 /* s: the other one needs that to follow */,
-      BELLY = 0.08; /* m: elbows and forearms close enough to stop a punch to the body */
     function lead(f, dt, ev) {
       const o = F[1 - f.i];
       if (f.fall) {
@@ -952,7 +926,7 @@
         }
       }
       for (const p of f.human.punches()) {
-        if (dist() > 1.75) {
+        if (dist() > FAR) {
           f.stat.thrown++;
           f.wind.threw('far');
           ev.push({ type: 'far', by: f.i, h: p.h, k: p.kind });
@@ -1031,7 +1005,7 @@
             h.u = -9;
           } else if (h.u <= 0) {
             h.force = Joueur.force(h.p);
-            h.pow = h.force.pow * (h.open ? 1.25 : 1);
+            h.pow = h.force.pow * (h.open ? COUNTER : 1);
             land(f, o, h, ev);
             ev[ev.length - 1].force = h.force;
             ev[ev.length - 1].speed = h.p.speed;
@@ -1411,7 +1385,7 @@
             const w_ = own(f, o),
               m = add(mul(rt, w_[0] - h.aim[0]), [0, w_[1] - h.aim[1], 0]),
               l = len(m);
-            h.dodged = l > 0.1;
+            h.dodged = l > SLIP;
             h.side =
               Math.abs(m[1]) > Math.abs(w_[0] - h.aim[0])
                 ? 'dessous'
@@ -1460,7 +1434,7 @@
             a = add(T, mul(unit(from), 0.02)),
             z = add(T, mul(unit(from), 0.24));
           for (const x of [...S_.glove, ...S_.fore])
-            if (deep([a, z, h.body ? BELLY : 0.1], x).d > -0.015) h.out = 'block';
+            if (deep([a, z, h.body ? BELLY : FACE], x).d > -0.015) h.out = 'block';
         }
         if ((f.human || o.human) && h.state === 1) {
           const s_ = joint(q, f.G, B.arm[h.h][0]),

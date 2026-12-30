@@ -5,20 +5,16 @@
    each given once. t stops when nobody is seen.
    result() -> { rows: [{ k, h, of, seen, right }], axis: deg or null } */
 (function (g) {
+  if (typeof require === 'function') require('./reglages.js');
+  const { EACH, SAY, WAIT, BACK, AGAIN, EARLY } = g.REGLAGES.etalonnage;
   const PLAN = [
-      ['d', 0],
-      ['d', 1],
-      ['c', 0],
-      ['c', 1],
-      ['u', 0],
-      ['u', 1],
-    ],
-    EACH = 3,
-    SAY = 2.6,
-    WAIT = 2.6 /* s to strike */,
-    BACK = 1 /* s to come back on guard */,
-    AGAIN = 2,
-    EARLY = 0.5;
+    ['d', 0],
+    ['d', 1],
+    ['c', 0],
+    ['c', 1],
+    ['u', 0],
+    ['u', 1],
+  ];
   const WORD = {
       d: ['Direct gauche', 'Direct droit'],
       c: ['Crochet gauche', 'Crochet droit'],

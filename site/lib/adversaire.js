@@ -7,108 +7,10 @@
    Each of these has an answer: vary, come back to guard, change dodge, breathe. And when his punch is
    dodged he is open for a moment: OPEN s, for one punch */
 (function (g) {
-  /* keep: distance he likes, m, and its spread. side: how much he goes round. feet: how fast he takes his
-     distance, m/s. wait: time between two attacks. series: punches in a row. mix: straight, hook,
-     uppercut. body: to the body. pow: force. warn: speed of the start. guard, dodge: how he defends. back:
-     strikes back. leave: s spent away after an attack */
-  const STYLES = {
-    complet: {
-      name: 'Complet',
-      say: 'Il fait de tout.',
-      tip: 'Varie tes coups, il les apprend.',
-      keep: [1.15, 0.12],
-      side: 0.35,
-      feet: 0.5,
-      wait: 1,
-      series: 1,
-      mix: [0.62, 0.24, 0.14],
-      body: 1,
-      pow: 1,
-      warn: 1,
-      guard: 1,
-      dodge: 1,
-      back: 0.45,
-      leave: 0,
-    },
-    mobile: {
-      name: 'Mobile',
-      say: 'Il tourne, pique et repart.',
-      tip: 'Avance sur lui et frappe au corps.',
-      keep: [1.45, 0.15],
-      side: 0.75,
-      feet: 1,
-      wait: 0.8,
-      series: 0.7,
-      mix: [0.82, 0.13, 0.05],
-      body: 0.6,
-      pow: 1.15,
-      warn: 1.05,
-      guard: 0.8,
-      dodge: 1.4,
-      back: 0.3,
-      leave: 1,
-    },
-    pression: {
-      name: 'Pression',
-      say: 'Il avance et enchaîne de près.',
-      tip: 'Garde haute, coudes serrés, puis frappe quand il s’arrête.',
-      keep: [1.02, 0.08],
-      side: 0.15,
-      feet: 0.6,
-      wait: 0.7,
-      series: 1.35,
-      mix: [0.38, 0.37, 0.25],
-      body: 1.8,
-      pow: 0.95,
-      warn: 1,
-      guard: 1.2,
-      dodge: 0.4,
-      back: 0.2,
-      leave: 0,
-    },
-    contreur: {
-      name: 'Contreur',
-      say: 'Il attend ton coup pour répondre.',
-      tip: 'Frappe court et reviens vite en garde.',
-      keep: [1.25, 0.15],
-      side: 0.3,
-      feet: 0.6,
-      wait: 1.7,
-      series: 0.8,
-      mix: [0.55, 0.3, 0.15],
-      body: 0.8,
-      pow: 1.1,
-      warn: 1.05,
-      guard: 1,
-      dodge: 1.6,
-      back: 1,
-      leave: 0.3,
-    },
-    puncheur: {
-      name: 'Puncheur',
-      say: 'Peu de coups, mais très lourds.',
-      tip: 'Esquive son gros coup, puis frappe.',
-      keep: [1.2, 0.12],
-      side: 0.2,
-      feet: 0.4,
-      wait: 1.35,
-      series: 0.45,
-      mix: [0.42, 0.42, 0.16],
-      body: 1,
-      pow: 1.5,
-      warn: 0.88,
-      guard: 1,
-      dodge: 0.5,
-      back: 0.35,
-      leave: 0,
-    },
-  };
-  /* s: his punch was dodged, he stops nothing (dodge, reading of the camera and punch must fit in) */
-  const OPEN = 1,
-    BURST = 1.6 /* s */,
-    END = 0.45 /* s without a punch: the burst is over */,
-    HAB = 0.82 /* a punch counts less at each new one */,
-    clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  if (typeof require === 'function') require('./reglages.js');
+  const STYLES = g.REGLAGES.styles,
+    { OPEN, BURST, END, HAB, REST, WEAK } = g.REGLAGES.reaction;
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const key = p => p.kind + p.h + (p.low ? 'b' : '');
   function Adversaire(style, lv, rnd = Math.random) {
     const st = STYLES[style] || STYLES.complet,
@@ -126,8 +28,8 @@
     /* me, him: Souffle of each */
     function tick(dt, me, him) {
       now += dt;
-      rest = me.v < (rest ? 0.5 : 0.33);
-      press = him.dazed || him.v < 0.22;
+      rest = me.v < (rest ? REST[1] : REST[0]);
+      press = him.dazed || him.v < WEAK;
       if (last.length > 2 && now - last[last.length - 1].t > END) {
         back(0.9, last[last.length - 1]);
         last = [];

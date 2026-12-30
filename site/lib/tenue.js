@@ -4,13 +4,11 @@
    off ; get(x, y): [r, g, b] 0..255 or null outside. P: points of the reader, px.
    Tenue() -> { add(reading), colors() -> null or { me, him } } : him is made as different as possible */
 (function (g) {
+  if (typeof require === 'function') require('./reglages.js');
   const lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2],
     clamp = (x, a, b) => Math.max(a, Math.min(b, x)),
     mid = L => L.slice().sort((a, b) => a - b)[L.length >> 1],
-    ENOUGH = 6 /* readings */,
-    WHITE = 205 /* what is light in a room */,
-    TINT = 0.8,
-    KEEP = 40;
+    { ENOUGH, WHITE, TINT, KEEP, SKINS, HAIRS } = g.REGLAGES.couleurs;
   const mix = (a, b, w) => [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w];
   /* colour of a group of points: the most usual one, not the mean: folds, letters and a glove in front do
      not count */
@@ -97,10 +95,7 @@
     };
     return '#' + f(0) + f(8) + f(4);
   };
-  /* skin from light to dark, as the figure shows it */
-  const SKINS = ['#e6b998', '#d3a07e', '#bd8763', '#9a6a4a', '#7a5138', '#573824'],
-    HAIRS = { light: '#33261d', dark: '#15100d' },
-    rgb = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16));
+  const rgb = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16));
   /* cloth: the light of a room is weak, the ring is bright; a grey stays grey */
   const cloth = c => {
     const [h, s, l] = hsl(c);

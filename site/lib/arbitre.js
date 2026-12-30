@@ -3,6 +3,8 @@
    read lately, else what whole() says. phase: place, count, fight, lost, end. fresh: a new start, the
    usual place of the boxer has to be learnt again */
 (function (g) {
+  if (typeof require === 'function') require('./reglages.js');
+  const { ROUND, SIDE, HIGH, BENT, STILL, COUNT, DROP, UNSEEN, LOST, AGAIN } = g.REGLAGES.depart;
   /* the network also places what is out of the picture. Head and knees must fall inside; the ankles may be
      a little below (a small room), then the feet are not judged: seen */
   function whole(P, W, H) {
@@ -10,12 +12,7 @@
     const near = i => inside(i - 3) && P[i][1] < 1.1 * H;
     return { feet: near(7) && near(8), seen: inside(7) && inside(8), head: [24, 25, 26].every(inside) };
   }
-  /* ready to box: shoulders towards the camera (a boxer stands some 30 deg aside, 40 were seen), both
-     fists up and arms bent. Five starts filmed: fists .0 to .07 m from the shoulder height and arm open at
-     .32 to .59 in guard; -.48 and .95 when the arms hang */
-  const SIDE = 58 /* deg */,
-    HIGH = -0.17 /* m, against the shoulder */,
-    BENT = 0.78;
+  /* ready to box: shoulders towards the camera, both fists up and arms bent */
   function guard(J, R) {
     const M = g.M3,
       at = i => {
@@ -34,7 +31,7 @@
       }),
     };
   }
-  function Arbitre({ round = 120 } = {}) {
+  function Arbitre({ round = ROUND } = {}) {
     let phase = 'place',
       since = null,
       gone = null,
@@ -63,7 +60,7 @@
           phase = 'end';
           return out('Fin du combat');
         }
-        if (gone !== null && t - gone > 0.8) {
+        if (gone !== null && t - gone > LOST) {
           phase = 'lost';
           since = null;
         } else return out('');
@@ -71,11 +68,11 @@
       if (phase === 'count') {
         /* guard down or turned away: the count stops */
         drop = see && !set ? (drop === null ? t : drop) : null;
-        if ((gone !== null && t - gone > 0.6) || (drop !== null && t - drop > 0.5)) {
+        if ((gone !== null && t - gone > UNSEEN) || (drop !== null && t - drop > DROP)) {
           phase = used ? 'lost' : 'place';
           since = null;
         } else {
-          const n = 3 - (t - from);
+          const n = COUNT - (t - from);
           if (n <= 0) {
             phase = 'fight';
             return out('Boxe !');
@@ -86,12 +83,12 @@
       /* place, lost: a second in full view, then the count */
       if (!ok) since = null;
       else if (since === null) since = t;
-      if (since !== null && t - since >= 0.8) {
+      if (since !== null && t - since >= STILL) {
         phase = 'count';
         drop = null;
         from = t;
         fresh = true;
-        return out('En garde', 3);
+        return out('En garde', COUNT);
       }
       return out(
         !see
@@ -114,14 +111,13 @@
   /* what is said while he takes his place, far from the screen: Annonce()(t, v, busy) -> sentence or ''.
      v: what tick() gives. All of it is in outils/voix/phrases.js */
   const SAY = {
-      place: 'Place-toi face au téléphone, à trois mètres, le corps entier dans l’image.',
-      aim: 'Frappe toujours vers le téléphone.',
-      feet: 'Recule un peu : je ne vois pas tes pieds.',
-      back: 'Reviens dans l’image, face au téléphone.',
-      front: 'Tourne-toi vers le téléphone.',
-      hands: 'Mets-toi en garde et ne bouge plus.',
-    },
-    AGAIN = 8; /* s */
+    place: 'Place-toi face au téléphone, à trois mètres, le corps entier dans l’image.',
+    aim: 'Frappe toujours vers le téléphone.',
+    feet: 'Recule un peu : je ne vois pas tes pieds.',
+    back: 'Reviens dans l’image, face au téléphone.',
+    front: 'Tourne-toi vers le téléphone.',
+    hands: 'Mets-toi en garde et ne bouge plus.',
+  };
   function Annonce() {
     let was = null,
       aimed = false,

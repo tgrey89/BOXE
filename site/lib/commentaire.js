@@ -4,6 +4,8 @@
    time, never the same twice in a row, and only on what was seen.
    s: { busy, hp: [me, him], me, him: Souffle, left, round, low: his two hands seen low, style } */
 (function (g) {
+  if (typeof require === 'function') require('./reglages.js');
+  const { GAP, PRAISE, ADVICE, SAME, FRESH, GOOD, LOW, IDLE, DANGER, ASIDE } = g.REGLAGES.coach;
   const SAY = {
     hook: ['Beau crochet !', 'Quel crochet !'],
     upper: ['Bel uppercut !', 'Superbe uppercut !'],
@@ -32,12 +34,6 @@
     won: ['Bravo, tu as gagné !'],
     lost: ['Il gagne cette fois. On y retourne ?'],
   };
-  /* s: between two sentences, after a praise, between two advices, before the same advice comes back */
-  const GAP = 1.6,
-    PRAISE = 4.5,
-    ADVICE = 9,
-    SAME = 28,
-    FRESH = 0.5;
   function Commentaire({ rnd = Math.random } = {}) {
     let ready = null,
       spoke = -9,
@@ -74,7 +70,7 @@
           const row = mine.filter(p => t - p.t < 2.2 && p.ok).length;
           if (e.open) praise(t, 'counter', 5, 1);
           else if (row > 2) praise(t, 'series', 4, 0.9);
-          else if (power > 0.75)
+          else if (power > GOOD)
             praise(
               t,
               e.body ? 'body' : { c: 'hook', u: 'upper', d: 'straight' }[e.k],
@@ -104,17 +100,17 @@
       lowAt = s.low ? (lowAt === null ? t : lowAt) : null;
       return [
         ['breath', s.me.dazed],
-        ['hurt', s.hp[0] < 25 && hits.some(p => t - p.t < 4)],
-        ['guard', lowAt !== null && t - lowAt > 1.2 && t - lastPunch > 1],
+        ['hurt', s.hp[0] < DANGER && hits.some(p => t - p.t < 4)],
+        ['guard', lowAt !== null && t - lowAt > LOW && t - lastPunch > 1],
         ['rush', s.me.v < 0.35 && mine.filter(p => t - p.t < 5).length > 6],
         ['done', s.him.dazed],
-        ['turn', ways.length > 3 && (ways.every(w => w > 60) || ways.every(w => w < -60))],
+        ['turn', ways.length > 3 && (ways.every(w => w > ASIDE) || ways.every(w => w < -ASIDE))],
         ['elbows', hits.filter(p => p.body).length > 2],
         ['read', t - (hint.read === undefined ? -99 : hint.read) < 3],
         ['head', hits.filter(p => !p.body).length > 2 && !his.some(p => p.out)],
         ['feet', F.length > 3 && n(f => f.narrow && f.feet < 0.5) > 2],
         ['hips', F.length > 4 && n(f => f.turn < 0.5) > 3],
-        ['go', t - Math.max(lastPunch, start) > 7 && s.me.v > 0.5],
+        ['go', t - Math.max(lastPunch, start) > IDLE && s.me.v > 0.5],
       ].find(([k, on]) => on && t - (at[k] === undefined ? -99 : at[k]) > SAME);
     }
     function tick(t, s) {

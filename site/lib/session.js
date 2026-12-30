@@ -12,58 +12,21 @@
    s.slow: true below 9 pictures a second; s.rough: below 12, probable punches are counted too and the
    total is said to be about right */
 (function (g) {
+  if (typeof require === 'function') require('./reglages_coach.js');
   const NAME = { L: 'gauche', R: 'droite' },
     ARM = { L: 'gauche', R: 'droit' },
     cap = x => x[0].toUpperCase() + x.slice(1),
-    SHORT = 120,
-    LONG = 150 /* degrees of the elbow, 180 = straight */,
-    LOW_ELBOW = -14 /* cm, elbow under the shoulder at the best moment of a hook */,
-    OPEN = 130 /* elbow when the uppercut goes up */,
-    FLAT = 28 /* slope of its forearm at the far end */,
     other = h => (h === 'L' ? 'R' : 'L');
-  /* a: front hand, b: back hand, capital: hook, u v: uppercut of the front and of the back hand. Levels 2
-     and 3 are series, as in a gym */
-  const BOOK = {
-      1: ['a', 'b', 'ab', 'ab', 'ab', 'aa', 'aab', 'aba'],
-      2: ['ab', 'aab', 'aba', 'abA', 'aA', 'Ab', 'bAb', 'abab', 'abAb', 'aabA', 'avA', 'abu'],
-      3: [
-        'abAb',
-        'aabA',
-        'aabAb',
-        'bAb',
-        'avA',
-        'avAb',
-        'vAb',
-        'abub',
-        'abuB',
-        'abAv',
-        'abaB',
-        'ababA',
-        'abABA',
-        'abAvA',
-      ],
-    },
-    LAST = ['ab', 'abab', 'aab']; /* last ten seconds: straight punches only */
-  /* the coach attacks: e f: slip to the side of the front, of the back hand; r t: roll under a hook,
-     ending on that side. The answer is the punch that the weight makes ready */
-  const DODGE = {
-      1: ['e', 'f', 'e', 'f', 'r', 't'],
-      2: ['fb', 'eA', 'afb', 'abt', 'abtb', 'abArA'],
-      3: ['afb', 'fbA', 'eAb', 'efb', 'abtb', 'abArA', 'abtbA'],
-    },
-    SHARE = 0.35 /* of the orders */,
-    OUTLINE = 12 /* cm of the head to the side */,
-    UNDER = 10 /* cm down, for a roll */,
+  const SET = g.REGLAGES_COACH,
+    { SHORT, LONG, LOW_ELBOW, OPEN, FLAT } = SET.coups,
+    /* the series as in a gym, and the attacks of the coach: the answer to a dodge is the punch that the
+       weight makes ready */
+    { BOOK, LAST, FIRST, DODGE, SHARE, OUTLINE, UNDER } = SET.series,
+    { OUT, WIDTH, LOAD, KNEES, CALM } = SET.posture,
+    PACE = SET.rythme,
+    STRICT = SET.exigence,
     dodge = k => k === 'slip' || k === 'roll';
-  /* rhythm. gap: rest after a series; wave: series in a row, then rest: the place of the correction; late,
-     per: time left to do a series, fixed and per punch; good: how often it is praised; stop: silence after
-     a correction; redo: a missed series is asked again */
-  const PACE = {
-      1: { gap: 2.6, wave: 1, rest: 0, late: 1.5, per: 0.8, good: 0.45, stop: 2.2, redo: true },
-      2: { gap: 0.45, wave: 3, rest: 1.7, late: 1, per: 0.55, good: 0.15, stop: 0.6, redo: true },
-      3: { gap: 0.15, wave: 5, rest: 1.6, late: 0.95, per: 0.5, good: 0.08, stop: 0.4, redo: false },
-    },
-    KIND = {
+  const KIND = {
       a: 'direct',
       b: 'direct',
       A: 'crochet',
@@ -122,14 +85,6 @@
   };
   /* what is watched all the time. bad(s): true, false or null when it cannot be seen. hold: how long
      before speaking; every: rest between two calls on the same subject */
-  /* strict: easy, normal, hard. low: cm of the fist under the chin; lean: deg of the forearm, elbow
-     outwards; pace: silence between two calls */
-  const STRICT = {
-      1: { low: 19, lean: 52, pace: 1.3 },
-      2: { low: 14, lean: 44, pace: 1 },
-      3: { low: 9, lean: 37, pace: 0.7 },
-    },
-    OUT = 9; /* cm, elbow outside the shoulder */
   const low = j => (s, q) => (s.low[j] === null || s.busy[j] ? null : s.low[j] > q.low);
   /* what each aim listens to. The number of guard seconds is always kept */
   const FOCUS = {
@@ -213,7 +168,7 @@
       k: 'narrow',
       hold: 1,
       every: 9,
-      bad: s => (s.width === null || moving(s) ? null : s.width < 1.15),
+      bad: s => (s.width === null || moving(s) ? null : s.width < WIDTH[0]),
       say: ['Écarte les pieds.', 'Tes pieds sont trop serrés, écarte-les.'],
       quick: ['Écarte les pieds.'],
       tip: 'écarte les pieds un peu plus que les épaules',
@@ -222,7 +177,7 @@
       k: 'wide',
       hold: 1.4,
       every: 11,
-      bad: s => (s.width === null || moving(s) ? null : s.width > 2.45),
+      bad: s => (s.width === null || moving(s) ? null : s.width > WIDTH[1]),
       say: ['Resserre un peu les pieds.', 'Tes pieds sont trop écartés, resserre.'],
       quick: ['Resserre les pieds.'],
       tip: 'resserre un peu tes appuis',
@@ -234,7 +189,9 @@
       bad: s =>
         s.load === undefined || s.load === null || moving(s)
           ? null
-          : (q => q > 0.85 || q < 0.1)(s.lead === 'R' ? 1 - s.load : s.load) /* share on the front foot */,
+          : (q => q > LOAD[1] || q < LOAD[0])(
+              s.lead === 'R' ? 1 - s.load : s.load,
+            ) /* share on the front foot */,
       say: ['Reviens au centre, le poids sur les deux jambes.', 'Équilibre ton poids sur tes deux appuis.'],
       quick: ['Équilibre ton poids.'],
       tip: 'garde le poids réparti sur les deux jambes',
@@ -243,7 +200,7 @@
       k: 'knees',
       hold: 2.5,
       every: 16,
-      bad: s => (s.knee[0] === null || s.knee[1] === null ? null : Math.max(...s.knee) < 13),
+      bad: s => (s.knee[0] === null || s.knee[1] === null ? null : Math.max(...s.knee) < KNEES),
       say: ['Plie les genoux.', 'Plus souple sur les jambes.'],
       quick: ['Plie les genoux.'],
       tip: 'reste souple sur les genoux',
@@ -347,19 +304,17 @@
   };
   /* a reminder, never a reproach: on the picture tense shoulders look like a chin well tucked in */
   const LOOSE = [
-      'Relâche les épaules.',
-      'Épaules basses, souffle.',
-      'Reste relâché, serre le poing à l’impact.',
-    ],
-    CALM = 28; /* s between two */
+    'Relâche les épaules.',
+    'Épaules basses, souffle.',
+    'Reste relâché, serre le poing à l’impact.',
+  ];
   /* level 1: each punch is explained before the first bell, then comes alone before the series */
   const TEACH = [
-      'Le direct avant : tends le bras devant toi, puis ramène le poing à la joue.',
-      'Le direct arrière : pousse sur le pied arrière, tourne la hanche, et tends le bras.',
-      'Entre deux coups, reviens toujours en garde.',
-      'Prends ton temps : d’abord le bon geste, la vitesse viendra après.',
-    ],
-    FIRST = ['a', 'b', 'a', 'b', 'ab'];
+    'Le direct avant : tends le bras devant toi, puis ramène le poing à la joue.',
+    'Le direct arrière : pousse sur le pied arrière, tourne la hanche, et tends le bras.',
+    'Entre deux coups, reviens toujours en garde.',
+    'Prends ton temps : d’abord le bon geste, la vitesse viendra après.',
+  ];
   const GOAL = g => `Objectif du round : ${AIM[g]}.`,
     LEAD = h => `Bonne garde. Main avant : la ${NAME[h]}.`,
     ROUND = n => `C’est le round numéro ${n}.`,

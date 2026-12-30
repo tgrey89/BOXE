@@ -175,10 +175,7 @@
     });
     geo.computeVertexNormals();
     const tag = [],
-      looks = [
-        { skin: '#c7987b', top: '#a02a2e', short: '#8f1d22', glove: '#c2262c', hair: '#33261d' },
-        { skin: '#8f6247', top: '#22498f', short: '#17346e', glove: '#2358c4', hair: '#15100d' },
-      ],
+      looks = g.REGLAGES.couleurs.LOOKS,
       men = looks.map((L, who) => {
         const uf = {
             uZ: { value: zones.map(p => V(p)) },

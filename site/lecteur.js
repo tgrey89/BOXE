@@ -12,6 +12,7 @@ if (typeof document === 'undefined')
     'lib/track.js',
     'lib/leger.js',
     'lib/model.js',
+    'lib/reglages.js',
     'lib/tenue.js',
     'image.js',
   );

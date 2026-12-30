@@ -1,6 +1,7 @@
 /* The page of the fight: camera -> reader (lecteur.js) -> Joueur -> Combat -> ring.js. Two beats: the
    reading goes as fast as it can, the drawing never waits for it */
 {
+  const { ecran: SET, sons: LOUD, depart: START, ralenti: SLOWLY } = REGLAGES;
   const $ = i => document.getElementById(i),
     put = (i, t) => {
       if ($(i).textContent !== t) $(i).textContent = t;
@@ -77,7 +78,12 @@
   async function openCam(id) {
     const s = await navigator.mediaDevices.getUserMedia({
       audio: false,
-      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
+      video: {
+        facingMode: 'user',
+        width: { ideal: SET.CAMERA.width },
+        height: { ideal: SET.CAMERA.height },
+        frameRate: { ideal: SET.CAMERA.rate },
+      },
     });
     if (id !== live) {
       s.getTracks().forEach(t => t.stop());
@@ -290,7 +296,7 @@
     const VIEWS = ['Vue 3/4', 'Vue de dos', 'Vue de côté'],
       mid = [0, 0, 0],
       now = () => performance.now() / 1000,
-      PR = [2, 1.5, 1.25, 1, 1].map(x => Math.min(x, devicePixelRatio));
+      PR = SET.SHARP.map(x => Math.min(x, devicePixelRatio));
     $('end').hidden = $('send').hidden = $('ek').hidden = true;
     $('btns').hidden = false;
     $('rev').hidden = true;
@@ -418,7 +424,7 @@
       sorry('La lecture de la caméra s’est arrêtée. Appuie sur Commencer pour reprendre.');
     });
 
-    const word = (t, color, ms = 700) => {
+    const word = (t, color, ms = SET.WORD) => {
       const m = $('mot');
       m.textContent = t;
       m.style.color = color;
@@ -444,26 +450,26 @@
       if (coach) coach.saw(time, e, e.force ? e.force.pow * me.wind.power() : 1);
       if (!et && (e.type === 'hit' || e.type === 'block')) {
         heat = Math.min(1, heat + (e.type === 'hit' ? 0.16 * e.pw + (e.open ? 0.2 : 0) : 0.03));
-        if (e.type === 'hit' && (e.pw > 1 || e.open) && time - cheered > 3.5) {
+        if (e.type === 'hit' && (e.pw > 1 || e.open) && time - cheered > LOUD.CHEER.every) {
           cheered = time;
-          son.play(mine ? 'hourra' : 'oh', mine ? 0.55 : 0.7);
+          son.play(mine ? 'hourra' : 'oh', mine ? LOUD.CHEER.mine : LOUD.CHEER.his);
           ring.warm(1);
         }
       }
       if (e.type === 'warn') {
-        if (!et && opt.level < 2) {
+        if (!et && opt.level < SET.ARROWS) {
           const a = $('arr');
           a.className = e.to;
           clearTimeout(a.t);
           void a.offsetWidth;
           a.classList.add('on');
-          a.t = setTimeout(() => a.classList.remove('on'), 550);
+          a.t = setTimeout(() => a.classList.remove('on'), SET.ARROW);
         }
         return;
       }
       if (et) {
         if (mine && e.p && (e.type === 'hit' || e.type === 'block'))
-          son.play(e.type === 'block' ? 'bloc' : 'tete', 0.4, -0.15);
+          son.play(e.type === 'block' ? 'bloc' : 'tete', 0.4, -LOUD.PLACE);
         return;
       }
       if (e.type === 'tired' || e.type === 'back') {
@@ -515,7 +521,7 @@
       son.play(
         e.type === 'block' ? 'bloc' : e.body ? 'corps' : 'tete',
         e.type === 'block' ? 0.35 + 1.6 * e.pw : e.pw,
-        mine ? -0.15 : 0.15,
+        mine ? -LOUD.PLACE : LOUD.PLACE,
       );
       if (e.p) ring.hit(e, C.F[1 - e.by], time);
     }
@@ -550,7 +556,7 @@
       note('ko', { by: again.blow ? again.blow.e.by : null });
       $('ring').classList.remove('dizzy');
       snd.play('end');
-      son.play('ovation', 0.9);
+      son.play('ovation', LOUD.CHEER.ko);
       heat = 1;
       ring.warm(1.4);
       if (C.F[1].hp <= 0) speak(Commentaire.SAY.ko[0]);
@@ -607,18 +613,18 @@
               ? 'Victoire par K.-O. !'
               : lost
                 ? 'Il gagne par K.-O.'
-                : gap > 3
+                : gap > START.POINTS
                   ? 'Victoire aux points !'
-                  : gap < -3
+                  : gap < -START.POINTS
                     ? 'Il gagne aux points'
                     : 'Match nul',
       );
       if (!et && !left) {
         if (!won && !lost) {
           snd.play('end');
-          son.play('ovation', 0.7);
+          son.play('ovation', LOUD.CHEER.points);
         }
-        const k = won ? '' : gap > 3 ? 'won' : gap < -3 || lost ? 'lost' : '';
+        const k = won ? '' : gap > START.POINTS ? 'won' : gap < -START.POINTS || lost ? 'lost' : '';
         if (k) speak(Commentaire.SAY[k][0]);
       }
       put(
@@ -670,14 +676,14 @@
     /* second beat: the drawing */
     function tick(dt) {
       const t = now(),
-        seen = t - seenAt < 0.5;
+        seen = t - seenAt < SET.SEEN;
       if (!paused && !over) {
         v = ref.tick(t, seen ? see : null, [me.hp, C.F[1].hp]);
         if (v.phase !== was) {
           if (v.phase === 'fight' && !et) {
             snd.play('bell');
             heat = 0.7;
-            son.play('hourra', 0.5);
+            son.play('hourra', LOUD.CHEER.start);
           }
           note((was = v.phase));
         }
@@ -693,16 +699,16 @@
             me: me.wind,
             him: C.F[1].wind,
             left: v.left,
-            round: 120,
+            round: START.ROUND,
             low: low && seen,
           });
           if (r) {
             speak(r.say);
             note('coach', r.k);
-            if (r.kind === 'advice') word(r.say, '#ffd27a', 1700);
+            if (r.kind === 'advice') word(r.say, '#ffd27a', SET.ADVICE);
           }
         }
-        if (book && !film && all > 5) {
+        if (book && !film && all > SET.FILM) {
           /* as soon as he is read, not at the count: on an iPhone it stops the pictures for 2 to 4 s (two
              fights, 30/12/2026) */
           film = Film(stream) || { from: null, stop: async () => null };
@@ -765,10 +771,11 @@
             b.append(n);
           }
         }
-        const l = Math.ceil(v.left === undefined ? 120 : v.left);
+        const l = Math.ceil(v.left === undefined ? START.ROUND : v.left);
         put('time', et ? '' : Math.floor(l / 60) + ':' + String(l % 60).padStart(2, '0'));
       }
-      const runs = paused || over || v.phase === 'lost' || (ko && ko.views) ? 0 : ko ? 0.35 * dt : dt;
+      const runs =
+        paused || over || v.phase === 'lost' || (ko && ko.views) ? 0 : ko ? SLOWLY.FALLING * dt : dt;
       if (runs) {
         for (const e of C.step(runs)) {
           if (!again.blow && /hit|block/.test(e.type) && C.F[1 - e.by].hp <= 0) again.hit(clock + runs, e);
@@ -831,17 +838,21 @@
         k = Math.cos(cw),
         cam3 = ring.cam;
       if (view === 1) {
-        const back = port ? 3 : 2.25,
-          off = port ? 0.42 : 0.62;
-        cam3.position.set(mid[0] - s * back - k * off, 1.78, mid[2] - k * back + s * off);
-        cam3.lookAt(mid[0] + s * 0.55, 1.22, mid[2] + k * 0.55);
+        const wide = port ? 0 : 1,
+          back = SET.BACK.back[wide],
+          off = SET.BACK.off[wide],
+          ahead = SET.BACK.ahead;
+        cam3.position.set(mid[0] - s * back - k * off, SET.BACK.h, mid[2] - k * back + s * off);
+        cam3.lookAt(mid[0] + s * ahead, SET.BACK.look, mid[2] + k * ahead);
       } else {
         /* three quarters: from the side, a little behind the person, who stays on the left */
-        const q = cw + (view ? -Math.PI / 2 : Math.PI + (port ? 0.72 : 0.92)) + az,
+        const wide = port ? 0 : 1,
+          place = view ? SET.SIDE : SET.QUARTER,
+          q = cw + (view ? -Math.PI / 2 : Math.PI + SET.QUARTER.turn[wide]) + az,
           far = Math.max(0, C.dist() - 1) * 0.8,
-          d = (view ? (port ? 5.6 : 3.7) : port ? 4.5 : 3.25) + far;
-        cam3.position.set(mid[0] + d * Math.sin(q), view ? 1.55 : 1.68, mid[2] + d * Math.cos(q));
-        cam3.lookAt(mid[0], 1.05, mid[2]);
+          d = place.far[wide] + far;
+        cam3.position.set(mid[0] + d * Math.sin(q), place.h, mid[2] + d * Math.cos(q));
+        cam3.lookAt(mid[0], SET.LOOK, mid[2]);
       }
       /* no breath left: the sight sways, slowly */
       dizzy += ((me.wind.dazed && !over ? 1 : 0) - dizzy) * Math.min(1, dt * 2.5);
@@ -875,7 +886,7 @@
       if (++frames && n - t0 > 1000) {
         const f = (1000 * frames) / (n - t0),
           r = (1000 * reads) / (n - t0);
-        bad = f < 42 ? bad + 1 : 0;
+        bad = f < SET.SLOW ? bad + 1 : 0;
         if (bad > 2 && lev < 4) {
           lev++;
           bad = 0;
