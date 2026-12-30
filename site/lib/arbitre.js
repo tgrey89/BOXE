@@ -13,5 +13,8 @@ function Arbitre({ round = 120 } = {}) { let phase = 'place', since = null, gone
     if (!ok) since = null; else if (since === null) since = t; if (since !== null && t-since >= .8) { phase = 'count'; from = t; fresh = true; return out('En garde', 3); }
     return out(!see ? phase === 'lost' ? 'Je ne te vois plus' : 'Place-toi devant la caméra' : !see.feet ? 'Recule : je ne vois pas tes pieds' : !see.head ? 'Recule : je ne vois pas ta tête' : 'Ne bouge plus'); }
   return S; }
-Arbitre.whole = whole; g.Arbitre = Arbitre;
+/* what is said while he takes his place, far from the screen: Annonce()(t, v, busy) -> sentence or ''. v: what tick() gives. All of it is in outils/voix/phrases.js */
+const SAY = { place: 'Place-toi face au téléphone, à trois mètres, le corps entier dans l’image.', aim: 'Frappe toujours vers le téléphone.', feet: 'Recule un peu : je ne vois pas tes pieds.', back: 'Reviens dans l’image, face au téléphone.' }, AGAIN = 8 /* s */;
+function Annonce() { let was = null, aimed = false, last = -99; return (t, v, busy) => { const say = k => { last = t; return SAY[k]; }, p = v.phase, fresh = p !== was; was = p; if (p === 'place') return fresh ? say('place') : !busy && t-last > AGAIN && /pieds/.test(v.text) ? say('feet') : ''; if (p === 'count' && !aimed) { aimed = true; return say('aim'); } return p === 'lost' && fresh ? say('back') : ''; }; }
+Annonce.SAY = SAY; g.Annonce = Annonce; Arbitre.whole = whole; g.Arbitre = Arbitre;
 })(typeof window !== 'undefined' ? window : globalThis);
