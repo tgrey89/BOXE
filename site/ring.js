@@ -41,6 +41,8 @@ function Ring(canvas, asset, meta, zones) { const T3 = g.THREE, V = a => new T3.
   function hall(dt) { uT.value += dt; mood *= Math.exp(-dt/1.1); uX.value += (Math.min(1, mood)-uX.value)*Math.min(1, dt*6); due -= dt*(5+38*Math.max(0, mood-.3)); while (due < 0) { due += .4+1.2*R1(); const p = seat(), i = nf = (nf+1)%NF; FL[i].l = 1; FL[i].s = .5+.8*R1(); fp.set(p, 3*i); } for (let i = 0; i < NF; i++) { const q = FL[i]; if (q.l > .02) q.l *= Math.exp(-dt/.075); else q.l = 0; fs[i] = q.l ? 1.5*q.s : 0; fc.set([.86, .93, 1, q.l], 4*i); } for (const k in fg.attributes) fg.attributes[k].needsUpdate = true; }
   function state(i, f, time) { const t = tag[i]; f.face.forEach((z, k) => t.uf.uA.value[k].set(z.swell, z.bruise, z.blood, z.flow)); t.us.uS.value = f.stain; t.ug.uS.value = f.gloves; t.skin.roughness = .6-.24*Math.min(1, time/70); }
   function hit(e, victim, time) { burst(e, e.zone >= 0 ? Math.max(.12*victim.face[e.zone].bruise, victim.face[e.zone].blood) : 0, Math.min(1, .35+time/60)); if (e.type === 'hit') mood = Math.min(1.4, mood+.45*e.pw); }
+  /* the public stays warm: 0 to 1 */
+  function warm(x) { mood = Math.max(mood, x); }
   /* the phone also has to watch the boxer: shadows are the last thing to go */
   function light(on) { sun.castShadow = on; }
   /* the boxer of the person is seen through, his gloves are not */
@@ -48,6 +50,6 @@ function Ring(canvas, asset, meta, zones) { const T3 = g.THREE, V = a => new T3.
   function clean() { ns_ = 0; spots.count = 0; D.forEach(d => { d.life = 0; }); mood = 0; }
   function pose(i, list) { list.forEach((b, k) => { men[i].bones[k].quaternion.set(...b.q); men[i].bones[k].position.set(...b.p); }); }
   let W = 0, H = 0, P_ = 0; function draw(w, h, dt, pr, blind) { if (w !== W || h !== H || pr !== P_) { P_ = pr; R.setPixelRatio(pr || 1); R.setSize(w, h, false); cam.aspect = w/h; cam.updateProjectionMatrix(); W = w; H = h; } uH.value = h*(pr || 1)/2/Math.tan(cam.fov*Math.PI/360); rain(dt); hall(dt); /* what stands between the camera and the boxers is not drawn */ for (const [o, x, z] of near) o.visible = !((x && x*cam.position.x > 2.6 && (!z || z*cam.position.z > 0)) || (z && z*cam.position.z > 2.6 && (!x || x*cam.position.x > 0))); if (!blind) R.render(sc, cam); }
-  return { pose, hit, state, clean, light, ghost, draw, cam, info: R.info }; }
+  return { pose, hit, state, warm, clean, light, ghost, draw, cam, info: R.info }; }
 g.Ring = Ring;
 })(typeof window !== 'undefined' ? window : globalThis);
