@@ -1,5 +1,7 @@
 /* ---- the eye of the live coach ----
-   Eye({ height }) -> { push(t, obs, R, W, H), state(), reset }
+   Eye({ height }) -> { push(t, obs, R, W, H, told), state(), reset }
+   told: the punches the network of gestures has just seen leaving (lib/lecture/joueur.js: { t, h, kind:
+   d | c | u, no }), if it runs. A punch it saw is believed even when the arm stays bent, and it names it.
    push: one reading of the network at instant t (s, any rate). obs {P, J, U} from Track; R: camera matrix
    (Scene.camera). Returns the punches just completed [{t, hand, kind, el, rise, lift, shift, drop, back,
    turn}].
@@ -24,7 +26,8 @@
     DEG = 180 / Math.PI,
     FPS = 30,
     KEEP = 1.6,
-    { AHEAD, REACH, SLIP, DEEP } = g.REGLAGES_COACH.oeil;
+    { AHEAD, REACH, SLIP, DEEP, TOLD, MOVE } = g.REGLAGES_COACH.oeil,
+    NAMES = { d: 'direct', c: 'crochet', u: 'uppercut' };
   const bend = (a, b, c) => Math.acos(clamp(dot(unit(sub(b, a)), unit(sub(c, b))), -1, 1)) * DEG;
   function Eye(opt = {}) {
     let L = [],
@@ -33,6 +36,8 @@
       med = null,
       meds = [],
       open = [],
+      hints = [],
+      taken = new Set(),
       leads = [],
       faint = [],
       zig = [0, 1].map(() => ({ lo: 9, hi: -9, t: 0, up: true }));
@@ -167,7 +172,8 @@
        its lowest, just before it goes up. up: fastest climb of the fist (cm in a tenth of a second), at:
        elbow at that instant, low: fist under the shoulder (cm, below 0), top: elbow at its highest (cm),
        slope: of the forearm while the fist is far out in front (deg, 90 = upright) */
-    const LATE = 0.27,
+    const around = (tp, h) => tp - h.t > TOLD[0] && tp - h.t < TOLD[1],
+      LATE = 0.27,
       HANG = -34 /* cm: a hand that hangs is not a punch */,
       high = (J, j) => (100 * (J[16 + j][1] - J[20 + j][1])) / scale,
       path = (e, k, j) => {
@@ -201,7 +207,9 @@
       };
     /* the network draws the same body for everybody; chin: under the head joint, checked on the solved
        figure */
-    function push(t, o, R, W, H) {
+    function push(t, o, R, W, H, told) {
+      if (told) hints.push(...told);
+      hints = hints.filter(h => t - h.t < KEEP + 1 || (taken.delete(h), false));
       const J = o.J.map(p => mul(M.tapp(R, p), scale));
       meds.push(median(o.U.slice(1, 9)));
       if (meds.length > 90) meds.shift();
@@ -293,18 +301,54 @@
       const out = [];
       if (L.length < 5 || t - L[0].t < 0.5) return out;
       const e = even();
-      for (const p of g.Boxing.armPeaks(e, FPS)) {
-        const tp = e.T - (e.n - 1 - p.frame) / FPS,
+      const peaks = g.Boxing.armPeaks(e, FPS),
+        at = f => e.T - (e.n - 1 - f) / FPS;
+      /* a punch the network saw and that no peak of the arm showed in time (bent arm, fist coming to the
+         camera): it is measured where the fist is the farthest from the shoulder */
+      for (const h of hints) {
+        if (h.no || taken.has(h) || e.T - h.t < TOLD[1] + LATE || at(0) > h.t + TOLD[0]) continue;
+        if (peaks.some(p => 'LR'.indexOf(p.hand) === h.h && around(at(p.frame), h))) continue;
+        let frame = -1,
+          far = 0,
+          least = 9;
+        for (let f = 0; f < e.n; f++) {
+          const d = len(sub(e.J[f][20 + h.h], e.J[f][16 + h.h]));
+          if (!around(at(f), h)) continue;
+          least = Math.min(least, d);
+          if (d > far) {
+            far = d;
+            frame = f;
+          }
+        }
+        /* the fist has to go somewhere, as for any punch */
+        if (frame < 0 || far - least < MOVE) {
+          taken.add(h);
+          continue;
+        }
+        const J = e.J[frame];
+        peaks.push({
+          frame,
+          hand: 'LR'[h.h],
+          el: 180 - bend(J[16 + h.h], J[18 + h.h], J[20 + h.h]),
+          only: h,
+        });
+      }
+      for (const p of peaks) {
+        const tp = at(p.frame),
           j = 'LR'.indexOf(p.hand);
-        if (!p.strong || tp - last[j] < 0.22 || high(e.J[p.frame], j) < HANG) continue;
-        if (e.T - tp < (p.el < 125 || high(e.J[p.frame], j) < -8 ? LATE : AHEAD)) {
+        /* the network tells a punch when it leaves, the arm is the longest a little later */
+        const seen = p.only || hints.find(h => !h.no && !taken.has(h) && h.h === j && around(tp, h));
+        if (p.only && tp - last[j] < 0.22) taken.add(p.only);
+        if ((!p.strong && !seen) || tp - last[j] < 0.22 || (!seen && high(e.J[p.frame], j) < HANG)) continue;
+        if (!p.only && e.T - tp < (p.el < 125 || high(e.J[p.frame], j) < -8 ? LATE : AHEAD)) {
           soon[j] = tp;
           break;
         }
         last[j] = tp;
         thrown.push(tp);
         const q = { t: tp, hand: p.hand, ...arm(e.J[p.frame], j), el: p.el, ...path(e, p.frame, j) };
-        q.kind = kindOf(q);
+        q.kind = seen ? NAMES[seen.kind] : kindOf(q);
+        if (seen) taken.add(seen);
         {
           const m = (a, b) => {
               const V = L.filter(s => s.along !== null && s.t >= tp + a && s.t <= tp + b).map(s => s.along);

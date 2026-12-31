@@ -593,6 +593,11 @@
   };
   let leave = () => home();
 
+  let GESTES = null;
+  fetch('combat/coups.json')
+    .then(r => (r.ok ? r.json() : null))
+    .then(w => (GESTES = w))
+    .catch(() => {});
   /* ---- session with the coach: lib/lecture/eye.js watches, lib/coach/session.js decides, lib/coach/voice.js speaks ---- */
   const snd = Sounds(),
     voice = Coach(snd, Voice(), 'voice/coach'),
@@ -781,6 +786,9 @@
       lock = awake();
       const p = athlete(),
         eye = Eye({ height: (p ? p.cm : +$('cm').value || 175) / 100 }),
+        /* the network of gestures sees the punches leave, the eye measures them. Taught on the light
+           reading only; without its weights the eye works alone */
+        seer = () => (GESTES && model.light ? Joueur(GESTES) : null),
         S = Session(
           {
             mode: cmode,
@@ -804,6 +812,7 @@
       let t0 = performance.now(),
         paused = null,
         hits = [],
+        sees = null,
         seenAt = -9,
         fps = 0,
         lap = 0,
@@ -846,6 +855,7 @@
             : Track.Tracker(model.run, W, H, f, false);
         }
         eye.reset();
+        sees = seer();
         tilt = [];
         n = 0;
       };
@@ -872,6 +882,7 @@
           t0 += performance.now() - paused;
           paused = null;
           eye.reset();
+          sees = seer();
           hits = [];
         }
         $('spa').textContent = v ? 'Reprendre' : 'Pause';
@@ -1038,7 +1049,10 @@
             if (l) tilt.push([l.tilt, l.roll]);
           }
           if (!q.wait) {
-            hits.push(...eye.push(t - (q.lag || 0), q, level(), W, H));
+            const tq = t - (q.lag || 0),
+              R = level();
+            if (sees) sees.push(tq, { ...q, size: [W, H] }, R);
+            hits.push(...eye.push(tq, q, R, W, H, sees ? sees.punches() : null));
             seenAt = t;
           }
           bones(g1, q, k, aim.k, view ? view.lead : 'L', body ? body.load : null);

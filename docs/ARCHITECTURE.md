@@ -39,7 +39,7 @@ posture.js : baissé, penché ou plus loin (pour joueur.js)
 
 ## Séance et analyse
 
-- Séance : `eye.js` regarde, `session.js` décide et choisit les phrases, `voice.js` parle, `dessins.js` montre, `app.js` relie. `tournage.js` : filmer des gestes dictés.
+- Séance : `joueur.js` et le réseau des gestes voient un coup partir, `eye.js` le mesure (et travaille seul si le réseau manque), `session.js` décide et choisit les phrases, `voice.js` parle, `dessins.js` montre, `app.js` relie. `tournage.js` : filmer des gestes dictés.
 - Analyse d'une vidéo : `model.js` et `pipeline.js`, puis `solve.js` (3D), `boxing.js` ou `run.js` (coups, foulées), `ecart.js` (la boule ne traverse pas le corps), `presence.js` (quand la personne sort de l'image), `viewer.js` (résultat). `viewer.js` est recopié tel quel par `outils/calibrer.js` : il garde ses propres petites fonctions.
 
 ## Outils communs, à prendre au lieu de recopier

@@ -77,7 +77,7 @@ function body(t, move, j, view) {
   }
   return J.map(p => [c * p[0] - s * p[2] + noise(), -p[1] + noise(), -(s * p[0] + c * p[2]) + noise()]);
 }
-const see = (move, j, fps, view) => {
+const see = (move, j, fps, view, told) => {
   const e = Eye({ height: 1.7 }),
     H = [];
   for (let t = 0; t < 2.8; t += 1 / fps)
@@ -88,6 +88,7 @@ const see = (move, j, fps, view) => {
         [1, 0, 0, 0, 1, 0, 0, 0, 1],
         1080,
         1920,
+        told && t >= told.t && t < told.t + 1 / fps ? [told] : null,
       ),
     );
   return H;
@@ -137,6 +138,40 @@ for (const move in HIT)
       wrong.length ? `mal lus ${wrong.length} : ${wrong[0]}` : '',
     );
   }
+/* with the network of gestes (lib/lecture/joueur.js): a bent punch it saw leaving is always measured,
+   once, and bears the name the network gave */
+for (const [move, kind, name] of [
+  ['hook', 'c', 'crochet'],
+  ['upper', 'u', 'uppercut'],
+  ['hook', 'u', 'uppercut'],
+]) {
+  const wrong = [];
+  for (const fps of [30, 15, 8])
+    for (const j of [0, 1])
+      for (const view of [0, 0.7, -0.7]) {
+        const H = see(move, j, fps, view, { t: 1.5, h: j, kind });
+        if (H.length !== 1 || H[0].hand !== 'LR'[j] || H[0].kind !== name)
+          wrong.push(fps + ' i/s ' + 'LR'[j] + view + ' : ' + H.map(q => q.hand + ' ' + q.kind).join(', '));
+      }
+  bad += !!wrong.length;
+  console.log(
+    wrong.length ? 'FAUX' : 'ok  ',
+    `${move} dit « ${name} » par le réseau : vu une fois`,
+    wrong[0] || '',
+  );
+}
+/* a punch the network withdrew (no) or a hand that did not move is not a punch */
+{
+  const none = see('hang', 0, 15, 0, { t: 1.5, h: 0, kind: 'd', no: true }).length,
+    still = see('hang', 1, 15, 0, { t: 0.6, h: 1, kind: 'c' }).length;
+  bad += !!(none || still);
+  console.log(
+    none || still ? 'FAUX' : 'ok  ',
+    'coup retiré par le réseau, ou main immobile : rien',
+    none,
+    still,
+  );
+}
 /* the first of two punches of a hand is not seen: the next one, a hook, must not be blamed as a short
    straight punch */
 for (const [name, hide, el, want] of [

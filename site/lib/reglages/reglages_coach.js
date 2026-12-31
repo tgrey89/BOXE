@@ -11,6 +11,11 @@
       REACH: 0.11, // m que le poing doit parcourir. + : moins de coups inventés, plus de coups manqués
       SLIP: 9, // cm de la tête de côté, début d'une esquive
       DEEP: 9, // cm vers le bas, début d'une rotative
+      // s entre le départ d'un coup dit par le réseau des gestes et le bras au plus long :
+      // [au plus tôt, au plus tard]
+      TOLD: [-0.1, 0.4],
+      // m que le poing doit parcourir quand seul le réseau a vu le coup. + : moins de coups inventés
+      MOVE: 0.08,
     },
 
     /* ---- Séries demandées ----

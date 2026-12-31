@@ -14,7 +14,7 @@ const Releve = require('./releve.js'),
   W = JSON.parse(fs.readFileSync(WEIGHTS || path.join(__dirname, '../../../site/combat/coups.json'))),
   KIND = { direct: 'd', crochet: 'c', uppercut: 'u' },
   /* s autour de l'instant relevé où un coup lu est le même coup : [avant, après] */
-  SAME = { coach: [0.6, 0.6], réseau: [0.55, 0.35] },
+  SAME = { coach: [0.6, 0.6], réseau: [0.55, 0.35], ensemble: [0.6, 0.6] },
   /* taille de l'image quand le carnet ne la dit pas, px */
   PICTURE = [720, 1280],
   sum = {},
@@ -22,8 +22,9 @@ const Releve = require('./releve.js'),
 for (const film of Releve(FILE)) {
   const c = film.carnet,
     eye = Eye({ height: 1.76 }),
+    eyes = Eye({ height: 1.76 }),
     j = Joueur(W, { axis: film.axe }),
-    seen = { coach: [], réseau: [] },
+    seen = { coach: [], réseau: [], ensemble: [] },
     told = [];
   for (const q of c.reads) {
     if (!q.q || q.q.wait || q.t < film.debut - 3) continue;
@@ -33,13 +34,16 @@ for (const film of Releve(FILE)) {
       seen.coach.push({ T: p.t - c.film, h: 'LR'.indexOf(p.hand), k: KIND[p.kind] });
     j.push(q.t, q.q, q.R);
     /* a punch is corrected after it was told: read at the end */
-    told.push(...j.punches());
+    const now = j.punches();
+    told.push(...now);
+    for (const p of eyes.push(q.t, JSON.parse(JSON.stringify(q.q)), q.R, size[0], size[1], now))
+      seen.ensemble.push({ T: p.t - c.film, h: 'LR'.indexOf(p.hand), k: KIND[p.kind] });
   }
   seen.réseau = told.filter(p => !p.no).map(p => ({ T: p.t - c.film, h: p.h, k: p.kind }));
   const line = [film.nom.padEnd(10)],
     both = film.coups.map(v => ({ v })),
     apart = [];
-  for (const who of ['coach', 'réseau']) {
+  for (const who of ['coach', 'réseau', 'ensemble']) {
     const used = new Set(),
       [a, b] = SAME[who];
     let see = 0,
