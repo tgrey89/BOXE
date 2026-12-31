@@ -1,0 +1,290 @@
+/* The look of the menus, for every page: poster type, red corner, blue corner. The colours come from the
+   photograph (img/boxeur.webp). Loaded after the <style> of the page: it has the last word */
+@font-face {
+  font-family: Anton;
+  src: url(img/anton.woff2) format('woff2');
+  font-display: swap;
+}
+:root {
+  --bg: #0b0d0e;
+  --card: #181c1e;
+  --line: #2c3336;
+  --ink: #f4efe6;
+  --dim: #abb0ad;
+  --red: #cf1f2b;
+  --blue: #0e5570;
+  --poster: Anton, 'Avenir Next Condensed', Impact, sans-serif;
+}
+/* menus only: during a session and in the results, --c keeps its meaning (left hand) */
+#home,
+#prof,
+#coa,
+#setup,
+#wait,
+#bil,
+#start {
+  --c: var(--ink);
+}
+h1,
+h2,
+#et {
+  font-family: var(--poster);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+}
+h2 {
+  font-size: 34px;
+  line-height: 1.12;
+  margin: 8px 0 10px;
+}
+button,
+.btn {
+  border-radius: 6px;
+}
+.big {
+  border-radius: 6px;
+}
+.go {
+  background: var(--red);
+  color: #fff;
+}
+#coa .go,
+#start .go,
+#end .go {
+  font: 400 24px/1.1 var(--poster);
+  letter-spacing: 0.02em;
+  min-height: 64px;
+}
+button:active,
+.btn:active,
+summary:active {
+  filter: brightness(1.2);
+}
+:focus-visible {
+  outline-color: #ffb23c;
+}
+input[type='number'],
+input[type='text'],
+select {
+  border-color: var(--line);
+  border-radius: 6px;
+}
+
+/* ---- the photograph, melted into the page ---- */
+.hero {
+  position: relative;
+  margin: -16px -16px 0;
+  height: min(56vh, 460px);
+  min-height: 330px;
+  background: url(img/boxeur.webp) 50% 18% / cover;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 16px;
+}
+#start .hero {
+  margin-top: calc(-16px - env(safe-area-inset-top));
+}
+@media (max-width: 359px) {
+  #home .hero {
+    margin: -12px -12px 0;
+    padding: 0 12px;
+  }
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgba(11, 13, 14, 0.35), transparent 22%, transparent 48%, var(--bg) 97%);
+}
+.hero > * {
+  position: relative;
+}
+.hero h1 {
+  font-size: min(29vw, 150px);
+  line-height: 0.98;
+  margin: 0;
+  letter-spacing: -0.005em;
+}
+.hero p {
+  margin: 6px 0 16px;
+  font-size: 17px;
+}
+.hero.low {
+  height: min(38vh, 320px);
+  min-height: 250px;
+  background-position: 50% 24%;
+  margin-bottom: 4px;
+}
+.hero.low h1 {
+  font-size: min(23vw, 120px);
+}
+
+/* ---- the two corners ---- */
+.corner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  min-height: 104px;
+  margin: 0 0 10px;
+  padding: 14px 16px;
+  text-align: left;
+  text-decoration: none;
+  color: #fff;
+  background: var(--red);
+}
+.corner.blue {
+  background: var(--blue);
+}
+.corner span {
+  display: block;
+  font: 400 40px/1.1 var(--poster);
+  letter-spacing: 0.01em;
+}
+.corner small,
+#cb.corner small {
+  display: block;
+  font:
+    400 15px/1.35 system-ui,
+    sans-serif;
+  opacity: 1;
+  margin-top: 4px;
+}
+#me {
+  align-items: flex-start;
+  text-align: left;
+  background: none;
+  border: 1px solid var(--line);
+  padding: 12px 16px;
+}
+.pair {
+  display: flex;
+  gap: 10px;
+}
+.pair > * {
+  flex: 1;
+}
+#home h2 {
+  font-size: 24px;
+  margin: 22px 0 10px;
+}
+
+/* ---- a choice among a few: every answer in sight ---- */
+.choice {
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  gap: 6px;
+  margin-top: 6px;
+}
+.choice button {
+  min-height: 48px;
+  padding: 6px 4px;
+  font-size: 15px;
+  line-height: 1.2;
+  color: var(--ink);
+  background: var(--card);
+}
+.choice button[aria-pressed='true'],
+.seg button[aria-pressed='true'] {
+  background: var(--ink);
+  color: #14100c;
+}
+.chosen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+label.f,
+.f {
+  position: relative;
+  margin-bottom: 16px;
+}
+.seg {
+  border-radius: 6px;
+}
+.seg button {
+  border-radius: 4px;
+}
+
+/* ---- what one reads once ---- */
+details {
+  border-top: 1px solid var(--line);
+}
+details:last-of-type {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 16px;
+}
+summary {
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 54px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::after {
+  content: '+';
+  font: 400 26px/1 var(--poster);
+  color: var(--dim);
+}
+details[open] > summary::after {
+  content: '–';
+}
+details > :last-child {
+  margin-bottom: 16px;
+}
+#start hr {
+  border: 0;
+  height: 18px;
+  margin: 0;
+}
+#start h2 {
+  margin-top: 26px;
+}
+#keep {
+  border-radius: 6px;
+}
+#keep input {
+  accent-color: var(--red);
+}
+#cgar figure {
+  border-radius: 6px;
+}
+#bar i {
+  background: var(--red);
+}
+a.quiet {
+  display: block;
+  padding: 12px 0;
+  color: var(--ink);
+}
+
+/* ---- in the ring ---- */
+#time,
+#mot,
+#big {
+  font-family: var(--poster);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+#end {
+  border-radius: 8px;
+  background: rgba(11, 13, 14, 0.95);
+}
+#end h2 {
+  font-size: 38px;
+  line-height: 1.1;
+}

@@ -110,3 +110,8 @@ Exemple complet : `Meneur.Sparring`. La brique `sparring.js` décide de la consi
 | mise en forme | `npx prettier --write fichier.js` (réglé dans `package.json`, rien à installer pour l'app) |
 
 Un essai qui modifie un fichier servi (`change` de `serveur.js`) échoue s'il ne trouve plus le texte à changer.
+
+**les menus**
+- `site/menu.css` : couleurs, titres, photo, cartes, pour les deux pages. Il passe après le `<style>` de la page.
+- `<select data-choice="3">` : `site/menu.js` en fait des boutons sur 3 colonnes. Le `<select>` garde la valeur, le reste du code n'y voit rien.
+- `--c` n'est redéfini que dans les menus : ailleurs, il désigne la main gauche.

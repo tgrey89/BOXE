@@ -8,10 +8,12 @@ const http = require('http'),
   LAB = path.join(__dirname, 'outils');
 const TYPE = {
   '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json',
   '.wasm': 'application/wasm',
   '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
   '.mp3': 'audio/mpeg',
 };
 /* the last three: an isolated page may calculate on several cores (site/sw.js does the same online) */

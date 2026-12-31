@@ -485,32 +485,15 @@
         margin: 0;
       }
     </style>
+    <link rel="stylesheet" href="menu.css" />
   </head>
   <body>
     <main id="start">
-      <h1>Combat</h1>
+      <div class="hero low"><h1>Combat</h1></div>
       <div id="err" role="alert" hidden></div>
       <p>Tes gestes dirigent ton boxeur, à gauche. L’autre se bat contre toi.</p>
-      <ul>
-        <li>Téléphone fixe, à 2 ou 3 m, écran vers toi</li>
-        <li>Corps entier dans l’image, bien éclairé</li>
-        <li>Le combat commence quand tu es face au téléphone, en garde</li>
-        <li>Face au téléphone, ou un peu de biais : frappe toujours dans la même direction</li>
-        <li>De la place autour de toi : tu vas bouger</li>
-        <li>
-          Garde haute pour bloquer, tête qui sort ou pas en arrière pour esquiver. En Facile et Normal, une
-          flèche montre où aller
-        </li>
-        <li>« Coudes ! » : il vise ton ventre. Serre les coudes, baisse les avant-bras ou décale-toi</li>
-        <li>Pour toucher au corps, frappe à hauteur du ventre</li>
-      </ul>
-      <p>
-        La barre verte est ton endurance. Trop de coups trop vite, ou des coups reçus, la vident : tu frappes
-        moins fort et tu encaisses moins bien. À zéro, ta vue vacille et tes coups ne font presque plus rien.
-        Si tu insistes, tu ne vois plus rien. Arrête de frapper et souffle.
-      </p>
       <label class="f"
-        >Adversaire<select id="lv">
+        >Adversaire<select id="lv" data-choice="4">
           <option value="0">Facile</option>
           <option value="1" selected>Normal</option>
           <option value="2">Difficile</option>
@@ -518,17 +501,11 @@
         </select></label
       >
       <label class="f"
-        >Style<select id="sty">
+        >Style<select id="sty" data-choice="3">
           <option value="" selected>Surprise</option>
         </select></label
       >
       <p id="styd" class="d">Tu le découvres en combattant.</p>
-      <label class="f"
-        >Couleurs<select id="cou">
-          <option value="moi" selected>Les miennes, vues par la caméra</option>
-          <option value="">Rouge contre bleu</option>
-        </select></label
-      >
       <label id="keep"
         ><input type="checkbox" id="ck" /><span
           >Enregistrer le combat<small
@@ -537,33 +514,71 @@
           ></span
         ></label
       >
-      <button id="go" class="big go">Commencer</button
-      ><button id="spa" class="big">Sparring : le coach te guide</button>
+      <p class="dim">Téléphone fixe, à 2 ou 3 m, écran vers toi, corps entier dans l’image.</p>
+      <button id="go" class="big go">Commencer</button>
+      <hr />
+      <button id="spa" class="corner blue"><span>Sparring</span><small>Le coach te guide</small></button>
       <p class="dim">
-        Trois rounds de deux minutes. Le coach annonce les coups et les esquives, l’adversaire te laisse faire
-        ou lance le coup à éviter. Chaque round finit par 35 secondes d’échange libre. Coups légers, pas de
-        K.-O.
+        Le coach annonce les coups et les esquives, l’adversaire te laisse faire ou lance le coup à éviter.
+        Trois rounds de deux minutes, 35 secondes d’échange libre à la fin de chacun. Pas de K.-O.
       </p>
       <label class="f"
-        >Main avant, pour le sparring<select id="av">
+        >Main avant<select id="av" data-choice="2">
           <option value="L" selected>Gauche (droitier)</option>
           <option value="R">Droite (gaucher)</option>
         </select></label
       >
-      <button id="cal" class="big">Étalonnage : 18 coups, une minute</button>
+      <h2>Étalonnage</h2>
       <p class="dim">
         Facultatif. À faire la première fois, si tu changes de place, ou si tes coups sont mal lus. L’app
         repère vers où tu frappes et te dit quels coups elle reconnaît.
       </p>
+      <button id="cal" class="big">Étalonner : 18 coups, une minute</button>
+      <details>
+        <summary>Comment jouer</summary>
+        <ul>
+          <li>Téléphone fixe, à 2 ou 3 m, écran vers toi</li>
+          <li>Corps entier dans l’image, bien éclairé</li>
+          <li>Le combat commence quand tu es face au téléphone, en garde</li>
+          <li>Face au téléphone, ou un peu de biais : frappe toujours dans la même direction</li>
+          <li>De la place autour de toi : tu vas bouger</li>
+          <li>
+            Garde haute pour bloquer, tête qui sort ou pas en arrière pour esquiver. En Facile et Normal, une
+            flèche montre où aller
+          </li>
+          <li>« Coudes ! » : il vise ton ventre. Serre les coudes, baisse les avant-bras ou décale-toi</li>
+          <li>Pour toucher au corps, frappe à hauteur du ventre</li>
+        </ul>
+        <p>
+          La barre verte est ton endurance. Trop de coups trop vite, ou des coups reçus, la vident : tu
+          frappes moins fort et tu encaisses moins bien. À zéro, ta vue vacille et tes coups ne font presque
+          plus rien. Si tu insistes, tu ne vois plus rien. Arrête de frapper et souffle.
+        </p>
+      </details>
+      <details>
+        <summary>Couleurs</summary>
+        <label class="f"
+          >Couleurs<select id="cou" data-choice="1">
+            <option value="moi" selected>Les miennes, vues par la caméra</option>
+            <option value="">Rouge contre bleu</option>
+          </select></label
+        >
+      </details>
+      <details>
+        <summary>À propos</summary>
+        <p class="dim">
+          Tout est calculé sur ton téléphone&nbsp;: l’image de la caméra n’est envoyée nulle part.
+        </p>
+        <p class="dim">La force est un repère de jeu, pas une mesure.</p>
+        <p class="dim">
+          Gestes des boxeurs : The data used in this project was obtained from mocap.cs.cmu.edu. The database
+          was created with funding from NSF EIA-0196217. Bruits : freesound.org, domaine public (kyles, TRP,
+          Mateusz_Chenc ; public : craigsmith, IENBA, kyles).
+        </p>
+        <p class="dim">Photo : Bruce Mars, StockSnap (CC0).</p>
+        <a class="quiet" href="../outils/combat/labo.html">Labo : tester la lecture des coups</a>
+      </details>
       <a class="btn big" href="./">Accueil</a>
-      <a class="btn big" href="../outils/combat/labo.html">Labo : tester la lecture des coups</a>
-      <p class="dim">Tout est calculé sur ton téléphone : l’image de la caméra n’est envoyée nulle part.</p>
-      <p class="dim">La force est un repère de jeu, pas une mesure.</p>
-      <p class="dim">
-        Gestes des boxeurs : The data used in this project was obtained from mocap.cs.cmu.edu. The database
-        was created with funding from NSF EIA-0196217. Bruits : freesound.org, domaine public (kyles, TRP,
-        Mateusz_Chenc ; public : craigsmith, IENBA, kyles).
-      </p>
       <p class="dim" id="ver"></p>
     </main>
     <main id="wait" hidden>
@@ -655,5 +670,6 @@
     <script src="lecture.js"></script>
     <script src="reprise.js"></script>
     <script src="arene.js"></script>
+    <script src="menu.js"></script>
   </body>
 </html>

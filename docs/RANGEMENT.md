@@ -7,7 +7,7 @@
 | `site/` | l'app, et rien d'autre : tout ce qui s'y trouve est en ligne | oui |
 | `site/lib/` | une brique par fichier, sans accès à l'écran (`page.js` excepté) ; les réglages dans `reglages.js` et `reglages_coach.js` | oui |
 | `site/combat/` | gestes, bruits et poids de lecture des coups du mode combat, fabriqués par `outils/combat/` (sauf les bruits) | oui |
-| `site/img/` | images de l'app, fabriquées par `outils/` | oui |
+| `site/img/` | images de l'app, fabriquées par `outils/` ; photo des menus (CC0) et police Anton (licence à côté) | oui |
 | `tests/` | `test_*` : cas simulés, lancés par `npm test` ; `mesure_*` : sur `donnees/` ; `essai_*` et `ecran.js` : dans un navigateur | oui |
 | `outils/` | commandes lancées à la main ; `voix/` : phrases du coach ; `reseaux/` et `leger/` : fabrication de `site/model` | oui |
 | `analyse_python/` | la voie lente en Python et son serveur | oui |

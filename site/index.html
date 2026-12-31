@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
   <head>
     <meta charset="utf-8" />
@@ -90,7 +90,7 @@
         background: var(--c);
         color: #04222a;
       }
-      button[aria-pressed="true"] {
+      button[aria-pressed='true'] {
         background: var(--c);
         color: #04222a;
       }
@@ -173,8 +173,8 @@
         color: var(--dim);
         margin-bottom: 12px;
       }
-      input[type="number"],
-      input[type="text"],
+      input[type='number'],
+      input[type='text'],
       select {
         display: block;
         width: 100%;
@@ -189,7 +189,7 @@
         border-radius: 12px;
         padding: 8px 10px;
       }
-      input[type="range"] {
+      input[type='range'] {
         flex: 1;
         width: 100%;
         min-width: 120px;
@@ -486,7 +486,7 @@
         background: none;
         color: var(--dim);
       }
-      .seg button[aria-pressed="true"] {
+      .seg button[aria-pressed='true'] {
         background: #2b3850;
         color: #fff;
       }
@@ -521,7 +521,7 @@
         border-bottom: 3px solid transparent;
         margin-bottom: -1px;
       }
-      .tabs button[aria-selected="true"] {
+      .tabs button[aria-selected='true'] {
         color: var(--ink);
         border-color: var(--c);
       }
@@ -944,7 +944,7 @@
       #sct {
         text-align: right;
       }
-      #sbox[data-phase="rest"] #stm {
+      #sbox[data-phase='rest'] #stm {
         font-size: 96px;
       }
       #sleft {
@@ -1088,12 +1088,12 @@
         flex: 0 1 84px;
         height: 84px;
       }
-      #sbox[data-eyes="0"]:not([data-guide="1"]) #sord {
+      #sbox[data-eyes='0']:not([data-guide='1']) #sord {
         top: 28%;
         height: min(34vh, 240px);
       }
       #sbox::after {
-        content: "";
+        content: '';
         position: absolute;
         inset: 0;
         pointer-events: none;
@@ -1154,16 +1154,16 @@
         }
       } /* while a dodge is shown: the series at the bottom, words at the top */
       @media (orientation: portrait) {
-        #sbox[data-guide="1"] #sord {
+        #sbox[data-guide='1'] #sord {
           top: auto;
           bottom: calc(84px + env(safe-area-inset-bottom));
           height: clamp(100px, 15vh, 124px);
         }
-        #sbox[data-guide="1"] #sver.mini {
+        #sbox[data-guide='1'] #sver.mini {
           top: calc(110px + env(safe-area-inset-top));
         }
-        #sbox[data-guide="1"] #sord ~ #snote,
-        #sbox[data-guide="1"][data-phase] #sord:empty ~ #snote {
+        #sbox[data-guide='1'] #sord ~ #snote,
+        #sbox[data-guide='1'][data-phase] #sord:empty ~ #snote {
           top: auto;
           bottom: calc(210px + env(safe-area-inset-bottom));
         }
@@ -1268,7 +1268,7 @@
       #sfeet[hidden] + #snote {
         bottom: calc(84px + env(safe-area-inset-bottom));
       }
-      #sbox:is([data-phase="place"], [data-phase="guard"], [data-phase="round"]) #sord:empty ~ #snote {
+      #sbox:is([data-phase='place'], [data-phase='guard'], [data-phase='round']) #sord:empty ~ #snote {
         bottom: auto;
         top: calc(110px + env(safe-area-inset-top));
       }
@@ -1361,7 +1361,7 @@
         #snote {
           bottom: calc(160px + env(safe-area-inset-bottom));
         }
-        #sbox:is([data-phase="place"], [data-phase="guard"], [data-phase="round"]) #sord:empty ~ #snote {
+        #sbox:is([data-phase='place'], [data-phase='guard'], [data-phase='round']) #sord:empty ~ #snote {
           top: calc(88px + env(safe-area-inset-top));
         }
       }
@@ -1377,14 +1377,14 @@
         #stm {
           font-size: 60px;
         }
-        #sbox[data-phase="rest"] #stm {
+        #sbox[data-phase='rest'] #stm {
           font-size: 96px;
         }
         #sct {
           text-align: left;
         }
         #sord,
-        #sbox[data-eyes="0"] #sord {
+        #sbox[data-eyes='0'] #sord {
           top: auto;
           bottom: calc(10px + env(safe-area-inset-bottom));
           left: calc(10px + env(safe-area-inset-left));
@@ -1446,7 +1446,7 @@
         #sbox #sord ~ #snote.long {
           font-size: 22px;
         }
-        #sbox[data-phase]:not([data-phase="round"]) #sord ~ #snote.long {
+        #sbox[data-phase]:not([data-phase='round']) #sord ~ #snote.long {
           max-width: calc(100% - 136px);
         }
         #sver {
@@ -1494,11 +1494,11 @@
         background: var(--c);
         color: #04222a;
       }
-      #sbar #svo[aria-pressed="true"] {
+      #sbar #svo[aria-pressed='true'] {
         background: rgba(30, 40, 58, 0.92);
         color: var(--ink);
       }
-      #sbar #svo[aria-pressed="false"] {
+      #sbar #svo[aria-pressed='false'] {
         color: var(--dim);
         text-decoration: line-through;
       }
@@ -1608,29 +1608,37 @@
         text-align: left;
       }
     </style>
+    <link rel="stylesheet" href="menu.css" />
   </head>
   <body>
     <main>
       <div id="err" role="alert" hidden></div>
       <section id="home">
-        <h1>Boxe et course en 3D</h1>
-        <p class="dim">Téléphone fixe, à 2 ou 3 m, corps entier, bien éclairé.</p>
+        <div class="hero">
+          <h1>Boxe 3D</h1>
+          <p>Frappe devant ton téléphone. Il te voit en 3D.</p>
+        </div>
+        <a id="cbt" class="btn corner" href="combat.html"
+          ><span>Combat</span><small>Tes gestes dirigent ton boxeur. Match, ou sparring guidé</small></a
+        >
+        <button id="cb" class="corner blue">
+          <span>Coach</span><small id="cbs">Il annonce les coups, te regarde et te corrige</small>
+        </button>
         <button id="me" class="big">
           <span id="mt1">Créer mon profil</span
           ><small id="mt2">Mesure tes proportions une fois, face caméra</small>
         </button>
-        <button id="cb" class="big go two2">
-          <span>Séance avec coach vocal</span><small id="cbs">Il annonce, il regarde, il corrige</small>
-        </button>
-        <a id="cbt" class="btn big two2" href="combat.html"
-          ><span>Combat</span><small>Tes gestes dirigent un boxeur : combat, ou sparring guidé par le coach</small></a
-        >
-        <label class="btn big file"
-          >Filmer et analyser<input id="cam" type="file" accept="video/*" capture="environment"
-        /></label>
-        <label class="btn big file">Choisir une vidéo<input id="pick" type="file" accept="video/*" /></label>
+        <h2>Analyser une vidéo</h2>
+        <p class="dim">Boxe ou course. Téléphone fixe, à 2 ou 3 m, corps entier, bien éclairé.</p>
+        <div class="pair">
+          <label class="btn big file"
+            >Filmer<input id="cam" type="file" accept="video/*" capture="environment"
+          /></label>
+          <label class="btn big file">Choisir<input id="pick" type="file" accept="video/*" /></label>
+        </div>
         <p class="dim" id="ms"></p>
-        <p class="dim">Tout est calculé sur ton téléphone : la vidéo n’est envoyée nulle part.</p>
+        <p class="dim">Tout est calculé sur ton téléphone&nbsp;: la vidéo n’est envoyée nulle part.</p>
+        <p class="dim">Photo : Bruce Mars, StockSnap (CC0).</p>
         <p class="dim" id="ver"></p>
       </section>
       <section id="prof" hidden>
@@ -1727,36 +1735,56 @@
         <button class="big" id="mst">Arrêter</button>
       </section>
       <section id="coa" hidden>
-        <h2>Séance avec coach vocal</h2>
+        <h2>Séance avec le coach</h2>
         <p class="dim">Pose le téléphone face à toi, à 3 m, à hauteur de poitrine. Monte le son.</p>
         <div class="seg" id="cmode">
           <button data-m="guide">Dirigée</button><button data-m="libre">Libre</button>
         </div>
         <p class="dim" id="cmt"></p>
         <label class="f"
-          >Niveau<select id="clev">
+          >Niveau<select id="clev" data-choice="3">
             <option value="1">Débutant</option>
             <option value="2">Intermédiaire</option>
             <option value="3">Avancé</option>
           </select></label
         >
-        <div class="two">
+        <label class="f"
+          >Rounds<select id="crd" data-choice="6">
+            <option>1</option>
+            <option>2</option>
+            <option>3</option>
+            <option>4</option>
+            <option>5</option>
+            <option>6</option>
+          </select></label
+        ><label class="f"
+          >Durée<select id="cwk" data-choice="3">
+            <option value="60">1 min</option>
+            <option value="120">2 min</option>
+            <option value="180">3 min</option>
+          </select></label
+        ><label class="f"
+          >Repos<select id="crs" data-choice="2">
+            <option value="30">30 s</option>
+            <option value="60">1 min</option>
+          </select></label
+        >
+        <details>
+          <summary>Réglages du coach</summary>
           <label class="f"
-            >Main avant<select id="cside">
+            >Main avant<select id="cside" data-choice="3">
               <option value="auto">Automatique</option>
               <option value="L">Gauche</option>
               <option value="R">Droite (gaucher)</option>
             </select></label
           ><label class="f"
-            >Le coach attaque<select id="cdod">
+            >Le coach attaque<select id="cdod" data-choice="2">
               <option value="1">Oui, j’esquive</option>
               <option value="0">Non</option>
             </select></label
           >
-        </div>
-        <div class="two">
           <label class="f"
-            >Le coach surveille<select id="cfoc">
+            >Le coach surveille<select id="cfoc" data-choice="1">
               <option value="all">Tout</option>
               <option value="pro">Programme : un objectif par round</option>
               <option value="guard">Garde classique</option>
@@ -1764,51 +1792,30 @@
               <option value="punch">Qualité des coups</option>
             </select></label
           ><label class="f"
-            >Exigence<select id="cstr">
+            >Exigence<select id="cstr" data-choice="3">
               <option value="1">Souple</option>
               <option value="2">Normale</option>
               <option value="3">Stricte</option>
             </select></label
           >
-        </div>
-        <p class="dim" id="cft"></p>
-        <div id="cgar" hidden>
-          <figure class="good">
-            <i></i>
-            <figcaption>Poings aux pommettes, coudes devant les côtes, avant-bras presque droits</figcaption>
-          </figure>
-          <figure>
-            <i></i>
-            <figcaption>Coudes décollés : les côtes sont ouvertes</figcaption>
-          </figure>
-          <figure>
-            <i></i>
-            <figcaption>Mains basses : le menton est ouvert</figcaption>
-          </figure>
-        </div>
-        <div class="two">
-          <label class="f"
-            >Rounds<select id="crd">
-              <option>1</option>
-              <option>2</option>
-              <option>3</option>
-              <option>4</option>
-              <option>5</option>
-              <option>6</option>
-            </select></label
-          ><label class="f"
-            >Durée<select id="cwk">
-              <option value="60">1 min</option>
-              <option value="120">2 min</option>
-              <option value="180">3 min</option>
-            </select></label
-          ><label class="f"
-            >Repos<select id="crs">
-              <option value="30">30 s</option>
-              <option value="60">1 min</option>
-            </select></label
-          >
-        </div>
+          <p class="dim" id="cft"></p>
+          <div id="cgar" hidden>
+            <figure class="good">
+              <i></i>
+              <figcaption>
+                Poings aux pommettes, coudes devant les côtes, avant-bras presque droits
+              </figcaption>
+            </figure>
+            <figure>
+              <i></i>
+              <figcaption>Coudes décollés : les côtes sont ouvertes</figcaption>
+            </figure>
+            <figure>
+              <i></i>
+              <figcaption>Mains basses : le menton est ouvert</figcaption>
+            </figure>
+          </div>
+        </details>
         <button class="big go" id="cgo">Commencer</button
         ><button class="big" id="cblind">Sans caméra : la voix seule</button>
         <p class="dim" id="cno" role="status" hidden></p>
@@ -1986,5 +1993,6 @@
     <script src="image.js"></script>
     <script src="dessins.js"></script>
     <script src="app.js"></script>
+    <script src="menu.js"></script>
   </body>
 </html>
