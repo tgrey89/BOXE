@@ -3,7 +3,7 @@
 // relative to the line of the forearm
 const fs = require('fs');
 (0, eval)(fs.readFileSync((process.env.L || __dirname + '/../site/lib/') + 'body.js', 'utf8'));
-for (const f of ['m3', 'swing', 'scene', 'solve', 'boxing', 'pipeline', 'track', 'target'])
+for (const f of ['m3', 'swing', 'scene', 'solve', 'boxing', 'ecart', 'pipeline', 'track', 'target'])
   require((process.env.L || __dirname + '/../site/lib/') + f + '.js');
 const M = globalThis.M3 || global.M3,
   { add, sub, mul, dot, len, unit } = M,

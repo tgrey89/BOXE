@@ -4,6 +4,7 @@ const cp = require('child_process'),
 Promise.all(
   [
     'ball',
+    'ecart',
     'arm',
     'coups',
     'esquive',

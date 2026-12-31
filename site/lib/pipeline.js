@@ -110,14 +110,25 @@
           const hook = mul(ball.foot, k),
             at = ball.at.map(p => mul(p, k)),
             L = ball.L * k;
-          return { hook, at, u: at.map(p => mul(add(p, mul(hook, -1)), 1 / L)), s0: L, s1: L, r: BALL_R * k };
+          return {
+            hook,
+            at,
+            u: at.map(p => mul(add(p, mul(hook, -1)), 1 / L)),
+            s0: L,
+            s1: L,
+            r: BALL_R * k,
+            seen: ball.seen,
+          };
         },
         ks = [];
       for (let q = 0.84; q <= 1.341; q += 0.02) ks.push(q);
       bag = put(g.Boxing.fitDistance(S, put, ks, hits));
       calm();
+      bag = g.Ecart.ball(S.result().kp, bag, hits, fps);
       hd = g.Boxing.contact(S, bag, 1, hits, fps);
       r = S.result();
+      /* the arms have moved: once more, with the fists */
+      bag = g.Ecart.ball(r.kp, bag, hits, fps, g.Boxing.tips(r.kp, hd));
     } else if (given) hits = given;
     else {
       hits = g.Boxing.find(r.kp, fps, bag, 1, q.onsets || [], vis, obs);

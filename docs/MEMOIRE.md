@@ -134,6 +134,9 @@ Les noms en majuscules (`LUNGE`, `LEVELS`, `STRICT`...) sont des réglages : `si
 - Type de coup : sur BoxingVI, environ 77 % de coups bien nommés pour le meilleur modèle connu. À comparer au nôtre, sur un autre film que celui qui a servi à régler.
 - Piste trouvée avec le mode combat : lu à l'image dans les 0,2 s avant le départ du bras, l'uppercut plonge à plus de 18 cm sous l'épaule, le crochet s'écarte de plus de 10 cm, le direct ni l'un ni l'autre. 25 justes sur 26 sur le premier film, qui a servi à trouver ces seuils : à confirmer sur un autre.
 
+- Version 3.6, punching-ball (`lib/ecart.js`) : la boule traversait la tête quand elle revenait. Sa place dans l'image est juste, sa distance non : seule la distance est corrigée. Boule vue par la caméra : devant le corps ; cachée : derrière. Un coup n'est compté que si la boule repart. Un film de 13 s, de profil : 15 coups sur 15, 0 inventé (1 avant), 0 image traversée (4 avant). De dos : seulement simulé.
+- Sac lourd : les poings ne le traversent pas ; tête et buste ne sont pas contrôlés (aucun cas vu dans `donnees/sac.json`).
+
 ## Pistes
 
 - Vidéo à 60 ou 120 images/s, correction à la main, historique et comparaison, export, premier résultat rapide, corrections de la 3D en direct, manches longues.

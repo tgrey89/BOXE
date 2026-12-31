@@ -33,6 +33,8 @@
   const hands = bare => {
     HAND = bare ? HANDS.bare : HANDS.glove;
   };
+  /* end of each fist, hd: directions of the hands */
+  const tips = (kp, hd) => kp.map((k, t) => [0, 1].map(j => add(k[9 + j], mul(hd[t][j], HAND.mid))));
   const gloves = kp =>
     kp.map(k => [0, 1].map(j => add(k[9 + j], mul(unit(sub(k[9 + j], k[7 + j])), HAND.mid))));
   /* Savitzky-Golay derivative, cubic, window ~ 1/6 s */
@@ -251,8 +253,8 @@
      is a punch that landed.
      ang[T]: lean of the pole, side: +1 when the athlete stands on the left of the picture. The hand is the
      one that is nearest to the ball on the picture */
-  // fist-ball distance in radii, arm in arm lengths, place of the ball (deg), kick
-  const HIT = { near: 1.9, out: 0.55, back: -5, heard: 0.8 / DEG };
+  // fist-ball distance in radii, arm in arm lengths, place of the ball (deg), kick, way made after it (rad)
+  const HIT = { near: 1.9, out: 0.55, back: -5, heard: 0.8 / DEG, leave: 0.01 };
   // change of speed per image at 30 images/s; (2 pi / 32 images)^2, period of the stand
   const PUSH = (1.4 * Math.PI) / 180;
   function ballHits(kp, fps, ball, obs, onsets) {
@@ -311,7 +313,13 @@
         out: Math.max(...L.map(q => len(sub(obs.J[q][20 + j], obs.J[q][16 + j])))) / Lm[j],
       };
     };
+    /* a ball that was struck leaves; one that keeps coming was slipped, or met the guard */
+    const leaves = t => {
+      const d = Math.round(2 * s);
+      return around(t, -1, 3).some(k => k + d < T && x[k + d] - x[k] > HIT.leave);
+    };
     const add_ = (t, tt, heard, kick_) => {
+      if (t < T - 5 * s && !leaves(t)) return;
       const { j, d, out: far } = hand(t);
       /* pushed and heard at once: the fist may be hidden by the body, its place is then only a guess */
       const lax = heard && kick_ > PUSH ? 1.35 : 1;
@@ -596,15 +604,15 @@
       });
     }
     /* what contact added to the seen movement comes and goes smoothly; exact at the instant of each hit */
-    {
+    const settle = sig => {
       const kp = S.result().kp;
       for (const j of [0, 1]) {
         const hold = punches.filter(p => p.at !== undefined && 'LR'[j] === p.hand).map(p => p.at),
           d = kp.map((K, t) => sub(K[9 + j], before[t][9 + j])),
           e = kp.map((K, t) => sub(K[7 + j], before[t][7 + j])),
           w = d.map(() => 1),
-          sd = M.smooth(d, w, 1.5 * s30),
-          se = M.smooth(e, w, 1.5 * s30),
+          sd = M.smooth(d, w, sig * s30),
+          se = M.smooth(e, w, sig * s30),
           res = hold.map(h => [h, sub(d[h], sd[h]), sub(e[h], se[h])]);
         for (let t = 0; t < T; t++) {
           if (len(d[t]) < 0.002 && len(sd[t]) < 0.002) continue;
@@ -626,7 +634,8 @@
           S.setArm(t, 'LR'[j], W_, sub(v, mul(u, dot(v, u))));
         }
       }
-    }
+    };
+    settle(1.5);
     /* a fist never goes through the target */
     const dirs = () => {
       const kp = S.result().kp;
@@ -681,6 +690,9 @@
         });
       }
     }
+    /* pushed out of the ball on one image and not on the next, the arm would jump; what this gives back,
+       the ball leaves it (lib/ecart.js) */
+    if (bag.at) settle(2);
     return dirs();
   }
   /* ---- hidden arms ----
@@ -1148,6 +1160,7 @@
     return { metrics, observations };
   }
   g.Boxing = {
+    tips,
     calm,
     hands,
     gloves,

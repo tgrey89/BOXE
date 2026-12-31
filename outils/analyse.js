@@ -8,7 +8,19 @@
 const fs = require('fs'),
   cp = require('child_process'),
   ort = require('onnxruntime-node');
-for (const f of ['m3', 'swing', 'scene', 'solve', 'track', 'boxing', 'pipeline', 'shape', 'foot', 'run'])
+for (const f of [
+  'm3',
+  'swing',
+  'scene',
+  'solve',
+  'track',
+  'boxing',
+  'ecart',
+  'pipeline',
+  'shape',
+  'foot',
+  'run',
+])
   require('../site/lib/' + f + '.js');
 for (const x of ['ffprobe', 'ffmpeg'])
   if (cp.spawnSync(x, ['-version']).error) {
