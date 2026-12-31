@@ -1,6 +1,7 @@
 /* leaving the picture: cut off at the end, filled in the middle, and a head that goes out during a punch
    changes nothing. node tests/test_presence.js */
-for (const f of ['m3', 'presence']) require('../site/lib/' + f + '.js');
+const BRIQUE = require('../outils/briques.js');
+for (const f of ['m3', 'presence']) require(BRIQUE(f));
 let bad = 0;
 const ok = (n, x, d = '') => {
   bad += !x;

@@ -51,10 +51,10 @@ const srv = serve({
   const h = await get('/', 'HEAD');
   ok('HEAD sans contenu', h.code === 200 && h.n === 0);
   ok('fichier ajouté par un essai', (await get('/x')).code === 200);
-  ok('fichier changé par un essai', (await get('/app.js')).t.startsWith('/*essai*/'));
+  ok('fichier changé par un essai', (await get('/pages/app.js')).t.startsWith('/*essai*/'));
   const quiet = console.error;
   console.error = () => {};
-  ok('essai qui ne change rien : refusé', (await get('/arene.js')).code === 500);
+  ok('essai qui ne change rien : refusé', (await get('/pages/arene.js')).code === 500);
   console.error = quiet;
   ok('nom hérité refusé', (await get('/constructor')).code === 404);
   srv.close();

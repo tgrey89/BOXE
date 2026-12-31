@@ -1,6 +1,7 @@
 /* ball on a sprung pole: simulated pendulum seen by a camera, struck at known times to the right, to the
    left, away, and at an angle. Place, distance and punches must be found again. node tests/test_ball.js */
-for (const f of ['m3', 'swing', 'scene', 'boxing']) require('../site/lib/' + f + '.js');
+const BRIQUE = require('../outils/briques.js');
+for (const f of ['m3', 'swing', 'scene', 'boxing']) require(BRIQUE(f));
 let bad = 0;
 const W = 360,
   H = 640,

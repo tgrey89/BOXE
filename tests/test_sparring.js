@@ -1,10 +1,11 @@
 /* the guided sparring without a browser: the lesson alone, then in the ring with the real engine and a
    simulated pupil. node tests/test_sparring.js */
+const BRIQUE = require('../outils/briques.js');
 const fs = require('fs'),
   S = __dirname + '/../site/';
 for (const f of ['m3', 'souffle', 'adversaire', 'combat', 'gestes', 'joueur', 'meneur', 'sparring'])
-  require(S + 'lib/' + f + '.js');
-(0, eval)(fs.readFileSync(S + 'lib/body.js', 'utf8').replace('var BODY', 'globalThis.BODY'));
+  require(BRIQUE(f));
+(0, eval)(fs.readFileSync(S + 'lib/commun/body.js', 'utf8').replace('var BODY', 'globalThis.BODY'));
 let bad = 0;
 const ok = (n, x, d = '') => {
   bad += !x;
@@ -178,7 +179,7 @@ const b = fs.readFileSync(S + 'combat/clips.bin'),
 /* the words: at the quick levels every punch has its kind and its hand (sparring filmed on 31/12/2026:
    « Crochet, droite » was done as a right hook) */
 {
-  require(S + 'lib/session.js');
+  require(S + 'lib/coach/session.js');
   const { BOOK, DODGE, spell } = Session,
     odd = [];
   for (const lv of [2, 3])

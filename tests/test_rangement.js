@@ -12,7 +12,15 @@ const no = (rule, L) => {
   } else console.log('ok  ', rule);
 };
 const git = a =>
-  cp.execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1e8 }).split('\0').filter(Boolean);
+  cp
+    .execFileSync('git', a, {
+      cwd: ROOT,
+      encoding: 'utf8',
+      maxBuffer: 1e8,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    })
+    .split('\0')
+    .filter(Boolean);
 let F;
 try {
   F = git(['ls-files', '-z', '--cached', '--others', '--exclude-standard']).filter(f =>
@@ -67,7 +75,7 @@ no(
 const text = F.filter(
   f =>
     /\.(js|py|sh|md|json|html|bat|yml)$/.test(f) &&
-    !/^site\/(ort|three|lib\/body)/.test(f) &&
+    !/^site\/(ort|rendu\/three|lib\/commun\/body)/.test(f) &&
     f !== 'tests/test_rangement.js',
 );
 no(
@@ -97,7 +105,27 @@ no(
   'chaque script chargé existe, une seule fois',
   each(L => L.filter((s, i) => !fs.existsSync(path.join(ROOT, 'site', s)) || L.indexOf(s) !== i)),
 );
-const code = F.filter(f => /^site\/(lib\/)?\w+\.js$/.test(f) && f !== 'site/lib/body.js'),
+/* where things go in site/: pages and what a browser wants at the top, the rest by theme */
+const SITE = ['index.html', 'combat.html', 'menu.css', 'sw.js', 'lecteur.js'],
+  DIRS = ['pages', 'camera', 'rendu', 'lib', 'model', 'ort', 'combat', 'voice', 'img'],
+  THEMES = ['reglages', 'reseau', 'lecture', 'jeu', 'coach', 'commun'],
+  LEARN = ['gestes', 'squelette', 'modeles'];
+no(
+  'site/ rangé par thème (docs/RANGEMENT.md)',
+  F.filter(f => f.startsWith('site/')).filter(f => {
+    const p = f.split('/');
+    if (p.length === 2) return !SITE.includes(p[1]);
+    if (!DIRS.includes(p[1])) return true;
+    return p[1] === 'lib' && (p.length !== 4 || !THEMES.includes(p[2]));
+  }),
+);
+no(
+  'outils/apprentissage/ : un dossier par réseau',
+  F.filter(f => f.startsWith('outils/apprentissage/')).filter(f => !LEARN.includes(f.split('/')[2])),
+);
+const code = F.filter(
+    f => /^site\/(lib\/\w+\/|pages\/|camera\/|rendu\/)?\w+\.js$/.test(f) && f !== 'site/lib/commun/body.js',
+  ),
   used = new Set([...Object.values(loads).flat(), 'sw.js', 'lecteur.js']);
 no(
   'chaque script de site/ sert à une page',
@@ -105,16 +133,16 @@ no(
 );
 /* a brick says what it needs: './x.js' required for the tests, g.X in its code */
 const home = {};
-for (const f of [...code.filter(f => f.startsWith('site/lib/')), 'site/lib/body.js'])
+for (const f of [...code.filter(f => f.startsWith('site/lib/')), 'site/lib/commun/body.js'])
   for (const m of read(f).matchAll(/(?:\bg\.|^var |^const |\()([A-Z]\w*) ?= ?/gm))
     home[m[1]] = home[m[1]] || f.slice(5);
-const bricks = L => L.filter(s => s.startsWith('lib/') && s !== 'lib/body.js');
+const bricks = L => L.filter(s => s.startsWith('lib/') && s !== 'lib/commun/body.js');
 no(
   'une brique est chargée après celles dont elle a besoin',
   each(L =>
     bricks(L).flatMap(s =>
-      [...read('site/' + s).matchAll(/'\.\/(\w+\.js)'/g)]
-        .map(m => 'lib/' + m[1])
+      [...read('site/' + s).matchAll(/'\.(\.\/\w+)?\/(\w+\.js)'/g)]
+        .map(m => 'lib/' + (m[1] ? m[1].slice(2) : s.split('/')[1]) + '/' + m[2])
         .filter(n => !L.slice(0, L.indexOf(s)).includes(n))
         .map(n => s + ' avant ' + n),
     ),
@@ -138,7 +166,7 @@ const bare = l =>
     .replace(/\/(?:[^/\\]|\\.)+\/\w*/g, '');
 no(
   'lignes de 110 colonnes au plus, longs textes à part',
-  F.filter(f => /\.js$/.test(f) && !/^site\/(ort|three|lib\/body)/.test(f)).flatMap(f =>
+  F.filter(f => /\.js$/.test(f) && !/^site\/(ort|rendu\/three|lib\/commun\/body)/.test(f)).flatMap(f =>
     read(f)
       .split(/\r?\n/)
       .map((l, i) => (l.length > 110 && bare(l).length > 110 ? f + ':' + (i + 1) : ''))
@@ -148,13 +176,13 @@ no(
 /* one place for what everybody uses. viewer.js is copied as a whole into the page that is given away: it
    keeps its own */
 const ONCE = [
-    [/=\s*\(\w+, \w+, \w+\) =>\s*Math\.max\(\w+, Math\.min\(/, 'M3.clamp', ['site/lib/m3.js']],
-    [/\* \(3 - 2 \* \w+\)/, 'M3.ease', ['site/lib/m3.js']],
-    [/Math\.atan2\(Math\.sin\(/, 'M3.wrap', ['site/lib/m3.js']],
-    [/\.getUserMedia\(/, 'askCamera', ['site/image.js']],
-    [/localStorage/, 'Page.Store', ['site/lib/page.js', 'site/lib/model.js']],
+    [/=\s*\(\w+, \w+, \w+\) =>\s*Math\.max\(\w+, Math\.min\(/, 'M3.clamp', ['site/lib/commun/m3.js']],
+    [/\* \(3 - 2 \* \w+\)/, 'M3.ease', ['site/lib/commun/m3.js']],
+    [/Math\.atan2\(Math\.sin\(/, 'M3.wrap', ['site/lib/commun/m3.js']],
+    [/\.getUserMedia\(/, 'askCamera', ['site/camera/image.js']],
+    [/localStorage/, 'Page.Store', ['site/lib/commun/page.js', 'site/lib/reseau/model.js']],
   ],
-  ours = code.filter(f => f !== 'site/viewer.js');
+  ours = code.filter(f => f !== 'site/rendu/viewer.js');
 no(
   'pas de fonction commune recopiée',
   ONCE.flatMap(([re, name, ok]) =>
@@ -162,8 +190,8 @@ no(
   ),
 );
 /* a setting has one home: reglages.js for the fight, reglages_coach.js for the session */
-require('../site/lib/reglages.js');
-require('../site/lib/reglages_coach.js');
+require('../site/lib/reglages/reglages.js');
+require('../site/lib/reglages/reglages_coach.js');
 no(
   'un réglage ne s’écrit que dans son fichier de réglages',
   ours
@@ -191,11 +219,15 @@ let old = null,
 try {
   if (git(['rev-parse', '--abbrev-ref', 'HEAD']).join('').trim() !== 'main') throw Error('autre branche');
   moved = git(['diff', '-z', '--name-only', 'origin/main', '--', 'site']);
-  old = number(git(['show', 'origin/main:site/lib/version.js']).join(''));
+  /* before version 3.10 the bricks were not sorted by theme */
+  for (const at of ['commun/', ''])
+    try {
+      old = old || number(git(['show', 'origin/main:site/lib/' + at + 'version.js']).join(''));
+    } catch (e) {}
 } catch (e) {}
 no(
-  'nouveau numéro dans site/lib/version.js quand site/ change',
-  old && old === number(fs.readFileSync(path.join(ROOT, 'site/lib/version.js'), 'utf8')) ? moved : [],
+  'nouveau numéro dans site/lib/commun/version.js quand site/ change',
+  old && old === number(fs.readFileSync(path.join(ROOT, 'site/lib/commun/version.js'), 'utf8')) ? moved : [],
 );
 no(
   'chaque test est lancé par npm test',

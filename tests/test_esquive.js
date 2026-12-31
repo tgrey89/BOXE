@@ -1,8 +1,9 @@
 /* slips and rolls of a simulated boxer who answers with a punch, read on the picture only: right side,
    roll told from slip, and punches alone taken for a dodge. node tests/test_esquive.js */
-for (const f of ['m3', 'boxing', 'eye']) require('../site/lib/' + f + '.js');
+const BRIQUE = require('../outils/briques.js');
+for (const f of ['m3', 'boxing', 'eye']) require(BRIQUE(f));
 Eye.NOSE = 24;
-const { Boxer } = require('../outils/leger/boxeur.js');
+const { Boxer } = require('../outils/apprentissage/squelette/boxeur.js');
 let bad = 0,
   s = 5;
 const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647,

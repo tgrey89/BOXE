@@ -1,10 +1,11 @@
 /* the light network of the live session, without a camera: depth found again on simulated punches, one
    reading a picture, person lost and found */
+const BRIQUE = require('../outils/briques.js');
 const fs = require('fs'),
   path = require('path');
-for (const f of ['m3', 'swing', 'scene', 'boxing', 'eye', 'leger']) require('../site/lib/' + f + '.js');
+for (const f of ['m3', 'swing', 'scene', 'boxing', 'eye', 'leger']) require(BRIQUE(f));
 Eye.NOSE = 24;
-const { Boxer } = require('../outils/leger/boxeur.js'),
+const { Boxer } = require('../outils/apprentissage/squelette/boxeur.js'),
   M = M3;
 let bad = 0,
   s = 5;
@@ -13,7 +14,7 @@ const ok = (n, v, x = '') => {
     console.log(v ? 'ok  ' : 'FAUX', n, x);
   },
   rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-const model = fs.readFileSync(path.join(__dirname, '../site/lib/model.js'), 'utf8'),
+const model = fs.readFileSync(path.join(__dirname, '../site/lib/reseau/model.js'), 'utf8'),
   SIZES = (0, eval)('(' + model.match(/SIZES = (\{[\s\S]*?\});/)[1] + ')');
 for (const k of 'lz')
   ok(

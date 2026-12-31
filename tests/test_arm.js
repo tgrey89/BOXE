@@ -1,6 +1,7 @@
 /* arm detector of the phone app on simulated punches at known times: 2 body sizes, 2 orientations, with a
    slow reach that is not a punch and a hidden hand. node tests/test_arm.js */
-for (const f of ['m3', 'boxing']) require('../site/lib/' + f + '.js');
+const BRIQUE = require('../outils/briques.js');
+for (const f of ['m3', 'boxing']) require(BRIQUE(f));
 let bad = 0;
 for (const size of [1, 0.8])
   for (const yaw of [0, 1.2])

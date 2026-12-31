@@ -1,7 +1,7 @@
 /* fair green and red: real punches of the video cut into series, each taken as an order */
+const BRIQUE = require('../outils/briques.js');
 const fs = require('fs');
-for (const f of ['m3', 'swing', 'scene', 'solve', 'track', 'boxing', 'eye'])
-  require('../site/lib/' + f + '.js');
+for (const f of ['m3', 'swing', 'scene', 'solve', 'track', 'boxing', 'eye']) require(BRIQUE(f));
 Eye.NOSE = Solve.KP[0];
 const G = {
   L: [

@@ -5,6 +5,7 @@
    of the bag is not followed here
    or, for a ball on a sprung pole: {"ball":true,"center":[x,y],"radius":px,"pole":[x,y]} (pole: any point
    low on it); the ball is followed and the impacts are listened to */
+const BRIQUE = require('./briques.js');
 const fs = require('fs'),
   cp = require('child_process'),
   ort = require('onnxruntime-node');
@@ -22,7 +23,7 @@ for (const f of [
   'foot',
   'run',
 ])
-  require('../site/lib/' + f + '.js');
+  require(BRIQUE(f));
 for (const x of ['ffprobe', 'ffmpeg'])
   if (cp.spawnSync(x, ['-version']).error) {
     console.error(
@@ -304,7 +305,9 @@ const [, , file, start, dur, out, hh, sex, bagf, hd] = process.argv,
     impacts: null,
     look: { top: '#1d1e21', shorts: '#141518', socks: '#17181a', hair: '#4a3426', skin: '#c7987b' },
   };
-  eval(fs.readFileSync(__dirname + '/../site/lib/body.js', 'utf8').replace('var BODY', 'globalThis.BODY'));
+  eval(
+    fs.readFileSync(__dirname + '/../site/lib/commun/body.js', 'utf8').replace('var BODY', 'globalThis.BODY'),
+  );
   input.run = hd === 'run';
   const r = (input.run ? Run : Pipeline).run(input);
   if (input.run) r.coach.metrics.forEach(m => console.log(m.key, m.text));

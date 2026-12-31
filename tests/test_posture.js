@@ -1,7 +1,8 @@
 /* low, leaning or farther away: three ways of being smaller on the picture, told apart by the ankles.
    node tests/test_posture.js */
+const BRIQUE = require('../outils/briques.js');
 const S = __dirname + '/../site/lib/';
-for (const f of ['m3', 'reglages', 'posture', 'gestes', 'joueur']) require(S + f + '.js');
+for (const f of ['m3', 'reglages', 'posture', 'gestes', 'joueur']) require(BRIQUE(f));
 let bad = 0;
 const ok = (n, x, d = '') => {
   bad += !x;

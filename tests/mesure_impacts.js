@@ -1,10 +1,11 @@
 // node mesure_impacts.js in.json [in2.json ...]  (in.json: input of Pipeline.run, with a bag or a ball)
 // at each hit: distance knuckles-surface (cm), angle between the hand and the inward normal, point hit
 // relative to the line of the forearm
+const BRIQUE = require('../outils/briques.js');
 const fs = require('fs');
-(0, eval)(fs.readFileSync((process.env.L || __dirname + '/../site/lib/') + 'body.js', 'utf8'));
+(0, eval)(fs.readFileSync(BRIQUE('body'), 'utf8'));
 for (const f of ['m3', 'swing', 'scene', 'solve', 'boxing', 'ecart', 'pipeline', 'track', 'target'])
-  require((process.env.L || __dirname + '/../site/lib/') + f + '.js');
+  require(BRIQUE(f));
 const M = globalThis.M3 || global.M3,
   { add, sub, mul, dot, len, unit } = M,
   D2 = 180 / Math.PI;

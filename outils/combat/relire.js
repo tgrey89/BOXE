@@ -1,9 +1,10 @@
 /* node outils/combat/relire.js boxe_combat_….txt : un combat enregistré, relu : vitesse de lecture, trous,
-   coups vus, effets, endurance. Rejoue aussi les lectures avec les réglages actuels de lib/joueur.js. Les
+   coups vus, effets, endurance. Rejoue aussi les lectures avec les réglages actuels de lib/lecture/joueur.js. Les
    instants « film » sont ceux de la vidéo */
+const BRIQUE = require('../briques.js');
 const fs = require('fs'),
   L = __dirname + '/../../site/lib/';
-for (const f of ['m3', 'gestes', 'joueur', 'carnet']) require(L + f + '.js');
+for (const f of ['m3', 'gestes', 'joueur', 'carnet']) require(BRIQUE(f));
 const c = Carnet.open(fs.readFileSync(process.argv[2], 'utf8')),
   T = c.film || 0,
   at = t => (t - T).toFixed(2),

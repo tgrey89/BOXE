@@ -1,11 +1,12 @@
 /* node outils/combat/niveaux.js [combats] [style] : chaque niveau d'adversaire contre des boxeurs simulés,
    2 minutes, lus par le même chemin que la caméra. Ils frappent, gardent et esquivent sans regarder
    l'autre : une vraie personne qui réagit fait mieux */
+const BRIQUE = require('../briques.js');
 const fs = require('fs'),
   S = __dirname + '/../../site/',
   { Simuler } = require('./simuler.js');
-for (const f of ['souffle', 'adversaire', 'combat', 'gestes', 'joueur']) require(S + 'lib/' + f + '.js');
-(0, eval)(fs.readFileSync(S + 'lib/body.js', 'utf8').replace('var BODY', 'globalThis.BODY'));
+for (const f of ['souffle', 'adversaire', 'combat', 'gestes', 'joueur']) require(BRIQUE(f));
+(0, eval)(fs.readFileSync(S + 'lib/commun/body.js', 'utf8').replace('var BODY', 'globalThis.BODY'));
 const cut = f => {
     const b = fs.readFileSync(f);
     return b.buffer.slice(b.byteOffset, b.byteOffset + b.length);

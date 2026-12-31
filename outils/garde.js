@@ -3,8 +3,8 @@
 const { chromium } = require('playwright'),
   fs = require('fs'),
   path = require('path');
-require('../site/lib/m3.js');
-const { Boxer } = require('./leger/boxeur.js'),
+require('../site/lib/commun/m3.js');
+const { Boxer } = require('./apprentissage/squelette/boxeur.js'),
   M = M3,
   OUT = path.join(__dirname, '../site/img/');
 const W = 300,

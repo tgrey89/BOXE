@@ -1,6 +1,6 @@
 /* the coach against a simulated boxer who has a given fault: does it speak of that fault, of nothing else,
    and never over itself? node tests/test_session.js */
-require('../site/lib/session.js');
+require('../site/lib/coach/session.js');
 let bad = 0,
   seed;
 const KNOWN = new Set(Session.phrases()),

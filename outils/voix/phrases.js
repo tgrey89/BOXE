@@ -1,10 +1,10 @@
 /* node outils/voix/phrases.js : ecrit phrases.json, tout ce que le coach peut dire : id (texte de l'app)
    et say (texte lu par la voix) */
-require('../../site/lib/session.js');
-require('../../site/lib/tournage.js');
-require('../../site/lib/arbitre.js');
-require('../../site/lib/commentaire.js');
-require('../../site/lib/sparring.js');
+require('../../site/lib/coach/session.js');
+require('../../site/lib/coach/tournage.js');
+require('../../site/lib/jeu/arbitre.js');
+require('../../site/lib/jeu/commentaire.js');
+require('../../site/lib/jeu/sparring.js');
 const L = [
   ...new Set([
     ...Session.phrases(),

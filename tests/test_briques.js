@@ -1,6 +1,7 @@
 /* the common bricks: sums of m3.js, rotations, places of the camera, leaders of the ring.
    node tests/test_briques.js */
-for (const f of ['m3', 'quat', 'cadre', 'souffle', 'meneur']) require('../site/lib/' + f + '.js');
+const BRIQUE = require('../outils/briques.js');
+for (const f of ['m3', 'quat', 'cadre', 'souffle', 'meneur']) require(BRIQUE(f));
 let bad = 0;
 const ok = (n, x, d = '') => {
   bad += !x;

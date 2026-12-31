@@ -1,5 +1,6 @@
 /* the fight without a camera nor a screen: a simulated boxer (points computed here) leads the first
    figure. node tests/test_combat.js */
+const BRIQUE = require('../outils/briques.js');
 const fs = require('fs'),
   S = __dirname + '/../site/';
 for (const f of [
@@ -16,8 +17,8 @@ for (const f of [
   'ralenti',
   'tenue',
 ])
-  require(S + 'lib/' + f + '.js');
-(0, eval)(fs.readFileSync(S + 'lib/body.js', 'utf8').replace('var BODY', 'globalThis.BODY'));
+  require(BRIQUE(f));
+(0, eval)(fs.readFileSync(S + 'lib/commun/body.js', 'utf8').replace('var BODY', 'globalThis.BODY'));
 let bad = 0;
 const ok = (n, x, d = '') => {
     bad += !x;
@@ -622,9 +623,9 @@ const his = r => r.ev.filter(e => e.by === 1),
     b = lose(0.05);
   ok('fatigué : les coups reçus coûtent plus de vie', b > 1.3 * a, `${a.toFixed(0)} contre ${b.toFixed(0)}`);
 }
-/* the small network of lib/gestes.js, on simulated boxers it never saw, with the errors of the reading */
+/* the small network of lib/reseau/gestes.js, on simulated boxers it never saw, with the errors of the reading */
 {
-  const { Simuler, NAME } = require('../outils/combat/simuler.js'),
+  const { Simuler, NAME } = require('../outils/apprentissage/gestes/simuler.js'),
     z = fs.readFileSync(S + 'model/z0.wasm'),
     D = Light.unpack(z.buffer.slice(z.byteOffset, z.byteOffset + z.length)),
     N = JSON.parse(fs.readFileSync(S + 'combat/coups.json')),
@@ -673,8 +674,8 @@ const his = r => r.ev.filter(e => e.by === 1),
    of the straight punches to the body are seen; these 100 are among the hardest */
 {
   const z = fs.readFileSync(S + 'model/z0.wasm'),
-    E = require('../outils/combat/examen.js')(
-      require('../outils/combat/simuler.js'),
+    E = require('../outils/apprentissage/gestes/examen.js')(
+      require('../outils/apprentissage/gestes/simuler.js'),
       Light.unpack(z.buffer.slice(z.byteOffset, z.byteOffset + z.length)),
       JSON.parse(fs.readFileSync(S + 'combat/coups.json')),
     ),
@@ -759,7 +760,7 @@ const his = r => r.ev.filter(e => e.by === 1),
 /* he strikes towards the boxer of the screen: the axis is found, and what goes out faces the other boxer
    again */
 {
-  const { Simuler } = require('../outils/combat/simuler.js'),
+  const { Simuler } = require('../outils/apprentissage/gestes/simuler.js'),
     z = fs.readFileSync(S + 'model/z0.wasm'),
     D = Light.unpack(z.buffer.slice(z.byteOffset, z.byteOffset + z.length)),
     N = JSON.parse(fs.readFileSync(S + 'combat/coups.json'));

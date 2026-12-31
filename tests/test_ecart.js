@@ -1,6 +1,7 @@
 /* the ball never goes through the body, and a ball that is slipped is not a punch.
    node tests/test_ecart.js */
-for (const f of ['m3', 'swing', 'scene', 'boxing', 'ecart']) require('../site/lib/' + f + '.js');
+const BRIQUE = require('../outils/briques.js');
+for (const f of ['m3', 'swing', 'scene', 'boxing', 'ecart']) require(BRIQUE(f));
 let bad = 0;
 const ok = (n, x, d = '') => {
   bad += !x;

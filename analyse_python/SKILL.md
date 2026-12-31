@@ -48,7 +48,7 @@ vidéo côte à côte, CSV des positions, constats de coach avec niveau de confi
 | s2b_body3d | frames, masque, caméra | body3d.npz (estimation 3D directe du corps, modèle NLF) |
 | s4_bag | config.bag | bag.npz (géométrie, balancement) |
 | s5_body | config.athlete | body.npz (mannequin Anny à la taille, carrure par sexe) |
-| figure | body.npz | corps habillé : t-shirt et short amples, cheveux, yeux, sourcils, barbe (utilisé par s8_export et `outils/reseaux/make_body.py`) |
+| figure | body.npz | corps habillé : t-shirt et short amples, cheveux, yeux, sourcils, barbe (utilisé par s8_export et `outils/apprentissage/modeles/make_body.py`) |
 | s6_solve | tout ce qui précède | punches.json, fit.npz, fit_alt.npz |
 | punches.py | ajustement, son | coups (main, type, instant) ; sans sac : allonge du bras vue par le modèle 3D direct |
 | s7_coach | fits, coups | coach.json, stills/ |
@@ -70,9 +70,9 @@ Le retour en garde n'est pas jugé quand la même main double avant de revenir.
 
 `site` : page qui filme ou charge une vidéo, estime le corps dans Safari (puce graphique, sinon processeur), et affiche mannequin 3D, coups modifiables et passage coach. La vidéo ne quitte pas le téléphone.
 
-1. `sh outils/reseaux/build.sh` : télécharge et convertit le réseau, ajoute les bibliothèques (fichiers trop gros pour le skill).
+1. `sh outils/apprentissage/modeles/build.sh` : télécharge et convertit le réseau, ajoute les bibliothèques (fichiers trop gros pour le skill).
 2. Publier tout `site` en artifact privé. Environ 82 Mo pour 64 Mo par envoi : d'abord `ort/` et la page, puis `model/`. Le téléphone télécharge 17 Mo pour trouver le sac ou la boule, puis 42 Mo pour le corps 3D, par morceaux de 4 Mo gardés en mémoire si possible.
-3. Après un changement de gabarit : `python outils/reseaux/make_body.py site/lib/body.js male:<body.npz> female:<body.npz>` refait `lib/body.js` (les `body.npz` viennent de s5_body, un par sexe).
+3. Après un changement de gabarit : `python outils/apprentissage/modeles/make_body.py site/lib/commun/body.js male:<body.npz> female:<body.npz>` refait `lib/commun/body.js` (les `body.npz` viennent de s5_body, un par sexe).
 
 Sac et boule sont cherchés sur trois images du début, deux doivent être d'accord (un poing flou ressemble à une boule), et les points placés sur la première image (`target.js`, détecteur YOLOE réduit à deux noms, licence AGPL-3.0) ; l'utilisateur vérifie. Sur trois vidéos : 3 à 12 px d'écart avec un placement à la main, 2 débuts de passage sur 76 pris à tort pour une boule dans la pièce sans matériel. Le passage peut commencer boule en mouvement : l'app la cherche sur 7 images, en déduit le pied (axe de la poire), prend la plus nette comme modèle et fait passer le suivi par ces positions (écart médian 4 à 20 px selon le départ). En ligne de commande, partir d'une image où elle est au repos.
 

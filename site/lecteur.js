@@ -5,16 +5,16 @@
 if (typeof document === 'undefined')
   importScripts(
     'ort/ort.js',
-    'lib/m3.js',
-    'lib/swing.js',
-    'lib/scene.js',
-    'lib/solve.js',
-    'lib/track.js',
-    'lib/leger.js',
-    'lib/model.js',
-    'lib/reglages.js',
-    'lib/tenue.js',
-    'image.js',
+    'lib/commun/m3.js',
+    'lib/lecture/swing.js',
+    'lib/lecture/scene.js',
+    'lib/lecture/solve.js',
+    'lib/reseau/track.js',
+    'lib/reseau/leger.js',
+    'lib/reseau/model.js',
+    'lib/reglages/reglages.js',
+    'lib/lecture/tenue.js',
+    'camera/image.js',
   );
 function Reader(model) {
   let small = null,

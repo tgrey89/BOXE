@@ -5,8 +5,8 @@
   "search.exclude": {
     "site/ort": true,
     "site/model": true,
-    "site/three.min.js": true,
-    "site/lib/body.js": true,
+    "site/rendu/three.min.js": true,
+    "site/lib/commun/body.js": true,
     "local": true
   },
   "files.eol": "\n",

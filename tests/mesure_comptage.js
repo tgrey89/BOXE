@@ -1,8 +1,8 @@
 /* node tests/mesure_comptage.js : total of punches said at the end of a round, on the real video (34
    thrown), when the phone is slow */
+const BRIQUE = require('../outils/briques.js');
 const fs = require('fs');
-for (const f of ['m3', 'swing', 'scene', 'solve', 'track', 'boxing', 'eye', 'session'])
-  require('../site/lib/' + f + '.js');
+for (const f of ['m3', 'swing', 'scene', 'solve', 'track', 'boxing', 'eye', 'session']) require(BRIQUE(f));
 Eye.NOSE = Solve.KP[0];
 const i = JSON.parse(fs.readFileSync(__dirname + '/../donnees/shadow.json')),
   R = Scene.camera(i.tilt, i.roll),

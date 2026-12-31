@@ -2,10 +2,15 @@
    https://mocap.cs.cmu.edu) -> site/combat/clips.bin et clips.json. Lus par Combat.unpack */
 // node faire.js : prises de boxe CMU -> clips.json / clips.bin (rotations des 21 os, bassin, coups) pour le
 // mannequin de l'app
+const BRIQUE = require('../briques.js');
 const fs = require('fs');
-for (const f of ['m3', 'swing', 'scene', 'solve', 'boxing']) require('../../site/lib/' + f + '.js');
-eval(fs.readFileSync(__dirname + '/../../site/lib/body.js', 'utf8').replace('var BODY', 'globalThis.BODY'));
-const bvh = require('../../outils/leger/bvh.js'),
+for (const f of ['m3', 'swing', 'scene', 'solve', 'boxing']) require(BRIQUE(f));
+eval(
+  fs
+    .readFileSync(__dirname + '/../../site/lib/commun/body.js', 'utf8')
+    .replace('var BODY', 'globalThis.BODY'),
+);
+const bvh = require('../../outils/apprentissage/squelette/bvh.js'),
   M = M3,
   H = 1.76,
   FPS = 30,

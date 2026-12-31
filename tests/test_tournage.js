@@ -1,6 +1,6 @@
 /* the filming mode without a camera: every move asked for is marked, one beep each, never while the coach
    speaks. node tests/test_tournage.js */
-require('../site/lib/tournage.js');
+require('../site/lib/coach/tournage.js');
 let bad = 0,
   t = 0,
   until = 0,

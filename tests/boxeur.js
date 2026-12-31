@@ -1,5 +1,5 @@
 /* A simulated boxer in front of the camera, for test_combat.js and essai_combat.js: boxer(pose) -> { P px,
-   J m } as lib/leger.js gives. Needs M3 */
+   J m } as lib/reseau/leger.js gives. Needs M3 */
 function boxeur(W, H, K) {
   const M = M3;
   /* camera axes, m: x right of the picture (his left), y down, z away. o: { dx, down, turn, wide, fists:

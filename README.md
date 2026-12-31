@@ -27,7 +27,7 @@ https://tgrey89.github.io/BOXE/ : GitHub Pages publie la branche `main` à chaqu
 | `npm run mesures` | coups vus, verdicts vert/rouge et total compté, sur `donnees/shadow.json` |
 | `npm run essai` | pannes de caméra simulées, puis une séance complète, un combat et un sparring joués dans un navigateur, captures dans `captures/` |
 | `node outils/combat/relire.js boxe_combat_….txt` | relit un combat enregistré : coups vus, effets, endurance, trous de lecture |
-| `node serveur.js`, puis http://localhost:8080/outils/combat/labo.html | labo des coups : ce que le réseau comprend d'un boxeur simulé, examen, points faibles |
+| `node serveur.js`, puis http://localhost:8080/outils/apprentissage/gestes/labo.html | labo des coups : ce que le réseau comprend d'un boxeur simulé, examen, points faibles |
 | `npm run analyse -- video.mov 0 5 sortie.json 1.76 male` | analyse une vidéo (ffmpeg requis) : départ, durée, sortie, taille, corps |
 
 Modifier un réglage, ajouter un style, une phrase, un mode : `docs/ARCHITECTURE.md`.
@@ -37,10 +37,11 @@ Modifier un réglage, ajouter un style, une phrase, un mode : `docs/ARCHITECTURE
 | dossier | contenu |
 |---|---|
 | `site/` | l'app complète : c'est ce dossier qu'il faut mettre en ligne |
-| `site/lib/` | les briques de calcul, sans dépendance entre écran et calcul |
+| `site/lib/` | les briques de calcul, par thème : `reglages`, `reseau`, `lecture`, `jeu`, `coach`, `commun` |
+| `site/rendu/`, `site/camera/`, `site/pages/` | le graphisme, la lecture de l'image, et ce qui relie le tout |
 | `site/model/`, `site/ort/` | réseaux de neurones (découpés en morceaux) et leur moteur |
 | `site/voice/` | les phrases enregistrées du coach (392, à deux vitesses) |
-| `site/combat.html`, `site/arene.js`, `site/combat/` | le mode combat et le sparring : page, écran, gestes des boxeurs et bruits |
+| `site/combat.html`, `site/pages/arene.js`, `site/combat/` | le mode combat et le sparring : page, écran, gestes des boxeurs et bruits |
 | `tests/` | `test_*` : cas simulés à réponse connue ; `mesure_*` : sur données réelles ; `essai_seance.js`, `ecran.js` : dans un navigateur |
 | `donnees/` | lectures du réseau sur deux vidéos (positions des articulations, pas d'image) |
 | `outils/` | analyse en ligne de commande ; `voix/` : enregistrer de nouvelles phrases du coach (Python) ; `combat/` : refaire les gestes des boxeurs, réapprendre la lecture des coups, régler les niveaux ; `reseaux/` : refaire les réseaux de `site/model` (Linux ou WSL, rarement utile) |
@@ -50,7 +51,7 @@ Modifier un réglage, ajouter un style, une phrase, un mode : `docs/ARCHITECTURE
 
 ## Ajouter une phrase au coach
 
-1. L'écrire dans `site/lib/session.js` (ou `tournage.js`), atteignable depuis `phrases()` ; `npm test` signale un oubli.
+1. L'écrire dans `site/lib/coach/session.js` (ou `tournage.js`), atteignable depuis `phrases()` ; `npm test` signale un oubli.
 2. `node outils/voix/phrases.js`
 3. Dans `outils/voix/`, avec une carte graphique de 8 Go : `pip install torch qwen-tts sherpa-onnx soundfile numpy` (torch pour CUDA), et décompresser `sherpa-onnx-whisper-small` dans `outils/voix/w/` (version `asr-models` de github.com/k2-fsa/sherpa-onnx).
 4. `python dire.py 3` (trois prises), `python choisir.py 0 1` (les note au calme et dans le bruit), `python pack.py` (garde la meilleure ; il faut `ffmpeg`). Seules les phrases nouvelles sont enregistrées.

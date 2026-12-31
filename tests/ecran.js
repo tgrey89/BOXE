@@ -22,7 +22,7 @@ const srv = require('../serveur.js')
       p = await x.newPage(),
       E = [];
     p.on('pageerror', e => E.push(e.message));
-    const src = fs.readFileSync(__dirname + '/../site/app.js', 'utf8');
+    const src = fs.readFileSync(__dirname + '/../site/pages/app.js', 'utf8');
     await p.route('**/app.js', r =>
       r.fulfill({
         contentType: 'text/javascript',

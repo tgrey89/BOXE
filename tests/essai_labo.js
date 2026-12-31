@@ -1,4 +1,4 @@
-// node tests/essai_labo.js : la page outils/combat/labo.html dans un navigateur, écran de téléphone et de PC
+// node tests/essai_labo.js : la page outils/apprentissage/gestes/labo.html dans un navigateur, écran de téléphone et de PC
 const { chromium } = require('playwright'),
   fs = require('fs');
 let bad = 0;
@@ -22,7 +22,7 @@ const srv = require('../serveur.js')
           E = [];
         p.on('pageerror', e => E.push(e.message));
         p.on('console', m => m.type() === 'error' && E.push(m.text()));
-        await p.goto('http://localhost:8151/outils/combat/labo.html');
+        await p.goto('http://localhost:8151/outils/apprentissage/gestes/labo.html');
         await p.waitForSelector('#play:not([disabled])', { timeout: 60000 });
         await p.waitForFunction(
           () => /Lu : .*[✓✗]|manqué/.test(document.querySelector('#res').textContent),

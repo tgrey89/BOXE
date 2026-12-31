@@ -1,11 +1,12 @@
 // node outils/calibrer.js : pictures of our own bodies, with known proportions, read by the network. Prints
 // READ and checks that changed proportions are found again
+const BRIQUE = require('./briques.js');
 const { chromium } = require('playwright'),
   fs = require('fs'),
   ort = require('onnxruntime-node'),
   cp = require('child_process');
-for (const f of ['m3', 'track', 'shape']) require(__dirname + '/../site/lib/' + f + '.js');
-(0, eval)(fs.readFileSync(__dirname + '/../site/lib/body.js', 'utf8'));
+for (const f of ['m3', 'track', 'shape']) require(BRIQUE(f));
+(0, eval)(fs.readFileSync(__dirname + '/../site/lib/commun/body.js', 'utf8'));
 const W = 1080,
   H = 1920,
   f = (30 / 43.27) * Math.hypot(W, H),
@@ -21,7 +22,7 @@ const srv = require('../serveur.js')
       p = await b.newPage({ bypassCSP: true, viewport: { width: 1200, height: 2000 } });
     p.on('pageerror', e => console.log(e.message));
     await p.goto('http://localhost:8170/');
-    await p.addScriptTag({ url: '/lib/shape.js' });
+    await p.addScriptTag({ url: '/lib/lecture/shape.js' });
     await p.evaluate(() => {
       document.getElementById('res').hidden = false;
       const s = startViewer

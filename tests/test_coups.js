@@ -1,7 +1,8 @@
 /* direct, hook and uppercut on a simulated boxer, well and badly done, face on and three quarters: the
    kind, the readings of the fault, a hand that only drops, and no blame when a punch was not seen. node
    tests/test_coups.js */
-for (const f of ['m3', 'boxing', 'eye', 'session']) require('../site/lib/' + f + '.js');
+const BRIQUE = require('../outils/briques.js');
+for (const f of ['m3', 'boxing', 'eye', 'session']) require(BRIQUE(f));
 Eye.NOSE = 24;
 let bad = 0,
   seed = 5;

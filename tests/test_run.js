@@ -2,7 +2,8 @@
    the foot at touch-down; filmed by a camera that goes round, tilted and rolled.
    The knee bends as in real running (18 degrees at touch-down, 42 in the middle, 16 at take-off); the hips
    follow from the leg on the ground, then from free fall. node tests/test_run.js */
-for (const f of ['m3', 'foot', 'run']) require('../site/lib/' + f + '.js');
+const BRIQUE = require('../outils/briques.js');
+for (const f of ['m3', 'foot', 'run']) require(BRIQUE(f));
 const M = M3,
   { add, sub, mul, unit } = M,
   W = 1080,
