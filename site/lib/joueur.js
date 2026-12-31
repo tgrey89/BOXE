@@ -5,7 +5,7 @@
    Copied: trunk, arms, head to the side, knees. A punch is told as soon as the arm leaves, the end of its
    way is left to the fight. */
 (function (g) {
-  if (typeof require === 'function') require('./reglages.js');
+  if (typeof require === 'function') ['./reglages.js', './posture.js'].forEach(f => require(f));
   const M = g.M3,
     { sub, add, mul, dot, len, unit, median, clamp } = M;
   const {
@@ -23,9 +23,9 @@
       JUDGE,
       AGAIN,
       DEEP,
+      SINK,
       BODY,
       AIMS,
-      SOON,
     } = g.REGLAGES.lecture,
     { NEED, AGREE, KEEP, TURN, WAY } = g.REGLAGES.axe,
     FORCE = g.REGLAGES.force;
@@ -82,13 +82,13 @@
     let before = null,
       says = [null, null];
     const net = weights ? g.Gestes(weights) : null,
-      look = Look();
+      look = Look(),
+      posture = g.Posture();
     let aims = [],
       base = [],
       arms = [0, 1].map(() => ({ up: false, hi: 0, lo: 1, last: null })),
       told = [],
       S = { out: null, push, punches },
-      ks = [],
       trail = [],
       live = [],
       turns = [];
@@ -98,6 +98,12 @@
     };
     /* the arm ends as the one of a straight */
     const ends = p => p.open > LONG && Math.abs(p.aim - ax.deg) < AHEAD && p.doubt > DOUBT;
+    /* very low, his shoulders are at the height of the belly of the other one: there, the arm itself tells
+       where the fist arrives better than the network, taught on small dips. An uppercut climbs: left as is */
+    const level = (p, w) => {
+      const k = p.kind === 'u' ? 0 : clamp((p.hy - SINK[0]) / (SINK[1] - SINK[0]), 0, 1);
+      return w && { y: w.y + (Math.min(w.y, p.deep) - w.y) * k, x: w.x };
+    };
     function push(t, o, R) {
       if (before !== null) ax.rest(clamp(t - before, 0, 0.2));
       before = t;
@@ -111,20 +117,15 @@
         left = unit(sub(l, mul(up, dot(l, up))));
       /* size on the picture: cm for one pixel */
       const m2 = (a, b) => [(P[a][0] + P[b][0]) / 2, (P[a][1] + P[b][1]) / 2],
-        s2 = m2(16, 17),
         h2 = m2(1, 2),
         f2 = m2(7, 8),
-        tall = Math.hypot(s2[0] - h2[0], s2[1] - h2[1]) / Math.max(0.2, len(sub(sh, hip)));
-      ks.push(tall);
-      if (ks.length > 12) ks.shift();
-      const k = median(ks);
+        pos = posture(t, { P, long: Math.max(0.2, len(sub(sh, hip))), R, size: o.size }),
+        { k, hy } = pos;
       base.push({
         t,
         hip: (f2[1] - h2[1]) / k,
         x: (h2[0] - f2[0]) / k,
         head: ((P[24][0] + P[25][0] + P[26][0]) / 3 - f2[0]) / k,
-        high: (f2[1] - (P[24][1] + P[25][1] + P[26][1]) / 3) / k,
-        k,
         fx: f2[0] / k,
       });
       while (t - base[0].t > 7) base.shift();
@@ -175,16 +176,15 @@
         if (p.kind === 'c' && ends(p)) p.kind = 'd';
       }
       {
-        const down = b('high') - q.high,
-          hy = clamp(down, -0.05, 0.5);
         aims = aims.filter(p => t - p.t < AIMS);
         for (const p of aims) {
           const a = arm[p.h],
-            y = a.v[1] - down;
+            y = a.v[1] - hy;
           if (p.kind === 'u' ? y > p.deep : a.ext >= p.wideAt) p.deep = y;
           p.wideAt = Math.max(p.wideAt, a.ext);
           const w = net && net.where(p.h, hy);
-          if (w) p.to = w;
+          p.hy = Math.max(p.hy, hy);
+          if (w) p.to = level(p, w);
           p.low = p.to ? p.to.y < BODY[p.kind] : p.deep < DEEP[p.kind];
         }
       }
@@ -201,9 +201,10 @@
           h: j,
           kind,
           wide,
+          hy,
           from,
           rot: g * -yaw - from,
-          deep: a.v[1] - (b('high') - q.high),
+          deep: a.v[1] - hy,
           wideAt: a.ext,
           low: false,
           speed: p ? len(sub(a.v, p.v)) / a.L / dt : 1,
@@ -217,7 +218,7 @@
         };
         p_.least = SLOW * clamp((SPARSE[1] - dt) / (SPARSE[1] - SPARSE[0]), 0, 1);
         p_.no = p_.speed < p_.least;
-        p_.to = net && net.where(j, clamp(b('high') - q.high, -0.05, 0.5));
+        p_.to = net && level(p_, net.where(j, hy));
         p_.low = p_.to ? p_.to.y < BODY[kind] : p_.deep < DEEP[kind];
         aims.push(p_);
         told.push(p_);
@@ -281,9 +282,10 @@
         /* the head, m, against its usual place: read on the picture, no depth; turned away from the
            camera, a part of his way to the side goes in depth and is not seen: given back */
         hx: clamp((q.head - b('head')) / Math.max(0.65, Math.cos(ax.deg / 57.29578)), -0.5, 0.5),
-        hy: clamp(b('high') - q.high, -0.05, 0.5),
-        /* few readings: a step back must be followed at once */
-        near: clamp(3 * (1 - b('k') / median(ks.slice(-SOON))), -0.6, 0.6),
+        hy,
+        near: pos.near,
+        /* forward, rad: what the points in the room do not show */
+        lean: pos.lean,
         step: clamp(q.fx - b('fx'), -0.8, 0.8),
       };
       return S.out;

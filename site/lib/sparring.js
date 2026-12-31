@@ -97,7 +97,10 @@
       if (!step) return;
       if (e.by === 0 && !step.dodge && /hit|block|miss|far/.test(e.type)) {
         if ((e.h ? 'R' : 'L') !== step.hand) return; // the other hand: an extra punch does not spoil the series
-        if (e.k !== step.kind) order.wrong = order.wrong || { key: 'geste', say: SAY.kind };
+        /* hook and uppercut are too often read one for the other to blame him: only straight against
+           bent is told */
+        if ((e.k === 'd') !== (step.kind === 'd'))
+          order.wrong = order.wrong || { key: 'geste', say: SAY.kind };
         advance(t);
       }
       if (e.by === 1 && step.dodge && order.thrown && /hit|block|miss/.test(e.type)) {

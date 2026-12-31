@@ -176,6 +176,32 @@ const his = r => r.ev.filter(e => e.by === 1),
     (h(2.5, 3.9) - h(4.6, 6)).toFixed(2) + ' m',
   );
 }
+/* bent forward to hit the body: the figure leans too, it does not sit down with a straight back */
+{
+  const ahead = down => {
+    const j = Joueur(),
+      C = Combat(BODY.male, meta, X, seed(7), { human: j, calm: true }),
+      L = [];
+    for (let t = 0, n = 0; t < 9; t += 1 / 60) {
+      if (n++ % 6 === 0) j.push(t, { ...boxer({ down: t > 6 ? down : 0 }), size: [W, H] }, R);
+      C.step(1 / 60);
+      const f = C.F[0],
+        o = C.F[1],
+        d = [o.pos[0] - f.pos[0], o.pos[2] - f.pos[2]],
+        h = C.headOf(f);
+      if (t > 7.5)
+        L.push([((h[0] - f.root[0]) * d[0] + (h[2] - f.root[2]) * d[1]) / Math.hypot(...d), h[1], f.root[1]]);
+    }
+    return [0, 1, 2].map(i => M.median(L.map(q => q[i])));
+  };
+  const up = ahead(0),
+    low = ahead(0.3);
+  ok(
+    'se pencher penche le mannequin vers l’autre',
+    low[0] - up[0] > 0.12 && up[1] - low[1] > 0.15 && low[2] > 0.6,
+    `tête ${(100 * (low[0] - up[0])).toFixed(0)} cm plus en avant, ${(100 * (up[1] - low[1])).toFixed(0)} cm plus bas, hanches à ${low[2].toFixed(2)} m`,
+  );
+}
 /* the referee */
 {
   const A = Arbitre({ round: 20 }),

@@ -51,13 +51,16 @@
   Carnet.open = text => {
     const c = JSON.parse(text),
       three = (L, n) => Array.from({ length: L.length / n }, (_, i) => L.slice(n * i, n * i + n)),
-      Rs = c.notes.filter(n => n[1] === 'R');
+      Rs = c.notes.filter(n => n[1] === 'R'),
+      image = (c.notes.find(n => n[1] === 'image') || [])[2];
     return {
       ...c,
       reads: c.reads.map(([t, late, P, J, U, cut, wait]) => ({
         t,
         late,
-        q: P ? { P: three(P, 2), J: three(J, 3), U, cut: !!cut, wait: !!wait } : null,
+        q: P
+          ? { P: three(P, 2), J: three(J, 3), U, cut: !!cut, wait: !!wait, size: image && [image.W, image.H] }
+          : null,
         R: (Rs.filter(n => n[0] <= t).pop() || Rs[0] || [0, 0, [1, 0, 0, 0, 1, 0, 0, 0, 1]])[2],
       })),
     };

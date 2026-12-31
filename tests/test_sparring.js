@@ -175,4 +175,48 @@ const b = fs.readFileSync(S + 'combat/clips.bin'),
   ok('personne ne tombe', low >= BLOWS.floor && C.F.every(f => !f.fall), low.toFixed(0) + ' au plus bas');
   ok('repos entre les rounds', Math.abs(rest - REST * (ROUNDS - 1)) < 1, rest.toFixed(0) + ' s');
 }
+/* the words: at the quick levels every punch has its kind and its hand (sparring filmed on 31/12/2026:
+   « Crochet, droite » was done as a right hook) */
+{
+  require(S + 'lib/session.js');
+  const { BOOK, DODGE, spell } = Session,
+    odd = [];
+  for (const lv of [2, 3])
+    for (const code of [...BOOK[lv], ...DODGE[lv]])
+      for (const lead of ['L', 'R'])
+        for (const p of spell(code, lead, true).parts)
+          if (!/^une-deux$|^(double|esquive|rotative) (gauche|droite)$/.test(p.text)) {
+            if (!/^(direct|crochet|uppercut) (gauche|droit)$/.test(p.text) || !/ (gauche|droit)$/.test(p.say))
+              odd.push(p.say || p.text);
+          }
+  ok('consignes rapides : chaque coup a son nom et sa main', !odd.length, [...new Set(odd)].join(' | '));
+  ok(
+    'consignes rapides : les mots attendus',
+    spell('Ab', 'L', true).said === 'Crochet gauche, direct droit' &&
+      spell('aba', 'L', true).said === 'Une-deux, direct gauche' &&
+      spell('ab', 'L', false).said === 'Gauche, droite',
+  );
+}
+/* a hook read as an uppercut is not blamed, a straight instead of a hook is */
+{
+  const run = seen => {
+    const P = Sparring({ level: 2, lead: 'L', rnd: seed(5) }),
+      L = [];
+    for (let t = 0; t < 110; t += 0.05) {
+      const r = P.tick(t, { busy: false, dazed: false });
+      if (r.say) L.push(r.say);
+      if (r.foe) P.saw(t + 0.01, { by: 1, type: 'miss', dodged: true, side: under(r.foe) });
+      const w = P.wanted;
+      if (w && !w.dodge) P.saw(t, { by: 0, type: 'hit', h: w.hand === 'R' ? 1 : 0, k: seen(w.kind) });
+    }
+    return L.filter(x => x === Sparring.SAY.kind).length;
+  };
+  const swap = run(k => (k === 'c' ? 'u' : k === 'u' ? 'c' : k)),
+    flat = run(() => 'd');
+  ok(
+    'crochet lu uppercut : pas de reproche ; direct à la place : dit',
+    !swap && flat > 2,
+    `${swap} et ${flat}`,
+  );
+}
 process.exit(bad ? 1 : 0);

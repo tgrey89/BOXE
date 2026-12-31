@@ -230,11 +230,30 @@
       BODY: { d: -0.06, c: -0.12, u: -0.1 },
       // la même chose sans le réseau :
       DEEP: { d: -0.12, c: -0.15, u: -0.06 },
+      // m : baissé de tant, la hauteur du bras compte (rien au premier nombre, tout au second)
+      SINK: [0.25, 0.32],
       AIMS: 0.28, // s pendant lesquelles cette hauteur est regardée
-      SOON: 5, // lectures pour mesurer un pas en avant ou en arrière. + : plus calme, mais en retard
       GO: 0.57, // sans réseau seulement. Bras : garde 0,35 à 0,45, esquives sous 0,55, coups 0,7 à 0,9
       SAFE: 0.52, // sans réseau : bras replié
       BACK: 0.11, // sans réseau : retour qui finit le coup
+    },
+
+    /* ---- Baissé, penché ou plus loin ? (posture.js) ---- */
+    posture: {
+      STAND: 20, // s : sa taille debout est cherchée sur cette durée
+      // debout : plus grand que cette part des images. + : une garde plus basse compte comme baissée
+      UPRIGHT: 0.7,
+      USUAL: 7, // s : sa distance habituelle est apprise sur cette durée
+      SOON: 5, // lectures pour mesurer un pas en avant ou en arrière. + : plus calme, mais en retard
+      FEET: 1.1, // chevilles plus bas que cela, en hauteurs d'image : trop devinées, le buste donne l'échelle
+      FAR: 3, // m entre la caméra et lui, à peu près
+      FLAT: 0.03, // raccourci du buste ignoré : c'est l'erreur de lecture
+      LOW: 0.1, // m : baissé de cela, tout le raccourci du buste est pris pour un buste penché
+      MOST: 0.5, // m : pas plus bas que cela
+      BACKWARD: 0.07, // rad : buste en arrière au plus. De face, la profondeur du buste est mal lue
+      BEND: 0.75, // rad : le mannequin ne se penche pas plus
+      KNEES: 0.62, // m : hauteur la plus basse de ses hanches. Plus bas, un genou touche le sol
+      HIPS: 0.3, // m : ses hanches reculent d'autant s'il se couche à plat, pour rester en équilibre
     },
 
     /* ---- Vers où il frappe : il vise souvent l'adversaire à l'écran, pas la caméra (joueur.js), degrés
@@ -317,15 +336,16 @@
       REST: 30, // s de repos entre deux rounds
       FREE: 35, // s d'échange libre à la fin de chaque round
       DODGES: [0.2, 0.6, 0.45], // part des consignes avec une esquive, round après round
-      STRIKE: 0.35, // s entre la fin de la consigne et le départ du coup à esquiver
-      ARRIVE: [0.7, 1], // s que met ce coup pour arriver. + : plus facile à esquiver
-      DODGE: 2.2, // s attendues au plus pour ce coup
+      STRIKE: 0.6, // s entre la fin de la consigne et le départ du coup à esquiver
+      ARRIVE: [0.95, 1.25], // s que met ce coup pour arriver. + : plus facile à esquiver
+      DODGE: 2.6, // s attendues au plus pour ce coup
       PRAISE: 0.45, // part des séries réussies félicitées
       BLOWS: { mild: 0.4, floor: 25 }, // poids des coups ; vie sous laquelle on ne descend pas
       LEVELS: {
-        1: { late: 1.8, per: 0.9, gap: 2.2, redo: true },
-        2: { late: 1.3, per: 0.65, gap: 1, redo: true },
-        3: { late: 1.1, per: 0.55, gap: 0.5, redo: false },
+        // filmé le 31/12/2026 au niveau 2 : premier coup 0,7 à 2,5 s après la fin de la phrase
+        1: { late: 2.6, per: 0.9, gap: 2.2, redo: true },
+        2: { late: 2.4, per: 0.7, gap: 1.2, redo: true },
+        3: { late: 1.6, per: 0.55, gap: 0.5, redo: false },
       },
     },
 

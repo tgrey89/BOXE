@@ -353,7 +353,7 @@
         seenAt = now();
         if (book && v.phase !== 'place') book.read(t, now() - t, q, W, H, !see.seen);
         if (!q.wait) {
-          me.human.push(t, { ...q, cut: !see.seen }, q.R);
+          me.human.push(t, { ...q, cut: !see.seen, size: [W, H] }, q.R);
           /* a hand that hangs, well seen */
           const o = me.human.out,
             m = q.U ? M3.median(q.U.slice(1, 22)) : 0;

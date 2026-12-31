@@ -6,6 +6,7 @@ Promise.all(
     'ball',
     'ecart',
     'presence',
+    'posture',
     'arm',
     'coups',
     'esquive',

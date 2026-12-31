@@ -34,6 +34,7 @@ caméra -> lecture.js -> lecteur.js (à part)    points du corps
 arbitre.js : quand commencer, attendre, finir  cadre.js : place de la caméra
 ralenti.js + reprise.js : K.-O. revu           bruits.js : sons   voice.js : voix
 tenue.js : couleurs                            carnet.js : enregistrement
+posture.js : baissé, penché ou plus loin (pour joueur.js)
 ```
 
 ## Séance et analyse

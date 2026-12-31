@@ -24,6 +24,7 @@
   const LEVELS = g.REGLAGES.niveaux,
     { LIFE, BLOCKED, HAND, COUNTER, STUN } = g.REGLAGES.coups,
     { FAR, NEAR, ROPES, TOUCH, LUNGE, RUSH, COME, LATE, GUARD } = g.REGLAGES.deplacement,
+    { BEND, HIPS, KNEES, BACKWARD } = g.REGLAGES.posture,
     { SLIP, ASIDE, BACK, PACE, LATER, BELLY, FACE, WAIT } = g.REGLAGES.deplacement;
   function Combat(asset, meta, X, rnd = Math.random, opt = {}) {
     const lv = LEVELS[opt.level || 0],
@@ -916,7 +917,14 @@
     function copy(f, q, root, rt, fw, dt) {
       const s = f.see;
       if (!s) return;
-      const c = (f.cp = f.cp || { left: s.left, up: s.up, d: s.arm.map(a => [a.d1, a.d2]), hx: 0, hy: 0 }),
+      const c = (f.cp = f.cp || {
+          left: s.left,
+          up: s.up,
+          d: s.arm.map(a => [a.d1, a.d2]),
+          hx: 0,
+          hy: 0,
+          lean: 0,
+        }),
         k = 1 - Math.exp(-dt / 0.05),
         go = (a, b) => unit(add(a, mul(sub(b, a), k)));
       c.left = go(c.left, s.left);
@@ -926,8 +934,15 @@
       });
       c.hx += (s.hx - c.hx) * k;
       c.hy += (s.hy - c.hy) * k;
+      /* forward, rad. The camera in front of him reads the depth of the trunk badly: backward is hardly
+         believed (a slip sent the figure 18 deg back, 31/12/2026), forward is the most of what the points
+         in the room and the picture tell */
+      c.lean +=
+        (Math.max(clamp(Math.atan2(s.up[2], s.up[1]), -BACKWARD, BEND), Math.min(s.lean || 0, BEND)) -
+          c.lean) *
+        k;
       const W_ = v => add(add(mul(rt, v[0]), [0, v[1], 0]), mul(fw, v[2])),
-        z = unit(W_(c.up)),
+        z = unit(W_([c.up[0], c.up[1], c.up[1] * Math.tan(c.lean)])),
         l = W_(c.left),
         x = unit(sub(l, mul(z, dot(l, z)))),
         Q = mq(x, cross(z, x), z),
@@ -948,9 +963,8 @@
       /* then the whole body is moved so that the head is where it was seen; the legs bend and follow */
       const h = at(q, place(q, root), 6, HEAD),
         e = clamp(c.hx - ((h[0] - f.pos[0]) * rt[0] + (h[2] - f.pos[2]) * rt[2]), -0.3, 0.3);
-      root[0] += rt[0] * e;
-      root[2] += rt[2] * e;
-      root[1] = clamp(root[1] + TALL - c.hy - h[1], 0.42, 0.93);
+      for (const i of [0, 2]) root[i] += rt[i] * e - fw[i] * HIPS * Math.sin(Math.max(0, c.lean));
+      root[1] = clamp(root[1] + TALL - c.hy - h[1], KNEES, 0.93);
     }
     const TALL = 1.53;
     /* the arm that hits goes to the target; the gloves of the one who covers go to his temples */

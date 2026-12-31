@@ -41,7 +41,7 @@
     FRONT = 'aAuer';
   /* parts: what is written on the screen, each with the number of punches it stands for */
   const kindAt = (P, k, h) => h[P.slice(0, k).reduce((a, p) => a + p.n, 0)].kind;
-  /* text: whole, for the screen; said: short, as in a gym. "crochet" alone is the one of the front hand */
+  /* text: whole, for the screen; said: the same, « upper » for uppercut when quick */
   const spell = (c, lead, quick = false) => {
     const h = [...c].map(k => ({ hand: FRONT.includes(k) ? lead : other(lead), kind: KIND[k] })),
       P = [],
@@ -57,19 +57,10 @@
       } else if (dodge(kind))
         P.push({ text: (kind === 'slip' ? 'esquive ' : 'rotative ') + NAME[hand], n: 1, side: hand });
       else {
-        const text = kind === 'direct' ? NAME[hand] : kind + ' ' + ARM[hand];
-        P.push({
-          text,
-          n: 1,
-          say:
-            !quick || kind === 'direct'
-              ? text
-              : kind === 'uppercut'
-                ? 'upper ' + ARM[hand]
-                : hand === lead
-                  ? 'crochet'
-                  : text,
-        });
+        /* quick: every punch has its name and its hand. « Une-deux, la gauche » and « crochet » alone were
+           not understood (sparring filmed on 31/12/2026) */
+        const text = kind !== 'direct' ? kind + ' ' + ARM[hand] : quick ? 'direct ' + ARM[hand] : NAME[hand];
+        P.push({ text, n: 1, say: quick && kind === 'uppercut' ? 'upper ' + ARM[hand] : text });
       }
     }
     P.forEach((p, k) => {
@@ -285,7 +276,6 @@
     roll: 'Rotative : plie les genoux, passe sous le rouge et remonte de l’autre côté.',
     libre: 'Travaille librement, je te corrige.',
     ten: 'Dix secondes, à fond !',
-    hook: 'Crochet tout court : main avant.',
     half: 'Moitié du round.',
     back: 'Reviens dans l’image, face au téléphone.',
     hidden: 'Je ne vois pas tes coups. Reste de face, dans l’image.',
@@ -820,7 +810,7 @@
           marks.good = marks.good || t;
         } else delete marks.good;
         if (marks.good && t - marks.good > 1 && !voice.busy()) {
-          talk(LEAD(lead) + (plan.level > 1 && plan.mode === 'guide' ? ' ' + SAY.hook : ''));
+          talk(LEAD(lead));
           go('ready');
         } else if (el() > (aim === 'guard' ? 45 : 30) && !voice.busy()) {
           talk(SAY.go);
