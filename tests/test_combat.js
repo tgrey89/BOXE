@@ -626,7 +626,8 @@ const his = r => r.ev.filter(e => e.by === 1),
         T[k][2] += p.kind === k;
       }
     }
-    more += H.filter(p => !used.has(p) && p.t > 2).length;
+    /* p.no: taken back before it lands, the fight never counts it. On 360 boxers: 1.7 a minute */
+    more += H.filter(p => !p.no && !used.has(p) && p.t > 2).length;
   }
   for (const k in T)
     ok(
@@ -1035,6 +1036,47 @@ const his = r => r.ev.filter(e => e.by === 1),
     show(m) + ' ; ' + show(r),
   );
   ok('styles : le puncheur frappe moins souvent', z.n < r.n, show(z));
+}
+/* an uppercut from the hip is read low first, then to the head: it must not be lost on the way. What the
+   other one dodges is his right */
+{
+  const T = { n: 0, lost: 0 };
+  for (let g = 0; g < 10; g++) {
+    const j = Joueur(),
+      C = Combat(BODY.male, meta, X, seed(20 + g), {
+        human: j,
+        level: 1,
+        why: (f, h) => !f.i && !h.air && T.lost++,
+      });
+    let p = null,
+      next = 1.5;
+    j.punches = () => {
+      const L = p && !p.told ? [p] : [];
+      if (p) p.told = true;
+      return L;
+    };
+    for (let t = 0; t < 30; t += 1 / 60) {
+      if (Math.round(t * 60) % 6 === 0) j.push(t, boxer({ fists: HIGH }), R);
+      if (t > next) {
+        next += 1.6;
+        p = {
+          t,
+          h: T.n % 2,
+          kind: 'u',
+          low: true,
+          to: { y: -0.3, x: 0.1 },
+          speed: 7,
+          rot: 40,
+          wide: 1.8,
+          d2: [0, 1, 0],
+        };
+      }
+      if (p && t - p.t > 0.13) Object.assign(p, { low: false, to: { y: 0.1, x: 0.1 } });
+      for (const f of C.F) f.hp = 100;
+      for (const e of C.step(1 / 60)) if (e.by === 0 && /hit|block|miss/.test(e.type)) T.n++;
+    }
+  }
+  ok('un uppercut parti de la hanche arrive', T.n > 100 && T.lost < 0.1 * T.n, T.lost + ' perdus sur ' + T.n);
 }
 /* harder and harder */
 {

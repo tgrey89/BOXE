@@ -194,6 +194,7 @@
       // s d'attente de plus avant l'impact : la hauteur d'un uppercut se lit en fin de course
       WAIT: { d: 0, c: 0, u: 0.06 },
       LATE: 0.12, // s d'attente au plus d'un bras plié encore trop loin
+      GUARD: 0.12, // m : ton coup passe à moins de cela de ses bras quand il se protège : bloqué, pas raté
       SLIP: 0.1, // m : la tête doit bouger d'autant pour esquiver un coup à la tête. + : esquive plus dure
       ASIDE: 0.1, // m : le tronc, pour esquiver un coup au corps
       BACK: 0.2, // m : le pas en arrière qui esquive

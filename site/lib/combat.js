@@ -23,7 +23,7 @@
     { B } = g.Squelette;
   const LEVELS = g.REGLAGES.niveaux,
     { LIFE, BLOCKED, HAND, COUNTER, STUN } = g.REGLAGES.coups,
-    { FAR, NEAR, ROPES, TOUCH, LUNGE, RUSH, COME, LATE } = g.REGLAGES.deplacement,
+    { FAR, NEAR, ROPES, TOUCH, LUNGE, RUSH, COME, LATE, GUARD } = g.REGLAGES.deplacement,
     { SLIP, ASIDE, BACK, PACE, LATER, BELLY, FACE, WAIT } = g.REGLAGES.deplacement;
   function Combat(asset, meta, X, rnd = Math.random, opt = {}) {
     const lv = LEVELS[opt.level || 0],
@@ -466,7 +466,8 @@
           ? 'miss'
           : on && !h.air && h.out !== 'block'
             ? 'hit'
-            : c.arm < (o.human ? 0.07 : 0.04) || (h.out === 'block' && on)
+            : c.arm < (o.human ? 0.07 : h.out === 'block' && f.human ? GUARD : 0.04) ||
+                (h.out === 'block' && on)
               ? 'block'
               : 'miss';
       f.stat[type]++;
@@ -646,14 +647,16 @@
         if (h.state === 1) {
           if (h.need) {
             /* he goes to the other one with a short step, never a leap: LUNGE m/s, picking up speed; the
-               other one comes in for the rest, and a bent arm that is still too far waits a little */
+               other one comes in for the rest; a bent arm still too far waits a little, and so does a fist
+               read low at first that is still on its way up to the head */
             const u_ = [Math.sin(dirTo(f, o)), 0, Math.cos(dirTo(f, o))],
               want = clamp(h.need, -0.12, 0.5) / Math.max(dt, h.u + dt);
             h.go = clamp(want, (h.go || 0) - RUSH * dt, (h.go || 0) + RUSH * dt);
             h.go = clamp(h.go, -1, LUNGE);
             f.pos = add(f.pos, mul(u_, h.go * dt));
             if (want > h.go) o.pos = add(o.pos, mul(u_, -Math.min(COME, want - h.go) * dt));
-            if (h.need > 0.06 && h.u <= dt && (h.late = (h.late || 0) + dt) < LATE) h.u = dt + 0.001;
+            const far = h.need > 0.06 || Math.abs((h.body ? 1 : 0) - h.lo) > 0.1;
+            if (far && h.u <= dt && (h.late = (h.late || 0) + dt) < LATE) h.u = dt + 0.001;
           }
           if (h.u <= 0 && h.p.no) {
             /* too slow to be a punch */

@@ -161,8 +161,12 @@ function variant(move, rnd, U, N, front) {
     j = v => v.map(x => x + 0.07 * N()),
     K = c.k.map(([t, a, f]) => [at(t), j(a), j(f)]);
   if (/corps/.test(move)) {
-    const m = U(-0.22, 0.12);
-    for (const k of K) for (const v of [k[1], k[2]]) v[1] += m;
+    const m = U(-0.22, 0.2),
+      o = /direct/.test(move) ? U(-0.3, 0.35) : 0;
+    for (const k of K) {
+      for (const v of [k[1], k[2]]) v[1] += m;
+      k[1][0] += o;
+    }
   }
   if (/crochet|upper|direct/.test(move) && rnd() < 0.55) {
     const k = U(0.2, 0.75),
@@ -250,18 +254,22 @@ function Simuler(g, weights, sec = 22, want = {}) {
         dip: U(0.03, 0.3),
         slow: U(0.8, 1.5),
       });
-  /* to hit the body, most go down a little with the punch */
-  for (const q of seq)
-    if (/corps/.test(q.move) && rnd() < 0.6)
-      dodges.push({
-        t: q.t,
-        side: q.hand,
-        kind: 'slip',
-        amp: U(0, 0.08),
-        dip: U(0.04, 0.22),
-        slow: U(0.8, 1.3),
-        down: true,
-      });
+  /* to hit the body, most go down with the punch, a little or a lot; some then strike straight ahead: the
+     fist is at the height of the shoulders, but lands on the body */
+  for (const q of seq) {
+    const body = /corps/.test(q.move);
+    if (!body && !(/direct|court|crochet/.test(q.move) && rnd() < 0.18)) continue;
+    if (body && rnd() < 0.3) continue;
+    dodges.push({
+      t: q.t + U(-0.12, 0.12),
+      side: q.hand,
+      kind: 'slip',
+      amp: U(0, 0.08),
+      dip: body ? U(0.04, 0.36) : U(0.12, 0.38),
+      slow: U(0.8, 1.8),
+      down: true,
+    });
+  }
   const size = U(0.9, 1.12),
     b = Boxer({
       seq,
