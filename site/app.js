@@ -2173,6 +2173,7 @@
                 width: 2 * hw,
               },
         obs = [],
+        none = [], // images without anybody
         swing = [],
         tint = [];
       let shake = null,
@@ -2217,14 +2218,13 @@
             throw Error(
               'Je ne trouve personne sur la première image. Choisis un passage où tu es visible en entier.',
             );
+          none[obs.length] = true;
           obs.push(obs[obs.length - 1]);
           swing.push(swing[swing.length - 1]);
           if (tb) follow(im);
-          if (away >= 45 && obs.length - away >= 60) {
-            cut = `Tu sors de l’image après ${fr((obs.length - away) / fps)} s : le résultat s’arrête là. `;
-            break;
-          }
-          if (lost > Math.min(T, Math.max(60, obs.length)) / 4)
+          if (away >= 45 && obs.length - away >= 60) break;
+          /* gone for good is not lost now and then: that end is cut off below */
+          if (lost - away > Math.min(T, Math.max(60, obs.length)) / 4)
             throw Error(
               'Je te perds trop souvent sur ce passage. Essaie avec le corps entier et plus de lumière.',
             );
@@ -2331,12 +2331,14 @@
         }
       }
       $('enough').hidden = true;
-      if (away >= 45) {
-        obs.length -= away;
-        swing.length = Math.min(swing.length, obs.length);
-        lost -= away;
-      }
-      const n = obs.length;
+      const kept = Presence.keep(obs, none, W, H, fps),
+        n = kept.n;
+      if (n < Math.min(fps, T))
+        throw Error('Tu sors trop vite de l’image. Choisis un passage où tu restes visible.');
+      if (n < obs.length) cut = `Tu sors de l’image après ${fr(n / fps)} s : le résultat s’arrête là. `;
+      obs.splice(0, obs.length, ...kept.obs);
+      swing.length = Math.min(swing.length, n);
+      lost = kept.out.filter(Boolean).length;
       prog('Mannequin et conseils', 1);
       await new Promise(r => setTimeout(r, 30));
       if (B) {

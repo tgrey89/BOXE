@@ -135,6 +135,7 @@ Les noms en majuscules (`LUNGE`, `LEVELS`, `STRICT`...) sont des réglages : `si
 - Piste trouvée avec le mode combat : lu à l'image dans les 0,2 s avant le départ du bras, l'uppercut plonge à plus de 18 cm sous l'épaule, le crochet s'écarte de plus de 10 cm, le direct ni l'un ni l'autre. 25 justes sur 26 sur le premier film, qui a servi à trouver ces seuils : à confirmer sur un autre.
 
 - Version 3.6, punching-ball (`lib/ecart.js`) : la boule traversait la tête quand elle revenait. Sa place dans l'image est juste, sa distance non : seule la distance est corrigée. Boule vue par la caméra : devant le corps ; cachée : derrière. Un coup n'est compté que si la boule repart. Un film de 13 s, de profil : 15 coups sur 15, 0 inventé (1 avant), 0 image traversée (4 avant). De dos : seulement simulé.
+- Version 3.7, sortie de l'image (`lib/presence.js`) : la dernière lecture, faite sur un bout de bras, était répétée et le mannequin sautait. La fin sans la personne est coupée, même si une main revient arrêter la caméra ; une courte sortie est comblée en douceur et marquée douteuse. La tête sort souvent du cadre pendant les coups avec une lecture sûre : on ne coupe que si le doute monte aussi.
 - Sac lourd : les poings ne le traversent pas ; tête et buste ne sont pas contrôlés (aucun cas vu dans `donnees/sac.json`).
 
 ## Pistes

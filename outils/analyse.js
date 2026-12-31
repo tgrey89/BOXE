@@ -16,6 +16,7 @@ for (const f of [
   'track',
   'boxing',
   'ecart',
+  'presence',
   'pipeline',
   'shape',
   'foot',
@@ -161,6 +162,7 @@ const [, , file, start, dur, out, hh, sex, bagf, hd] = process.argv,
     shake = null,
     level = null,
     obs = [],
+    none = [],
     us = [],
     sk = [],
     lost = 0;
@@ -174,6 +176,7 @@ const [, , file, start, dur, out, hh, sex, bagf, hd] = process.argv,
         console.error('Personne sur la première image : choisis un départ où le corps se voit en entier.');
         process.exit(1);
       }
+      none[obs.length] = true;
       obs.push(obs[obs.length - 1]);
       return;
     }
@@ -250,16 +253,20 @@ const [, , file, start, dur, out, hh, sex, bagf, hd] = process.argv,
       on = Boxing.onsets(new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), 44100);
     } catch (e) {}
   }
+  const kept = Presence.keep(obs, none, W, H, fps);
+  if (kept.n < obs.length)
+    console.log('sorti de l’image après', (kept.n / fps).toFixed(1), 's : la fin est coupée');
+  obs.splice(0, obs.length, ...kept.obs);
   if (ball) {
     const t = ball.end();
     bg.track = {
-      X: t.X,
-      px: t.px.map(p => p.map(v => v / k)),
-      size: t.size.map(v => v / k),
-      seen: t.seen,
-      p: t.p,
-      q: t.q,
-      kick: t.kick,
+      X: t.X.slice(0, kept.n),
+      px: t.px.slice(0, kept.n).map(p => p.map(v => v / k)),
+      size: t.size.slice(0, kept.n).map(v => v / k),
+      seen: t.seen.slice(0, kept.n),
+      p: t.p.slice(0, kept.n),
+      q: t.q.slice(0, kept.n),
+      kick: t.kick.map(a => a.slice(0, kept.n)),
       rest: t.rest,
       period: t.period,
       F: t.F,
