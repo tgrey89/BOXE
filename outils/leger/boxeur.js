@@ -206,9 +206,11 @@ function Boxer(o) {
       set = (i, p) => {
         J[i] = p;
       };
-    /* esquives : o.dodges [{t (tête la plus loin), side, kind: slip | roll, amp (m), dip (m), slow}] */
+    /* esquives : o.dodges [{t (tête la plus loin), side, kind: slip | roll, amp (m), dip (m), slow, lean (m :
+       épaules en avant, buste penché vers la cible)}] */
     let gx = 0,
-      gy = 0;
+      gy = 0,
+      gz = 0;
     for (const d of o.dodges || []) {
       const u = (t - d.t) / (d.slow || 1),
         s = d.side === 'L' ? 1 : -1,
@@ -228,10 +230,11 @@ function Boxer(o) {
         const b = u < 0 ? sm((u + 0.25) / 0.25) : sm(1 - (u - 0.08) / 0.32);
         gx += s * a * b;
         gy += (d.dip ?? 0.04) * b;
+        gz += (d.lean || 0) * b;
       }
     }
-    const mp = [pel[0] + 0.3 * gx, hip - 0.8 * gy, pel[2] - 0.3 * gy],
-      ms = [che[0] + 0.85 * gx, sho - gy, che[2] + 0.05 * size + 0.3 * gy];
+    const mp = [pel[0] + 0.3 * gx, hip - 0.8 * gy, pel[2] - 0.3 * gy - 0.3 * gz],
+      ms = [che[0] + 0.85 * gx, sho - gy - 0.3 * gz, che[2] + 0.05 * size + 0.3 * gy + 0.7 * gz];
     set(0, mp);
     set(1, add(mp, mul(dh, 0.06 * size)));
     set(2, add(mp, mul(dh, -0.06 * size)));

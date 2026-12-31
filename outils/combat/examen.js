@@ -20,7 +20,7 @@
         used = new Set(),
         rows = [];
       for (const o of m.obs) {
-        j.push(o.t, o, o.R);
+        j.push(o.t, { ...o, size: [720, 1280] }, o.R);
         H.push(...j.punches());
         for (const p of H)
           if (o.t - p.t <= TOUCH + WAIT[p.kind] || !p.end) p.end = { kind: p.kind, low: !!p.low, to: p.to };

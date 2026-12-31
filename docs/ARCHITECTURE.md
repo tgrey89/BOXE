@@ -96,7 +96,7 @@ Exemple complet : `Meneur.Sparring`. La brique `sparring.js` décide de la consi
 
 1. Dans `outils/combat/simuler.js` : le geste dans `COUPS`, son type dans `NAME`, sa fréquence dans `MV`. Son nom clair dans `WAY` de `labo.js`.
 2. Exemples, par morceaux lancés ensemble : `node outils/combat/simuler.js site/model/z0.wasm dossier 10000 10220`, puis 10220 10440... (20 morceaux).
-3. `python outils/combat/apprendre.py dossier site/combat/coups.json` (torch).
+3. `python outils/combat/apprendre.py dossier site/combat/coups.json` (torch). Avec de vrais coups relevés à l'œil, qui pèsent plus : `... coups.json 12000 3 dossier_vrais film_examen 200` ; le film d'examen n'est pas appris, on juge dessus. Les vrais coups restent dans `local/` (personnels).
 4. Examen dans le labo : il compare au réseau d'avant. Puis `npm test`.
 
 ## Vérifier

@@ -198,6 +198,14 @@ function variant(move, rnd, U, N, front) {
       k[2] = [k[2][0], k[2][1] + m * U(0, 1), k[2][2]];
     }
   }
+  /* a straight thrown across, towards the middle of the other one, up to 45 deg: seen on every straight
+     given bent forward (sparring filmed on 31/12/2026) */
+  if (/direct|court/.test(move) && rnd() < 0.3) {
+    const x = U(0.3, 0.9),
+      k = K[K.length - 1];
+    k[1][0] -= x;
+    k[2][0] -= x;
+  }
   const e = K[K.length - 1];
   if (hold) K.push([Math.min(0.97, e[0] + hold / D), j(e[1]), j(e[2])]);
   const name = move + '_n' + (id = (id + 1) % 400);
@@ -255,17 +263,19 @@ function Simuler(g, weights, sec = 22, want = {}) {
         slow: U(0.8, 1.5),
       });
   /* to hit the body, most go down with the punch, a little or a lot; some then strike straight ahead: the
-     fist is at the height of the shoulders, but lands on the body */
+     fist is at the height of the shoulders, but lands on the body. Half of them lean towards the other one,
+     up to 35 deg, knees bent (sparring filmed on 31/12/2026) */
   for (const q of seq) {
     const body = /corps/.test(q.move);
-    if (!body && !(/direct|court|crochet/.test(q.move) && rnd() < 0.18)) continue;
+    if (!body && !(/direct|court|crochet/.test(q.move) && rnd() < 0.26)) continue;
     if (body && rnd() < 0.3) continue;
     dodges.push({
       t: q.t + U(-0.12, 0.12),
       side: q.hand,
       kind: 'slip',
       amp: U(0, 0.08),
-      dip: body ? U(0.04, 0.36) : U(0.12, 0.38),
+      dip: body ? U(0.04, 0.36) : U(0.12, 0.42),
+      lean: rnd() < 0.5 ? U(0.06, 0.32) : 0,
       slow: U(0.8, 1.8),
       down: true,
     });
@@ -411,7 +421,8 @@ if (require.main === module) {
     for (const o of m.obs) {
       const s = look(o.t, o, o.R, ax),
         f = mem.push(o.t, s.arms, s.body),
-        { hy } = body.push(o.t, o, o.R);
+        /* as in the app: with the size of the picture, the ankles give the scale */
+        { hy } = body.push(o.t, { ...o, size: [720, 1280] }, o.R);
       f.forEach((x, j) => {
         if (!x) return;
         let y = 0,

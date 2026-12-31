@@ -12,6 +12,10 @@ torch.set_num_threads(12)
 D, OUT = sys.argv[1:3]
 STEPS = int(sys.argv[3]) if len(sys.argv) > 3 else 12000
 NI = 93
+SEED = int(sys.argv[4]) if len(sys.argv) > 4 else 3
+REEL = sys.argv[5] if len(sys.argv) > 5 else ''
+SAUF = sys.argv[6].split(',') if len(sys.argv) > 6 else []
+FOIS = int(sys.argv[7]) if len(sys.argv) > 7 else 200
 
 
 def load(x, y, ni, ny):
@@ -24,6 +28,18 @@ def load(x, y, ni, ny):
 def learn(x, y, ni, ny, sizes, steps, seed, loss):
     torch.manual_seed(seed)
     X, Y, xv, yv = load(x, y, ni, ny)
+    if x == 'x_' and REEL:
+        # de vrais coups relevés à l'oeil (mêmes fichiers x_, y_) : chaque ligne de coup répétée FOIS fois
+        for f in sorted(glob.glob(os.path.join(REEL, 'x_*.f32'))):
+            n = os.path.basename(f)[2:-4]
+            if n in SAUF:
+                continue
+            rx = np.fromfile(f, 'f4').reshape(-1, ni)
+            ry = np.fromfile(os.path.join(REEL, 'y_' + n + '.f32'), 'f4').reshape(-1, ny)
+            hit = ry[:, 0] > 0
+            X = np.concatenate([X] + [rx[hit]] * FOIS + [rx[~hit]] * (FOIS // 4))
+            Y = np.concatenate([Y] + [ry[hit]] * FOIS + [ry[~hit]] * (FOIS // 4))
+            print('vrais coups', n, int(hit.sum()), len(rx), flush=True)
     mu, sd = X.mean(0), X.std(0) + 1e-3
     norm = lambda a: ((torch.tensor(a) - torch.tensor(mu)) / torch.tensor(sd)).clamp(-6, 6)
     X, Y, xv, yv = norm(X), torch.tensor(Y), norm(xv), torch.tensor(yv)
@@ -49,13 +65,13 @@ def learn(x, y, ni, ny, sizes, steps, seed, loss):
 
 
 ce = torch.nn.CrossEntropyLoss(reduction='none')
-kind, p, y = learn('x_', 'y_', NI, 2, [160, 64, 4], STEPS, 3, lambda p, y: (ce(p, y[:, 0].long()) * y[:, 1]).mean())
+kind, p, y = learn('x_', 'y_', NI, 2, [160, 64, 4], STEPS, SEED, lambda p, y: (ce(p, y[:, 0].long()) * y[:, 1]).mean())
 p, w = p.argmax(1), y[:, 1] == 1
 for a, n in enumerate(['rien', 'direct', 'crochet', 'uppercut']):
     q = w & (y[:, 0] == a)
     print(n, 'lu', [round((p[q] == b).float().mean().item(), 3) for b in range(4)])
 # le poing arrive à y (haut) et x (dehors), appris cinq fois plus grands
 l1 = lambda p, y: torch.nn.functional.smooth_l1_loss(p, y * 5, beta=0.3)
-kind['ou'], p, y = learn('ox_', 'oy_', NI + 1, 2, [48, 24, 2], STEPS * 2 // 3, 1, l1)
+kind['ou'], p, y = learn('ox_', 'oy_', NI + 1, 2, [48, 24, 2], STEPS * 2 // 3, SEED + 7, l1)
 print('écart médian haut, côté (m) :', (p / 5 - y).abs().median(0).values.numpy().round(3))
 json.dump(kind, open(OUT, 'w', encoding='utf-8'), separators=(',', ':'))

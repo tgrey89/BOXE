@@ -127,6 +127,12 @@ Les noms en majuscules (`LUNGE`, `LEVELS`, `STRICT`...) sont des réglages : `si
   - Reste faible, penché : 3 directs du droit sur 13 non vus (bras à peine ouvert à l'image, il vient vers la caméra), et 7 directs sur 10 lus crochets. Essayé : assouplir « bras tendu = direct » quand il est baissé, gagne 3 coups ici mais coûte 5 crochets sur 73 en simulation : abandonné. Il faudrait apprendre des boxeurs simulés penchés de 30° ; aucune série « au corps » n'existe encore dans le sparring.
   - Esquive latérale (constat de l'utilisateur) : la profondeur du buste, mal lue de face, envoyait le mannequin 18° en arrière, bassin en avant. Le buste ne part plus en arrière de plus de 4° (`BACKWARD`) ; un vrai retrait du buste n'est donc plus montré, le pas en arrière l'est toujours.
   - Film : fenêtre dans le dos (contre-jour) et chevilles au ras du bas de l'image dès qu'il avance.
+- Version 3.9, réseau des coups réappris (demande : « reconnaisse quasi tout »).
+  - Simulation : boxeurs penchés jusqu'à 30° pour frapper au corps, direct qui part en travers. Seule, elle ne suffit pas : type juste sur 5 coups au corps penché sur 11 vus.
+  - Ajout de 270 vrais coups relevés à l'œil sur 6 films de l'utilisateur (gardés dans `local/`), chacun pesant 200 lignes simulées.
+  - Jugé sur un film non appris : sparring du 31/12, coups au corps penché, type juste 8 sur 10 vus (3 avant), 5 coups en trop (9 avant) ; combat de 1 h 55, type 56 sur 61 (58 avant), au corps 11 sur 11.
+  - Réseau mis en ligne : appris sur les 6 films. Il n'a donc plus de film jamais vu pour l'examiner : sur ces films, corps 12 sur 13 vus et bien nommés, tête 27 sur 27 ; à confirmer sur la prochaine vidéo. Simulation jamais vue : inchangée (coups inventés 2,2 par minute, direct au corps bien nommé 80 % contre 87 %).
+  - Le Labo ne s'ouvrait plus depuis la 3.8 (`posture.js` manquait dans sa page) : corrigé, et `essai_labo` fait maintenant partie de `npm run essai`.
 - La force est un repère de jeu.
 - Choix de l'utilisateur : vue 3/4 par défaut ; un vrai pas de côté fait faire un pas de côté au mannequin ; plier les genoux est suivi, et l'adversaire plie aussi ; garde haute et basse, esquive latérale et rotative ; force = vitesse x rotation x écartement des pieds.
 - Plus tard : la voix du coach pour les commentaires du combat.

@@ -118,7 +118,7 @@
   }
   function push() {
     const o = film.obs[film.i++];
-    if (!o.wait) film.j.push(o.t, o, o.R);
+    if (!o.wait) film.j.push(o.t, { ...o, size: [720, 1280] }, o.R);
     film.last = o;
   }
   /* what was thrown, what was read */
