@@ -148,6 +148,17 @@
         border-top: 4px solid var(--r);
         overflow: hidden;
       }
+      #csti {
+        display: block;
+        width: 150px;
+        height: auto;
+        margin: 0 auto 14px;
+        background: var(--card);
+        border-radius: 12px;
+      }
+      #csti[hidden] {
+        display: none;
+      }
       #cgar .good {
         border-color: var(--g);
       }
@@ -1782,6 +1793,7 @@
         <p class="dim" id="cmt"></p>
         <label class="f">Style du coach<select id="csty" data-choice="3"></select></label>
         <p class="dim" id="cstt"></p>
+        <img id="csti" width="300" height="315" alt="" hidden />
         <label class="f"
           >Niveau<select id="clev" data-choice="3">
             <option value="1">Débutant</option>

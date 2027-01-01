@@ -190,6 +190,7 @@ const Dessins = (() => {
   }
   /* a spoken correction in a few words that can be read from 3 m. A sentence that is not known stays whole */
   const SHORT = [
+    [/avant-bras/i, 'Avant-bras au ventre'],
     [/au corps|le ventre/i, 'Vise plus bas'],
     [/franchement|plus grande/i, 'Sors la tête'],
     [/passe dessous/i, 'Passe dessous'],
@@ -233,7 +234,7 @@ const Dessins = (() => {
         }
         const said = w.note ? w.fix : null;
         if (said) {
-          const live = /^(guard|elbow|narrow|wide|load|knees)/.test(said);
+          const live = /^(guard|shell|elbow|narrow|wide|load|knees)/.test(said);
           if (!live || w.wrong.includes(said)) {
             o.k = said;
             watched = live;
@@ -332,9 +333,9 @@ const Dessins = (() => {
     const Y = '#ffe03c',
       p = i => [q.P[i][0] * k, q.P[i][1] * k],
       mix = (a, b, w) => [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w],
-      [what, h] = (fix || '').split('_'),
+      [what, h] = (fix === 'shell' ? 'shell_' + lead : fix || '').split('_'),
       j = h === 'R' ? 1 : 0,
-      arm = /guard|elbow|lift|arm/.test(what),
+      arm = /guard|shell|elbow|lift|arm/.test(what),
       legs = /narrow|wide|knees|under|load|weight/.test(what),
       L = [
         [16, 18, 0, 'L'],
@@ -428,6 +429,10 @@ const Dessins = (() => {
         to = [n[0] + (s[0] - n[0]) * 0.6, n[1] + 0.12 * u];
       ring(to, 0.2);
       arrow(w, to);
+    } else if (what === 'shell') {
+      const to = mix(sh, hp, 0.65);
+      ring(to, 0.2);
+      arrow(p(20 + j), to);
     } else if (what === 'elbow') {
       const e = p(18 + j),
         out = Math.sign(e[0] - sh[0]) || 1;

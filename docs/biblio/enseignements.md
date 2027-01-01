@@ -31,7 +31,7 @@ Rien de fiable trouvé sur les écoles japonaise et américaine : pas de coach �
 
 ## Ce que cela change pour nous
 
-- Le coach actuel n'a qu'une garde, dite « classique ». Il reprocherait à tort les pieds du peek-a-boo ou la main basse de la Philly Shell : chaque style doit avoir ses propres limites.
-- Aucune série demandée ne vise le corps, alors que c'est la base du style de pression.
+- Chaque style a ses propres limites de garde (fait en 3.17) : sinon le coach reproche à tort la main basse de la Philly Shell.
+- Les séries visent aussi le corps (fait en 3.16), base du style de pression.
 - L'app ne voit pas l'adversaire en séance : distance, coupe du ring et précision ne se jugent qu'en combat.
 - Un style se nomme par sa façon de boxer, pas par un pays ni par un boxeur.

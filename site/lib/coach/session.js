@@ -23,7 +23,7 @@
        weight makes ready */
     { BOOK, LAST, FIRST, DODGE, OUTLINE, UNDER } = SET.series,
     STYLES = SET.styles,
-    { OUT, WIDTH, LOAD, KNEES, CALM } = SET.posture,
+    { OUT, LOAD, CALM } = SET.posture,
     PACE = SET.rythme,
     STRICT = SET.exigence,
     dodge = k => k === 'slip' || k === 'roll';
@@ -91,10 +91,10 @@
   };
   /* what is watched all the time. bad(s): true, false or null when it cannot be seen. hold: how long
      before speaking; every: rest between two calls on the same subject */
-  const low = j => (s, q) => (s.low[j] === null || s.busy[j] ? null : s.low[j] > q.low);
+  const low = j => (s, q) => (s.low[j] === null || s.busy[j] || q.free() === j ? null : s.low[j] > q.low);
   /* what each aim listens to. The number of guard seconds is always kept */
   const FOCUS = {
-      guard: /^(guard|elbow|drop|slow)/,
+      guard: /^(guard|shell|elbow|drop|slow)/,
       feet: /^(narrow|wide|load|knees|weight)/,
       punch: /^(short|hook|flat|upper|slow|hip|weight|drop|body)/,
     },
@@ -113,6 +113,7 @@
       : s.out[j] > OUT && s.lean[j] > q.lean;
   /* a punch or a step: feet and weight are not judged */
   const moving = s => s.busy[0] || s.busy[1] || !!s.step;
+  /* q: the limits in use. q.free(): the hand that this guard leaves low (0 left, 1 right), -1 for none */
   const WATCH = [
     {
       k: 'guard_L',
@@ -174,7 +175,7 @@
       k: 'narrow',
       hold: 1,
       every: 9,
-      bad: s => (s.width === null || moving(s) ? null : s.width < WIDTH[0]),
+      bad: (s, q) => (s.width === null || moving(s) ? null : s.width < q.WIDTH[0]),
       say: ['Écarte les pieds.', 'Tes pieds sont trop serrés, écarte-les.'],
       quick: ['Écarte les pieds.'],
       tip: 'écarte les pieds un peu plus que les épaules',
@@ -183,7 +184,7 @@
       k: 'wide',
       hold: 1.4,
       every: 11,
-      bad: s => (s.width === null || moving(s) ? null : s.width > WIDTH[1]),
+      bad: (s, q) => (s.width === null || moving(s) ? null : s.width > q.WIDTH[1]),
       say: ['Resserre un peu les pieds.', 'Tes pieds sont trop écartés, resserre.'],
       quick: ['Resserre les pieds.'],
       tip: 'resserre un peu tes appuis',
@@ -206,10 +207,22 @@
       k: 'knees',
       hold: 2.5,
       every: 16,
-      bad: s => (s.knee[0] === null || s.knee[1] === null ? null : Math.max(...s.knee) < KNEES),
+      bad: (s, q) => (s.knee[0] === null || s.knee[1] === null ? null : Math.max(...s.knee) < q.KNEES),
       say: ['Plie les genoux.', 'Plus souple sur les jambes.'],
       quick: ['Plie les genoux.'],
       tip: 'reste souple sur les genoux',
+    },
+    {
+      k: 'shell',
+      hold: 1,
+      every: 9,
+      bad: (s, q) => (j => (j < 0 || s.low[j] === null || s.busy[j] ? null : s.low[j] > q.BELT))(q.free()),
+      say: [
+        'Remonte l’avant-bras avant devant le ventre.',
+        'Ta main avant pend. Avant-bras devant le ventre.',
+      ],
+      quick: ['Avant-bras devant le ventre.'],
+      tip: 'garde l’avant-bras avant devant le ventre',
     },
   ];
   /* h: side of the hand, f: front or rear. The guard is told by the side, a punch by front or rear */
@@ -353,7 +366,8 @@
     }
     L.push(...LOOSE, ...TEACH, ...GOOD, ...FIXED, ...PUSH, ...WRONG, ...Object.values(EVADE).flat());
     for (const f of PLACE) L.push(...MISS(f));
-    for (const s of Object.values(STYLES)) L.push(...(s.intro ? [s.intro] : []), ...s.tips);
+    for (const s of Object.values(STYLES))
+      L.push(...[s.intro, s.teach, s.garde && s.garde.say].filter(Boolean), ...s.tips);
     for (const k of K) L.push(NEXT(k), WORK(k));
     for (let n = 1; n <= 6; n++) L.push(ROUND(n));
     for (let n = 0; n <= 200; n++) L.push(SEEN(n));
@@ -409,7 +423,13 @@
       marks = {},
       ok = {},
       tPrev = null;
-    const Q = STRICT[plan.strict] || STRICT[2],
+    const GU = ST.garde || {},
+      Q = { ...SET.posture, ...(STRICT[plan.strict] || STRICT[2]) };
+    for (const k of ['WIDTH', 'KNEES', 'BELT']) if (GU[k] !== undefined) Q[k] = GU[k];
+    Q.low += GU.low || 0;
+    Q.lean += GU.lean || 0;
+    Q.free = () => (GU.BELT ? 'LR'.indexOf(lead) : -1);
+    const free = h => Q.free() === 'LR'.indexOf(h),
       pro = plan.focus === 'pro' && eyes;
     let aim = pro ? (AIM[plan.first] ? plan.first : null) : FOCUS[plan.focus] ? plan.focus : null;
     const place = h => PLACE[h === lead ? 0 : 1];
@@ -535,12 +555,14 @@
         };
       for (const h of ['L', 'R'])
         if (
+          !free(h) &&
           two(p => p.hand !== h && p.drop !== null && p.drop > 15).length > 1 &&
           say('drop', 'drop_' + h, h)
         )
           return true;
       for (const h of ['L', 'R'])
-        if (two(p => p.hand === h && p.back > 0.6).length > 1 && say('slow', 'slow', h)) return true;
+        if (!free(h) && two(p => p.hand === h && p.back > 0.6).length > 1 && say('slow', 'slow', h))
+          return true;
       const b = other(lead),
         W = weights.slice(-3);
       if (!slow && W.length > 2 && W.every(x => x < 5) && say('weight', 'weight', b)) return true;
@@ -602,7 +624,7 @@
           ['flat', 'flat', is('crochet') && p.el <= LONG && (p.top ?? p.lift) < LOW_ELBOW, h],
           ['upper', 'upper', is('uppercut') && (p.at > OPEN || (p.slope ?? p.rise) < FLAT), h],
           ['body', 'body', low && high_ > 1, h],
-          ['drop', 'drop_' + other(h), p.drop !== null && p.drop > 18, other(h)],
+          ['drop', 'drop_' + other(h), !free(other(h)) && p.drop !== null && p.drop > 18, other(h)],
         ])
           if (bad_ && on(k) && !(called[k] && t - called[k].t < 9 * rest_(k))) {
             called[k] = { t, done: true };
@@ -840,8 +862,19 @@
           go('guard');
         } else spoken('p', 7, () => talk(el() < 0.5 ? SAY.place : !s ? SAY.none : SAY.feet));
       } else if (phase === 'guard') {
-        if (!plan.side && s && s.lead) lead = s.lead;
-        spoken('g', 999, () => talk(aim === 'guard' && !pro ? SAY.classic : SAY.guard));
+        if (!plan.side && s) {
+          /* one hand at the cheek, the other at the belly: that one is in front, surer than the feet */
+          const b = GU.BELT
+            ? [0, 1].find(j => s.low[1 - j] !== null && s.low[1 - j] < Q.low && s.low[j] > Q.low + 5)
+            : undefined;
+          if (b !== undefined) {
+            lead = 'LR'[b];
+            marks.shell = true;
+          } else if (s.lead && !marks.shell) lead = s.lead;
+        }
+        spoken('g', 999, () =>
+          talk(GU.say ? SAY.guard + ' ' + GU.say : aim === 'guard' && !pro ? SAY.classic : SAY.guard),
+        );
         const w = el() > 3.2 && s ? WATCH.find(q => off(q, s)) : null;
         if (el() > 3.2 && s && !w) {
           marks.good = marks.good || t;
@@ -879,7 +912,8 @@
           t - lastTalk > 1
         )
           for (let i = 0; i < TEACH.length; i++)
-            if (said['t' + i] === undefined && !voice.busy()) spoken('t' + i, 999, () => talk(TEACH[i]));
+            if (said['t' + i] === undefined && !voice.busy())
+              spoken('t' + i, 999, () => talk((i === 0 && ST.teach) || TEACH[i]));
         /* the two moves are shown before the first bell */
         if (n === 1 && plan.dodge && plan.mode === 'guide' && plan.level < 3)
           for (const k of ['slip', 'roll'])

@@ -64,7 +64,8 @@ posture.js : baissé, penché ou plus loin (pour joueur.js)
 
 **un style de coach**
 1. Dans `reglages_coach.js`, `styles` : copier `distance`, changer la clé et les valeurs. Le menu se remplit seul.
-2. Enregistrer les phrases et séries nouvelles (`README.md`).
+2. Une garde à lui : bloc `garde` (copier `contre`), limites mesurées sur un film, modèle dans `outils/garde.js`.
+3. Enregistrer les phrases et séries nouvelles (`README.md`).
 
 **un style d'adversaire**
 1. Dans `reglages.js`, `styles` : copier `complet`, changer la clé, `name`, `say`, `tip`, puis les valeurs. Le menu se remplit seul.

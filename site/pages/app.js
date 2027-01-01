@@ -654,13 +654,21 @@
   /* the styles of the coach: from the settings, a new one fills the menu by itself */
   for (const [k, s] of Object.entries(Session.STYLES)) $('csty').append(new Option(s.name, k));
   const showStyle = () => {
-    $('cstt').textContent = (Session.STYLES[$('csty').value] || Session.STYLES.classique).say;
+    const s = Session.STYLES[$('csty').value] || Session.STYLES.classique;
+    $('cstt').textContent = s.say;
+    $('csti').hidden = !s.garde;
+    if (s.garde) {
+      $('csti').src = 'img/' + s.garde.image;
+      $('csti').alt = s.garde.say;
+    }
+    showFocus();
   };
-  $('csty').onchange = showStyle;
   const showFocus = () => {
     $('cft').textContent = WATCHES[$('cfoc').value];
-    $('cgar').hidden = $('cfoc').value !== 'guard';
+    /* these pictures are the classic guard: not for a style that has its own */
+    $('cgar').hidden = $('cfoc').value !== 'guard' || !$('csti').hidden;
   };
+  $('csty').onchange = showStyle;
   $('cfoc').onchange = showFocus;
   $('clev').onchange = () => {
     voice.pace(+$('clev').value > 1);
@@ -684,7 +692,6 @@
     if (!p.cstr) $('cstr').value = '2';
     if (!Session.STYLES[$('csty').value]) $('csty').value = 'classique';
     showStyle();
-    showFocus();
     $('clev').onchange();
     $('cno').hidden = true;
     const H = past().slice(-5).reverse(),
@@ -751,7 +758,6 @@
       return f && f[1] > 1 ? Session.groupOf(f[0]) : null;
     },
     GUARD = new Image();
-  GUARD.src = 'img/garde.webp';
   async function lesson(eyes) {
     voice.unlock();
     snd.unlock();
@@ -759,6 +765,8 @@
     const keep = { mode: cmode };
     for (const k of CF) keep[k] = $(k).value;
     store.set('coach', keep);
+    const own = (Session.STYLES[$('csty').value] || {}).garde;
+    GUARD.src = 'img/' + (own ? own.image : 'garde.webp');
     voice.pace(+$('clev').value > 1);
     const spoken = voice.load(),
       id = ++run_,
@@ -1108,7 +1116,12 @@
             h = w * 1.05;
           g1.fillStyle = 'rgba(0,0,0,.72)';
           g1.fillRect(0, 0, w, h);
+          /* drawn for a boxer whose left hand is in front: turned over for the others */
+          const turn = own && view.lead === 'R';
+          g1.save();
+          if (turn) g1.transform(-1, 0, 0, 1, w, 0);
           g1.drawImage(GUARD, 0, 0, 300, 315, 0, 0, w, h);
+          g1.restore();
         }
         const dt = performance.now() - a;
         lap = lap ? 0.93 * lap + 0.07 * dt : dt;
@@ -1386,6 +1399,7 @@
           [14, 56],
           [66, 56],
         ],
+        shell: [[40, 54]],
         narrow: [
           [26, 112],
           [54, 112],

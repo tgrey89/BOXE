@@ -438,6 +438,48 @@ for (const style of Object.keys(Session.STYLES))
         r.done === r.asked &&
         said(/^(Style|C’est le round numéro 1.*Style)/) === (style === 'classique' ? 0 : 1),
     );
+/* each guard has its own limits, measured on a real boxer: front hand 29 to 38 cm under the chin */
+const shell = (front, rear = -8) => ({ low: [front, rear], lean: [88, 4] });
+for (const level of [1, 3])
+  play(
+    `contre, avant-bras au ventre, niveau ${level}`,
+    { style: 'contre', level, dodge: true, work: 120 },
+    { state: () => shell(35), punch: { drop: 35, back: 1 } },
+    (r, said) =>
+      r.faults.every(f => /^(drop_R|slow)$/.test(f.k)) &&
+      said(/gauche (haute|reste)|main avant plus vite|Ramène la main avant/) === 0 &&
+      r.guard === 100,
+  );
+play(
+  'contre, pieds trompeurs : main avant lue aux mains',
+  { style: 'contre' },
+  { state: () => ({ ...shell(35), lead: 'R' }) },
+  (r, said) => none(r) && said(/Main avant : la gauche/) === 1,
+);
+play(
+  'contre, main avant qui pend',
+  { style: 'contre' },
+  { state: () => shell(70) },
+  r => r.faults.length === 1 && r.faults[0].k === 'shell',
+);
+play(
+  'contre, main arrière basse',
+  { style: 'contre', side: 'L' },
+  { state: () => shell(35, 20) },
+  r => r.faults.length === 1 && r.faults[0].k === 'guard_R',
+);
+play(
+  'classique, avant-bras au ventre',
+  {},
+  { state: () => shell(35) },
+  r => r.faults.length === 1 && r.faults[0].k === 'guard_L',
+);
+play(
+  'peek-a-boo, poings un peu bas',
+  { style: 'peekaboo' },
+  { state: () => ({ low: [11, -5] }) },
+  r => r.faults.length === 1 && r.faults[0].k === 'guard_L',
+);
 play(
   'au corps, mais vise la tête',
   { style: 'pression', work: 120 },

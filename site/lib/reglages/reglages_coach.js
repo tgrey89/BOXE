@@ -105,6 +105,13 @@
        share   part des annonces où le coach attaque
        tempo   multiplie les repos entre les séries. + : plus calme
        more    défauts qu'il reprend plus souvent : silence entre deux rappels multiplié par MORE
+       teach   explication du direct avant au niveau 1 ; absente : celle du classique
+       garde   sa garde, si elle n'est pas la classique :
+         say, image   ce qu'il dit à la mise en garde, et le modèle montré (site/img/, outils/garde.js)
+         low, lean    s'ajoutent à l'exigence choisie (cm, degrés). Négatif : plus strict
+         WIDTH, KNEES remplacent ceux de posture
+         BELT         la main avant a le droit d'être basse, jusqu'à tant de cm sous le menton ; plus bas,
+                      elle pend. Mesuré en vrai : avant-bras au ventre 29 à 38, bras qui pend 76
        Une phrase ou une série nouvelle est à enregistrer (README) */
     MORE: 0.6,
     styles: {
@@ -154,6 +161,69 @@
         share: 0.3,
         tempo: 0.8,
         more: ['guard_L', 'guard_R', 'elbow_L', 'elbow_R', 'body'],
+      },
+      contre: {
+        name: 'Contre',
+        say: 'Main avant basse, esquive puis riposte courte. Garde dite Philly Shell.',
+        intro: 'Style contre : laisse venir, esquive, et réponds.',
+        tips: [
+          'Laisse venir, puis réponds.',
+          'Épaule avant devant le menton.',
+          'Réponds court, puis replace-toi.',
+        ],
+        teach:
+          'Le direct avant, avec ta main de devant : tends le bras, puis ramène l’avant-bras devant le ventre.',
+        BOOK: {
+          1: ['a', 'b', 'aa', 'ab', 'ab'],
+          2: ['a', 'ab', 'aa', 'bA', 'av', 'ca', 'abA'],
+          3: ['ab', 'aab', 'abA', 'bAb', 'avA', 'cab', 'vAb'],
+        },
+        DODGE: {
+          1: ['fb', 'fb', 'ea', 'tb'],
+          2: ['fb', 'fv', 'eA', 'afb', 'fbA', 'tb'],
+          3: ['fbA', 'fvA', 'afb', 'afv', 'eAb', 'tbA'],
+        },
+        share: 0.6,
+        tempo: 1.2,
+        more: ['slip', 'under', 'shell'],
+        garde: {
+          say: 'Main arrière à la joue, avant-bras avant devant le ventre, épaule avant devant le menton.',
+          image: 'garde_contre.webp',
+          low: 0,
+          lean: 0,
+          BELT: 50,
+        },
+      },
+      peekaboo: {
+        name: 'Peek-a-boo',
+        say: 'Poings sous les yeux, coudes serrés. Esquive, entre, et frappe de près.',
+        intro: 'Style peek-a-boo : bouge la tête, entre, et frappe de près.',
+        tips: [
+          'Bouge la tête avant d’entrer.',
+          'Les poings sous les yeux, les coudes contre les côtes.',
+          'Reste bas sur tes jambes.',
+        ],
+        BOOK: {
+          1: ['a', 'ab', 'ab', 'aab', 'ad'],
+          2: ['ab', 'aA', 'Ab', 'abA', 'bA', 'Cb', 'abu', 'adA'],
+          3: ['abA', 'bAvA', 'abCb', 'vAb', 'DAb', 'adA', 'abAv'],
+        },
+        DODGE: {
+          1: ['ea', 'fb', 'ra', 'tb'],
+          2: ['eA', 'efb', 'rA', 'tb', 'fbA'],
+          3: ['efb', 'feA', 'efbA', 'rAb', 'tbA', 'efv'],
+        },
+        share: 0.5,
+        tempo: 0.85,
+        more: ['guard_L', 'guard_R', 'elbow_L', 'elbow_R', 'knees', 'slip'],
+        garde: {
+          say: 'Les deux poings sous les yeux, les coudes contre les côtes, les genoux pliés.',
+          image: 'garde_peekaboo.webp',
+          low: -6,
+          lean: -4,
+          WIDTH: [1, 2.45], // pieds presque côte à côte
+          KNEES: 20,
+        },
       },
     },
 
