@@ -20,7 +20,7 @@
 | `outils/` | commandes lancées à la main ; `voix/` : phrases du coach ; `combat/` : gestes des boxeurs, niveaux, relecture d'un combat ; `briques.js` : trouver une brique par son nom | oui |
 | `outils/apprentissage/` | un dossier par réseau appris : `gestes/` (lecture des coups : simuler, apprendre, examiner, vrais coups), `squelette/` (réseau léger des points du corps), `modeles/` (export des gros réseaux vers `site/model`) | oui |
 | `analyse_python/` | la voie lente en Python et son serveur | oui |
-| `docs/` | architecture, mémoire du projet, règles | oui |
+| `docs/` | architecture, mémoire du projet, règles ; `biblio/` : sources sur la boxe et ce qu'on en tire | oui |
 | `donnees/` | mouvements réels tirés de vidéos | **non** |
 | `local/` | brouillons, archives, vidéos, essais | **non** |
 | `captures/` | images produites par les essais, effaçables | **non** |

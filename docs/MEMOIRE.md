@@ -179,3 +179,11 @@ Les noms en majuscules (`LUNGE`, `LEVELS`, `STRICT`...) sont des réglages : `si
 - Nouveau corps : un autre projet de l'utilisateur essaie des corps MakeHuman (libres de droits d'après ses crédits). Son corps actuel est habillé, sans torse dessous, et son mannequin complet n'est pas exporté pour le web : rien de réutilisable tel quel. Attendre la fin de ses essais avant de décider, puis mesurer le coût sur iPhone.
 - Les deux attendent le feu vert de l'utilisateur.
 - Réseau des gestes : changer sa forme n'apporte rien (trois formes comparées, écarts de la taille du hasard). Réapprendre quand il y aura plus de films ; deux nouveaux films du 01/01/2027 sont relevés et gardés de côté.
+- Coachs par style (proposé le 01/01/2027, pas encore validé ; sources et raisons : `docs/biblio/`) :
+  1. Séries au corps et riposte après chaque esquive, pour le coach actuel. Demande que la séance sache si un coup vise le corps (déjà lu en combat).
+  2. Un bloc `styles` dans `reglages_coach.js` : par style, séries, part d'esquives, limites de garde et d'appuis, corrections prioritaires, rythme. Le coach actuel devient « Classique », sans rien changer pour lui.
+  3. Deux coachs : « Distance » (jab, jab-direct, peu de crochets, tourner) et « Pression » (séries de trois, corps, volume). Même garde haute que le classique : ce sont les plus sûrs à juger.
+  4. « Contre », puis « Peek-a-boo » : leur garde et leurs pieds contredisent les limites actuelles. Il faut d'abord un film de chacun.
+  5. Proposer un style au boxeur d'après ses séances (part de directs, volume, esquives), comme une suggestion.
+  6. En combat, associer coach et adversaire : « Distance » contre « Pression », et l'inverse.
+  Chaque phrase nouvelle doit être enregistrée avec la voix du coach.
