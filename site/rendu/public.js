@@ -1,12 +1,17 @@
 /* The hall: rows of people in the dark, who rise on a good punch, and the flashes of the cameras.
    Public(scene, rnd, uH) -> { tick(dt), cheer(x): they rise a little more, warm(x): at least that lively,
-   0 to 1, calm() } */
+   0 to 1, calm(), door(on): the opening of the tunnel (allee.js) } */
 function Public(sc, rnd, uH) {
   const T3 = THREE;
   const gs = () => rnd() + rnd() + rnd() - 1.5;
   /* the public is one painted picture behind the ropes: one drawing for the graphics chip */
   const uT = { value: 0 },
     uX = { value: 0 },
+    { DOOR, FLOOR } = REGLAGES.entree,
+    /* the picture goes once round the hall, 5.2 m high from -0.85 */
+    uD = {
+      value: new T3.Vector3(DOOR.wide / 2 / (2 * Math.PI * DOOR.at), (FLOOR + DOOR.high + 0.85) / 5.2, 0),
+    },
     seats = [];
   {
     const c = document.createElement('canvas'),
@@ -46,7 +51,7 @@ function Public(sc, rnd, uH) {
     t.wrapS = T3.RepeatWrapping;
     const wall = new T3.Mesh(
       new T3.CylinderGeometry(10.5, 8.2, 5.2, 40, 1, true),
-      Nuances.wall({ t: { value: t }, uT, uX }),
+      Nuances.wall({ t: { value: t }, uT, uX, uD }),
     );
     wall.position.y = 1.75;
     sc.add(wall);
@@ -104,6 +109,9 @@ function Public(sc, rnd, uH) {
     },
     calm() {
       mood = 0;
+    },
+    door(on) {
+      uD.value.z = on ? 1 : 0;
     },
   };
 }

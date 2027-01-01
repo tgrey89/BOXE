@@ -435,6 +435,54 @@
       CHEER: { every: 3.5, mine: 0.55, his: 0.7, start: 0.5, ko: 0.9, points: 0.7 },
     },
 
+    /* ---- L'entrée de l'adversaire, avant le combat (entree.js, allee.js) ----
+       mètres et secondes ; z : du ring (0) vers le tunnel. Plans : de, à = début et fin du mouvement de la
+       caméra, [côté, hauteur du sol, avant ou arrière] */
+    entree: {
+      FLOOR: -0.5, // sol de la salle, sous le ring
+      DOOR: { at: 8.25, wide: 1.4, high: 2.2, deep: 3.6 }, // la porte du tunnel
+      START: 10.9, // d'où il part
+      PACE: 0.88, // vitesse de la marche filmée (1,4 m/s). + : plus pressé
+      LEAN: 0.1, // rad, buste penché en avant
+      BOW: 0.2, // rad, tête baissée sous la capuche
+      // coups lâchés dans le vide en marchant : s après le départ, durée, prise de boxe (rang dans
+      // clips.json) et image où elle commence
+      BLOWS: [
+        { at: 0.9, long: 2, take: 1, from: 512 },
+        { at: 3.5, long: 1.7, take: 1, from: 212 },
+      ],
+      SMOKE: 1, // épaisseur de la fumée. 0 : aucune
+      BEAMS: 1, // force des faisceaux des projecteurs. 0 : aucun
+      FRONT: {
+        long: 3.3, // durée du plan
+        fov: [60, 42], // degrés, écran debout puis couché. + : plus large
+        from: [
+          [0.42, 0.4, -7.1],
+          [0.16, 0.72, -7.35],
+        ],
+        to: [
+          [0, 1.3, 0],
+          [0, 1.12, 0],
+        ],
+      },
+      BEHIND: {
+        long: 2.4,
+        fov: [50, 38],
+        from: [
+          [0.2, 1.6, 2.7],
+          [0.42, 1.95, 2.9],
+        ],
+        to: [
+          [0.14, 1.3, -3],
+          [0.2, 1.15, -3],
+        ],
+      },
+      WIDE: 0.85, // écran couché : caméra plus près d'autant
+      TITLE: [0.7, 5.6], // le nom du style se voit de là à là
+      RING: { h: 2.9, far: 1.25, turn: 0.5, time: 14 }, // en attendant : hauteur, recul, va-et-vient (rad, s)
+      GLIDE: 1.7, // descente vers la vue du combat, plus courte que le décompte
+    },
+
     /* ---- L'écran (arene.js) ---- */
     ecran: {
       ARROWS: 2, // la flèche d'esquive se voit aux niveaux plus bas que cela (0 Facile à 3 Expert)

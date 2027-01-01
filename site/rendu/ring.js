@@ -1,5 +1,7 @@
-/* Draws two boxers in a ring. Ring(canvas, asset) -> { pose(i, bones), draw(w, h), cam }. The skin is bent
-   by the graphics chip. */
+/* Draws two boxers in a ring. Ring(canvas, asset) -> { pose(i, bones), draw(w, h), cam, show(i, on),
+   lens(deg), wear(on, text): the robe of the other one, his style on the back, stage(pos, behind) }.
+   stage: the lamps follow the one who walks in, at pos [x, y, z], seen from his back or not; 'ring': the
+   lamps are back, the aisle is still there; null: the fight. The skin is bent by the graphics chip. */
 (function (g) {
   const bin = (s, T) => {
     const b = atob(s),
@@ -26,7 +28,8 @@
     sc.fog = new T3.Fog(0x070a10, 8.5, 20);
     const lin = c => new T3.Color(c).convertSRGBToLinear(),
       std = (c, r, o) => new T3.MeshStandardMaterial({ color: lin(c), roughness: r, metalness: 0, ...o });
-    sc.add(new T3.HemisphereLight(0xdfe8ff, 0x3a3f4c, 0.55));
+    const sky = new T3.HemisphereLight(0xdfe8ff, 0x3a3f4c, 0.55);
+    sc.add(sky);
     const sun = new T3.SpotLight(0xfff1de, 1.15, 0, 0.62, 0.5, 0);
     sun.position.set(1.6, 6.5, 2.2);
     sun.castShadow = true;
@@ -214,7 +217,7 @@
             gm,
           );
         });
-        return { root, bones };
+        return { root, bones, mesh };
       });
     /* always the same chance: two fights show the same hall */
     const rnd = (() => {
@@ -223,7 +226,57 @@
       })(),
       uH = { value: 600 }, // pixels for one metre at one metre
       drops = Gouttes(sc, rnd, uH),
-      hall = Public(sc, rnd, uH);
+      hall = Public(sc, rnd, uH),
+      way = Allee(sc, rnd, uH, g.REGLAGES.entree);
+    let staged = null;
+    /* the same three lamps are moved: one more would make the phone prepare every colour again */
+    function stage(p, behind) {
+      const walk = Array.isArray(p),
+        k = walk ? 'walk' : p;
+      if (k !== staged) {
+        staged = k;
+        way.show(!!p);
+        hall.door(!!p);
+        sky.intensity = walk ? 0.3 : 0.55;
+        sun.intensity = walk ? 0.8 : 1.15;
+        rim.color.set(walk ? 0x9cc4ff : 0x8fb6ff);
+        rim.position.set(...(walk ? [0.9, 2.3, 4.5] : [-3, 3, -4]));
+        if (!walk) {
+          sun.position.set(1.6, 6.5, 2.2);
+          sun.target.position.set(0, 0, 0);
+        }
+      }
+      rim.intensity = walk ? (behind ? 0.35 : 1.7) : 0.5;
+      if (walk) {
+        sun.position.set(p[0] - 1.1, p[1] + 6.2, p[2] - 2.6);
+        sun.target.position.set(...p);
+        way.follow(p);
+      }
+    }
+    /* field of view, 38 for the fight */
+    function lens(fov = 38) {
+      if (cam.fov === fov) return;
+      cam.fov = fov;
+      cam.updateProjectionMatrix();
+    }
+    /* the other one enters in a robe: the colour of his top, darker, and his style on the back */
+    let robe = null;
+    function wear(on, text = '') {
+      if (on && !robe) {
+        robe = Peignoir(asset, K, men[1].mesh.skeleton, v);
+        sc.add(robe.group);
+      }
+      if (!robe) return;
+      robe.group.visible = on;
+      if (!on) return;
+      const top = tag[1].mats[1].color,
+        k = 0.42 / Math.max(0.42, top.r + top.g + top.b),
+        gold = lin('#e3bd6a');
+      robe.wear(text, top.clone().multiplyScalar(k), gold);
+    }
+    function show(i, on) {
+      men[i].root.visible = men[i].mesh.visible = on;
+    }
     function state(i, f, time) {
       const t = tag[i];
       f.face.forEach((z, k) => t.uf.uA.value[k].set(z.swell, z.bruise, z.blood, z.flow));
@@ -290,15 +343,34 @@
       uH.value = (h * (pr || 1)) / 2 / Math.tan((cam.fov * Math.PI) / 360);
       drops.tick(dt);
       hall.tick(dt);
+      way.tick(dt);
       /* what stands between the camera and the boxers is not drawn */
       for (const [o, x, z] of near)
         o.visible = !(
-          (x && x * cam.position.x > 2.6 && (!z || z * cam.position.z > 0)) ||
-          (z && z * cam.position.z > 2.6 && (!x || x * cam.position.x > 0))
+          staged !== 'walk' &&
+          ((x && x * cam.position.x > 2.6 && (!z || z * cam.position.z > 0)) ||
+            (z && z * cam.position.z > 2.6 && (!x || x * cam.position.x > 0)))
         );
       if (!blind) R.render(sc, cam);
     }
-    return { pose, hit, state, dress, looks, warm: hall.warm, clean, light, ghost, draw, cam, info: R.info };
+    return {
+      lens,
+      wear,
+      stage,
+      show,
+      pose,
+      hit,
+      state,
+      dress,
+      looks,
+      warm: hall.warm,
+      clean,
+      light,
+      ghost,
+      draw,
+      cam,
+      info: R.info,
+    };
   }
   g.Ring = Ring;
 })(typeof window !== 'undefined' ? window : globalThis);

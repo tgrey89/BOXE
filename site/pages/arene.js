@@ -55,6 +55,7 @@
     lock = null,
     ring = null,
     data = null,
+    entered = false, // he walks in once; the next fights only show the ring
     live = 0,
     stopAll = () => {};
   const cam = $('cam'),
@@ -114,6 +115,12 @@
             get('combat/clips.json', 'json'),
             get('combat/clips.bin', 'arrayBuffer').then(b => Combat.unpack(b, BODY.male.bones.length)),
             get('combat/coups.json', 'json'),
+            /* the walk of the entrance and the letters of the robe: the fight does without */
+            Promise.all([
+              get('combat/marche.json', 'json'),
+              get('combat/marche.bin', 'arrayBuffer').then(b => Combat.unpack(b, BODY.male.bones.length)),
+              document.fonts.load('60px Anton').catch(() => {}),
+            ]).catch(() => null),
           ]),
       ]);
       if (id !== live) return;
@@ -202,6 +209,35 @@
         if (book) book.note(now(), k, d);
       },
       calmMove = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    /* the entrance (entree.js), while the camera looks for him: it never delays the fight */
+    let entry =
+        leader.real && leader.public !== false && data[3] && !calmMove
+          ? Entree({
+              asset: BODY.male,
+              meta: data[3][0],
+              X: data[3][1],
+              lib: C.lib,
+              short: entered,
+            })
+          : null,
+      met = !entry;
+    const title =
+      opt.style === leader.style || $('sty').value ? Adversaire.STYLES[opt.style].name : 'Surprise';
+    put('entn', title);
+    /* the ring as during the fight */
+    const arrived = () => {
+      ring.stage(null);
+      ring.lens();
+      ring.wear(false);
+      ring.show(0, true);
+      $('ring').classList.remove('entree');
+      $('ent').style.opacity = 0;
+    };
+    arrived();
+    if (entry) {
+      entered = true;
+      ring.show(0, false);
+    }
     let film = null,
       dizzy = 0,
       dark = 0;
@@ -211,7 +247,7 @@
       tell = Annonce(),
       again = Ralenti();
     let clock = 0,
-      heat = 0,
+      heat = entry && entry.walking ? 0.9 : 0,
       cheered = -9,
       low = false;
     /* the punches the leader wants to hear of also lead the mannequin */
@@ -307,6 +343,7 @@
     $('re').onclick = () => start(leader.next);
     $('c').onpointerdown = e => {
       if (ko.playing) return ko.close();
+      if (entry && entry.walking) return entry.skip();
       drag = e.clientX;
     };
     const drags = e => {
@@ -470,6 +507,7 @@
         ring.dress(i, x);
         $('h' + i).style.background = c ? (i ? x.top : '#e8edf5') : '';
       });
+      if (entry && entry.walking) ring.wear(true, title.toUpperCase());
     }
     dress();
     /* knocked out: slowly to the floor, then again from other places */
@@ -655,8 +693,30 @@
         if ((!f || f.fall.a > 1.7) && !ko.show(false)) ko.close();
       }
       if (ko.playing && !paused && ko.tick({ dt, time, tall, sharp: PR[lev] })) return;
-      const cam3 = ring.cam,
-        q = cadre.at({ me: me.pos, him: C.F[1].pos, view, turn: az, tall, dt });
+      const cam3 = ring.cam;
+      let q = cadre.at({ me: me.pos, him: C.F[1].pos, view, turn: az, tall, dt });
+      /* the entrance, then down to the view of the fight during the count */
+      let walker = null;
+      if (entry && (entry.done || v.phase === 'fight' || over)) {
+        entry = null;
+        arrived();
+      }
+      if (entry) {
+        const e = entry.at({ dt: paused ? 0 : dt, ready: v.phase === 'count', tall, home: q });
+        walker = e.walker;
+        q = e;
+        ring.stage(e.pos || 'ring', e.behind);
+        ring.lens(e.fov);
+        if (!walker) ring.wear(false);
+        $('ring').classList.toggle('entree', !!walker);
+        $('ent').style.opacity = e.title;
+      }
+      /* his own boxer comes into the ring when the camera has found him */
+      if (!met && (seen || v.phase === 'fight')) {
+        met = true;
+        ring.show(0, true);
+        if (v.phase === 'place') word('Je te vois', TONES.good);
+      }
       cam3.position.set(...q.from);
       cam3.lookAt(...q.to);
       /* no breath left: the sight sways, slowly */
@@ -676,7 +736,7 @@
         g.style.width = Math.round(100 * f.wind.v) + '%';
         b.toggle('low', f.wind.v < 0.4 && !f.wind.dazed);
         b.toggle('out', f.wind.dazed);
-        ring.pose(i, C.bones(f));
+        ring.pose(i, (i && walker) || C.bones(f));
         ring.state(i, f, time);
         $('h' + i).style.width = f.hp + '%';
       });
@@ -691,7 +751,8 @@
       if (++frames && n - t0 > 1000) {
         const f = (1000 * frames) / (n - t0),
           r = (1000 * reads) / (n - t0);
-        bad = f < SET.SLOW ? bad + 1 : 0;
+        /* the first pictures of the entrance prepare its colours: they do not count */
+        bad = f < SET.SLOW && !entry ? bad + 1 : 0;
         if (bad > 2 && lev < 4) {
           lev++;
           bad = 0;

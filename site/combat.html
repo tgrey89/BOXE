@@ -316,6 +316,37 @@
       #ring.led #big small {
         color: #fff;
       }
+      /* the entrance: the picture is his, the advice stays readable at the bottom */
+      #ent {
+        position: absolute;
+        left: 16px;
+        right: 110px;
+        top: calc(18px + env(safe-area-inset-top));
+        font: 400 52px/1.05 var(--poster);
+        text-transform: uppercase;
+        text-shadow: 0 2px 14px #000;
+        opacity: 0;
+        pointer-events: none;
+      }
+      #ent small {
+        display: block;
+        font: 600 15px/1.3 system-ui;
+        color: var(--w);
+        text-transform: none;
+      }
+      #ring.entree .t,
+      #ring.entree #fb,
+      #ring.entree #info {
+        visibility: hidden;
+      }
+      #ring.entree #cam {
+        top: calc(16px + env(safe-area-inset-top));
+      }
+      #ring.entree #big {
+        top: auto;
+        bottom: calc(76px + env(safe-area-inset-bottom));
+        font-size: 28px;
+      }
       #big small {
         display: block;
         font-size: 20px;
@@ -607,6 +638,7 @@
       <video id="cam" muted playsinline autoplay></video>
       <div id="arr" aria-hidden="true"></div>
       <div id="mot"></div>
+      <div id="ent"><small>Ton adversaire</small><span id="entn"></span></div>
       <div id="tv"><b id="tvn"></b><small>Touche pour passer</small></div>
       <div id="wipe"></div>
       <div id="big" role="status"></div>
@@ -656,6 +688,7 @@
     <script src="lib/jeu/sparring.js"></script>
     <script src="lib/jeu/meneur.js"></script>
     <script src="lib/jeu/cadre.js"></script>
+    <script src="lib/jeu/entree.js"></script>
     <script src="lib/coach/voice.js"></script>
     <script src="lib/commun/carnet.js"></script>
     <script src="lib/commun/bruits.js"></script>
@@ -667,6 +700,8 @@
     <script src="rendu/nuances.js"></script>
     <script src="rendu/gouttes.js"></script>
     <script src="rendu/public.js"></script>
+    <script src="rendu/allee.js"></script>
+    <script src="rendu/peignoir.js"></script>
     <script src="rendu/ring.js"></script>
     <script src="camera/lecture.js"></script>
     <script src="rendu/reprise.js"></script>

@@ -31,7 +31,9 @@ caméra -> lecture.js -> lecteur.js (à part)    points du corps
             sparring.js (séance guidée) + session.js (séries)
        -> ring.js                              l'image
             nuances.js (carte graphique)       gouttes.js   public.js
+            allee.js (tunnel, fumée, faisceaux)  peignoir.js
 arbitre.js : quand commencer, attendre, finir  cadre.js : place de la caméra
+entree.js : arrivée de l'adversaire, avant le combat
 ralenti.js + reprise.js : K.-O. revu           bruits.js : sons   voice.js : voix
 tenue.js : couleurs                            carnet.js : enregistrement
 posture.js : baissé, penché ou plus loin (pour joueur.js)

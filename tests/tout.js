@@ -17,6 +17,7 @@ Promise.all(
     'combat',
     'briques',
     'sparring',
+    'entree',
     'serveur',
     'rangement',
   ].map(

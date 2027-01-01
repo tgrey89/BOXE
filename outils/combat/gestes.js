@@ -1,5 +1,7 @@
-/* node outils/combat/gestes.js ["prises"] [dossier] : local/cmu/bvh (captures CMU,
-   https://mocap.cs.cmu.edu) -> site/combat/clips.bin et clips.json. Lus par Combat.unpack */
+/* node outils/combat/gestes.js ["prises"] [dossier] [nom] : local/cmu/bvh (captures CMU,
+   https://mocap.cs.cmu.edu) -> site/combat/clips.bin et clips.json. Lus par Combat.unpack.
+   Une prise « 02_01:1-3 » : ces secondes seulement. La marche de l'entrée (lib/jeu/entree.js) :
+   node outils/combat/gestes.js 02_01 site/combat marche */
 // node faire.js : prises de boxe CMU -> clips.json / clips.bin (rotations des 21 os, bassin, coups) pour le
 // mannequin de l'app
 const BRIQUE = require('../briques.js');
@@ -40,12 +42,14 @@ const quat = m => {
   }
   return q;
 };
-for (const n of TAKES) {
-  const { pose, dt } = bvh(__dirname + '/../../local/cmu/bvh/' + n + '.bvh'),
+for (const spec of TAKES) {
+  const [n, cut] = spec.split(':'),
+    [from, to] = cut ? cut.split('-').map(Number) : [0, 1e9],
+    { pose, dt } = bvh(__dirname + '/../../local/cmu/bvh/' + n + '.bvh'),
     q = Math.round(1 / FPS / dt),
     k = H / 1.7;
   let L = pose
-    .filter((_, i) => i % q === 0)
+    .filter((_, i) => i % q === 0 && i * dt >= from && i * dt <= to)
     .map(J => {
       const toe = [J[10], J[11]].map(p => p.slice()),
         ank = [J[7], J[8]].map(p => p.slice()),
@@ -161,10 +165,11 @@ for (const n of TAKES) {
   );
 }
 const OUT = process.argv[3] || __dirname + '/../../site/combat',
+  NAME = process.argv[4] || 'clips',
   X = new Float32Array(new Uint8Array(Buffer.concat(bufs)).buffer),
   I = Int16Array.from(X, (v, i) =>
     Math.round(v * (i % (BODY.male.bones.length * 4 + 3) < BODY.male.bones.length * 4 ? 32767 : 4096)),
   );
-fs.writeFileSync(OUT + '/clips.bin', Buffer.from(I.buffer));
-fs.writeFileSync(OUT + '/clips.json', JSON.stringify({ fps: FPS, height: H, takes: meta }));
+fs.writeFileSync(OUT + '/' + NAME + '.bin', Buffer.from(I.buffer));
+fs.writeFileSync(OUT + '/' + NAME + '.json', JSON.stringify({ fps: FPS, height: H, takes: meta }));
 console.log(((at * 2) / 1e6).toFixed(1), 'Mo');

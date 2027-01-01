@@ -1,5 +1,6 @@
 /* The programs of the graphics chip (GLSL). Nuances -> { marks(material, uniforms, kind): what the punches
-   leave on the skin, the top and the gloves, dot(uH, glow): a drop or a flash, wall(uniforms): the public }.
+   leave on the skin, the top and the gloves, dot(uH, glow): a drop or a flash, wall(uniforms): the public,
+   beam(uniforms), mist(uH): light and smoke of the entrance }.
    Only for ring.js and what it draws */
 const Nuances = (() => {
   const NOISE = `
@@ -164,8 +165,10 @@ void main() {
 varying vec2 u;
 void main() { u = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }`,
       fragmentShader: `
-uniform sampler2D t; uniform float uT, uX; varying vec2 u;
+uniform sampler2D t; uniform float uT, uX; uniform vec3 uD; varying vec2 u;
 void main() {
+  /* the door of the tunnel: half its width, its top, open or not */
+  if (uD.z > .5 && abs(fract(u.x+.5)-.5) < uD.x && u.y < uD.y) discard;
   vec2 q = vec2(u.x*3., u.y);
   q.y -= (.0025+.02*uX)*(sin(q.x*190.+uT*(2.+5.*uX))*sin(q.x*67.-uT*1.7))+.012*uX;
   q.x += .0012*sin(uT*.9+u.y*40.);
@@ -173,5 +176,55 @@ void main() {
   gl_FragColor = vec4(c, 1.);
 }`,
     });
-  return { marks, dot, wall };
+  /* a cone of light seen in smoke: soft on its edges, it fades on the way down. uC: colour, uA: strength */
+  const beam = uniforms =>
+    new THREE.ShaderMaterial({
+      uniforms,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `
+varying vec2 u; varying vec3 vN, vE;
+void main() {
+  u = uv;
+  vec4 p = modelViewMatrix*vec4(position, 1.);
+  vN = normalMatrix*normal; vE = -p.xyz;
+  gl_Position = projectionMatrix*p;
+}`,
+      fragmentShader: `
+uniform vec3 uC; uniform float uA, uT; varying vec2 u; varying vec3 vN, vE;
+void main() {
+  float e = abs(dot(normalize(vN), normalize(vE))), s = .5+.5*sin(u.y*9.-uT*.7+sin(u.x*12.6+uT*.3)*1.4);
+  gl_FragColor = vec4(uC, uA*pow(e, 2.2)*pow(u.y, 1.5)*(.72+.28*s));
+}`,
+    });
+  /* smoke: wide spots torn by noise, which turn slowly. They fade close to the eye */
+  const mist = (uH, uT) =>
+    new THREE.ShaderMaterial({
+      uniforms: { uH, uT },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `
+attribute vec4 rgba; attribute float size; varying vec4 vC; varying float vS; uniform float uH;
+void main() {
+  vec4 p = modelViewMatrix*vec4(position, 1.);
+  vC = rgba; vC.a *= smoothstep(.5, 2., -p.z);
+  vS = size*37.;
+  gl_Position = projectionMatrix*p;
+  gl_PointSize = min(size*uH/-p.z, 480.);
+}`,
+      fragmentShader: `
+varying vec4 vC; varying float vS; uniform float uT;
+${NOISE}
+void main() {
+  vec2 q = gl_PointCoord-.5;
+  float l = length(q);
+  if (l > .5) discard;
+  float n = .62*ns(vec3(q*4.5+vS, uT*.28+vS))+.38*ns(vec3(q*10.-vS, uT*.45)), a = smoothstep(.5, .05, l);
+  gl_FragColor = vec4(vC.rgb, vC.a*a*smoothstep(.28, .85, n));
+}`,
+    });
+  return { marks, dot, wall, beam, mist };
 })();
