@@ -182,6 +182,7 @@ Les noms en majuscules (`LUNGE`, `LEVELS`, `STRICT`...) sont des réglages : `si
 - Les deux attendent le feu vert de l'utilisateur.
 - Réseau des gestes : changer sa forme n'apporte rien (trois formes comparées, écarts de la taille du hasard). Réapprendre quand il y aura plus de films ; deux nouveaux films du 01/01/2027 sont relevés et gardés de côté.
 - Coachs par style (sources et raisons : `docs/biblio/`). Fait en 3.16 : séries au corps, riposte après chaque esquive, coachs Classique, Distance et Pression. Fait en 3.17 : Contre et Peek-a-boo. Reste :
-  1. Un film de coups partis de la garde Philly Shell, pour savoir s'ils sont vus.
+  1. Un film d'une minute de coups partis de la garde Philly Shell (directs avant partis du ventre, directs et uppercuts arrière, esquive puis coup), pour savoir s'ils sont vus. L'utilisateur le fera.
   2. Proposer un style au boxeur d'après ses séances (part de directs, volume, esquives), comme une suggestion.
   3. En combat, associer coach et adversaire : « Distance » contre « Pression », et l'inverse.
+- Entrée des boxeurs avant le combat (idée de l'utilisateur du 01/01/2027, proposée, pas commencée) : l'adversaire marche jusqu'au ring pendant que la caméra trouve le boxeur et que la phase `place` de `arbitre.js` attend, puis la vue rejoint celle du combat au décompte. Passable d'une touche, conseils de placement toujours affichés et dits. Manque une marche : `clips.bin` n'a que des gestes de boxe ; la base CMU, déjà utilisée, est libre d'usage.
