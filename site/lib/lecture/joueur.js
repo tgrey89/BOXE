@@ -127,6 +127,9 @@
         x: (h2[0] - f2[0]) / k,
         head: ((P[24][0] + P[25][0] + P[26][0]) / 3 - f2[0]) / k,
         fx: f2[0] / k,
+        /* his feet, left one against the right one: to his left, forward */
+        fw: (P[7][0] - P[8][0]) / k,
+        fd: J[7][2] - J[8][2],
       });
       while (t - base[0].t > 7) base.shift();
       const b = n => median(base.map(q => q[n])),
@@ -278,7 +281,7 @@
         up,
         arm,
         crouch: clamp(b('hip') - q.hip, -0.04, 0.35),
-        side: clamp(q.x - b('x'), -0.3, 0.3),
+        side: clamp((q.x - b('x')) / Math.max(0.65, Math.cos(ax.deg / 57.29578)), -0.3, 0.3),
         /* the head, m, against its usual place: read on the picture, no depth; turned away from the
            camera, a part of his way to the side goes in depth and is not seen: given back */
         hx: clamp((q.head - b('head')) / Math.max(0.65, Math.cos(ax.deg / 57.29578)), -0.5, 0.5),
@@ -286,6 +289,7 @@
         near: pos.near,
         /* forward, rad: what the points in the room do not show */
         lean: pos.lean,
+        feet: o.cut ? null : [b('fw'), b('fd')],
         step: clamp(q.fx - b('fx'), -0.8, 0.8),
       };
       return S.out;

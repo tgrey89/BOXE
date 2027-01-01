@@ -196,7 +196,7 @@
       LATE: 0.12, // s d'attente au plus d'un bras plié encore trop loin
       GUARD: 0.12, // m : ton coup passe à moins de cela de ses bras quand il se protège : bloqué, pas raté
       SLIP: 0.1, // m : la tête doit bouger d'autant pour esquiver un coup à la tête. + : esquive plus dure
-      ASIDE: 0.1, // m : le tronc, pour esquiver un coup au corps
+      ASIDE: 0.085, // m : le tronc, pour esquiver un coup au corps
       BACK: 0.2, // m : le pas en arrière qui esquive
       PACE: 1.8, // m/s : le mannequin suit ton vrai pas
       LATER: 0.45, // s avant que l'autre suive ton pas en arrière. + : reculer protège plus longtemps
@@ -254,6 +254,30 @@
       BEND: 0.75, // rad : le mannequin ne se penche pas plus
       KNEES: 0.62, // m : hauteur la plus basse de ses hanches. Plus bas, un genou touche le sol
       HIPS: 0.3, // m : ses hanches reculent d'autant s'il se couche à plat, pour rester en équilibre
+    },
+
+    /* ---- Les jambes sous le corps qui bouge (appuis.js) ----
+       256 esquives filmées : la tête sort de 20 cm, le bassin de 6 seulement, les pieds restent */
+    appuis: {
+      TILT: 0.6, // rad : le buste ne se plie pas plus sur le côté
+      NECK: 0.35, // part de cette flexion que le cou redresse
+      FULL: 0.24, // m : tête sortie d'autant, tout le poids est sur une jambe
+      CALM: 0.3, // part du poids déplacé sans que l'autre talon bouge
+      ROLL: 0.14, // rad : la hanche de la jambe qui porte descend
+      FOLLOW: 0.35, // part de la rotation des épaules que suit le bassin
+      TWIST: 0.5, // rad, au plus
+      HEEL: 0.6, // rad : talon levé de l'autre pied
+      SOLE: 0.085, // m : hauteur de la cheville, pied à plat
+      // pieds de la personne : plantés, ils ne font un pas que si le corps s'en éloigne
+      AWAY: 0.11, // m, d'autant. + : il piétine moins, mais traîne
+      AROUND: 0.2, // m pour un radian de travers
+      STEP: 0.2, // s, durée d'un pas
+      LIFT: 0.05, // m, hauteur du pied pendant le pas
+      WIDE: [0.24, 0.62], // m, écart des pieds de côté, lu sur lui
+      DEEP: 0.32, // m, écart en profondeur au plus : la caméra de face le lit mal
+      USUAL: [0.36, 0.24], // m, de côté et en profondeur, tant que ses pieds ne sont pas vus
+      OUT: [0.2, 0.55], // rad, pointe vers l'extérieur : pied avant, pied arrière
+      SOFT: 0.09, // s : le poids passe d'une jambe à l'autre. + : plus lourd
     },
 
     /* ---- Vers où il frappe : il vise souvent l'adversaire à l'écran, pas la caméra (joueur.js), degrés

@@ -18,6 +18,7 @@ Promise.all(
     'briques',
     'sparring',
     'entree',
+    'appuis',
     'serveur',
     'rangement',
   ].map(

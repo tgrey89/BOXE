@@ -13,6 +13,7 @@
       '../commun/quat.js',
       './squelette.js',
       './prises.js',
+      './appuis.js',
       './contacts.js',
       './cible.js',
     ].forEach(f => require(f));
@@ -26,6 +27,7 @@
     { SOON } = g.REGLAGES.sons,
     { FAR, NEAR, ROPES, TOUCH, LUNGE, RUSH, COME, LATE, GUARD } = g.REGLAGES.deplacement,
     { BEND, HIPS, KNEES, BACKWARD } = g.REGLAGES.posture,
+    { FULL, CALM, SOFT, SOLE, WIDE, DEEP, USUAL, OUT } = g.REGLAGES.appuis,
     { SLIP, ASIDE, BACK, PACE, LATER, BELLY, FACE, WAIT } = g.REGLAGES.deplacement;
   function Combat(asset, meta, X, rnd = Math.random, opt = {}) {
     const lv = LEVELS[opt.level || 0],
@@ -40,7 +42,8 @@
       [0.05, -0.112, 0.858],
       [-0.05, -0.112, 0.858],
     ].map(p => mul(p, K));
-    const { lib, all, left, reach } = g.Prises(sk, meta, X);
+    const { lib, all, left, reach } = g.Prises(sk, meta, X),
+      feet = g.Appuis(sk);
     const F = [0, 1].map(i => ({
       i,
       k: 0,
@@ -740,6 +743,7 @@
         m.p[i] += m.v[i] * dt;
       }
       root = add(root, add(mul(rt, 0.16 * m.p[0]), [0, -m.p[2], 0]));
+      f.load = m.p[0] / FULL;
       const ax = add(mul(fw, -m.p[0]), mul(rt, m.p[1])),
         a = len(ax);
       if (a > 1e-4) bend(q, unit(ax), a, 0.1);
@@ -756,12 +760,14 @@
         if (e.a > T + 0.42) f.ex = null;
         else if (e.kind === 'slip') {
           root = add(root, add(mul(rt, 0.07 * e.side * w), [0, -0.07 * w, 0]));
+          f.load += e.side * w;
           const ax = add(mul(fw, -e.side * 0.5 * w), mul(rt, 0.22 * w)),
             a = len(ax);
           if (a > 1e-4) bend(q, unit(ax), a, 0.15);
         } else if (e.kind === 'roll') {
           const u = clamp((e.a - T) / 0.3, -1, 1);
           root = add(root, add(mul(rt, 0.1 * e.side * u * w), [0, -0.24 * w, 0]));
+          f.load += e.side * u * w;
           const ax = add(mul(rt, 0.5 * w), mul(fw, -e.side * 0.3 * u * w)),
             a = len(ax);
           if (a > 1e-4) bend(q, unit(ax), a, -0.1);
@@ -817,6 +823,42 @@
       root[1] += (LIE - root[1]) * low;
       return root;
     }
+    /* the person: feet planted as his own are, whatever the recording does */
+    function plant(f, q, root, rt, fw, y, low, dt) {
+      const s = (f.soles = f.soles || { w: 0, x: USUAL[0], z: USUAL[1] }),
+        k = Math.min(1, dt / 0.5),
+        n = f.see.feet;
+      if (n) {
+        s.x += (clamp(n[0], ...WIDE) - s.x) * k;
+        s.z += (clamp(n[1], -DEEP, DEEP) - s.z) * k;
+      }
+      s.w = Math.min(1, s.w + dt / 0.3);
+      const base = place(f.out0.q, [f.pos[0], y, f.pos[2]]),
+        L = feet.plant(s, {
+          pos: f.pos,
+          rt,
+          fw,
+          home: [1, -1].map(g => ({
+            x: (g * s.x) / 2,
+            z: (g * s.z) / 2,
+            yaw: g * (g * s.z < 0 ? OUT[1] : OUT[0]),
+          })),
+          ank: B.leg.map(l => joint(f.out0.q, base, l[2])),
+          dt: f.fall ? 0 : dt,
+        }),
+        l = qv(q[3], [1, 0, 0]);
+      feet.legs(q, L, Math.atan2(-l[2], l[0]), s.w);
+      if (!f.fall) feet.pelvis(q, f.held, rt);
+      const goal = L.map((a, j) => {
+        const free = clamp(((j ? 1 : -1) * f.held - CALM) / (1 - CALM), 0, 1);
+        return f.fall ? a.p : feet.heel(q, B.leg[j][2], a.p, Math.max(free, 0.5 * a.air));
+      });
+      if (low) for (const i of [0, 2]) goal[0][i] -= 0.3 * low * f.fall.w[i];
+      else root = feet.reach(q, root, goal);
+      f.ank = goal;
+      goal.forEach((p, j) => ik(q, root, B.leg[j], p, 1));
+      return root;
+    }
     /* the feet hold the floor. y: height of the hips in the take */
     function stand(f, q, root, y, low, dt) {
       const s = cur(f);
@@ -835,12 +877,13 @@
             f.lock[j] = null;
             f.slide[j] = mul(f.slide[j], Math.exp(-dt / 0.09));
           }
-          const goal = add(A, f.slide[j]);
+          let goal = add(A, f.slide[j]);
           goal[1] = Math.max(goal[1], SOLE);
           if (low) {
             goal[1] += (SOLE - goal[1]) * low;
             if (!j) for (const i of [0, 2]) goal[i] -= 0.3 * low * f.fall.w[i];
-          }
+          } else if (s.foot[j] && !f.fall)
+            goal = feet.heel(q, B.leg[j][2], goal, clamp(((j ? 1 : -1) * f.held - CALM) / (1 - CALM), 0, 1));
           f.ank = f.ank || [];
           f.ank[j] = goal;
           ik(q, root, B.leg[j], goal, 1);
@@ -872,7 +915,8 @@
         rt = [fw[2], 0, -fw[0]];
       /* rt: his left */
       let root = [f.pos[0], y, f.pos[2]];
-      if (f.human) copy(f, q, root, rt, fw, dt);
+      f.load = 0;
+      if (f.human) root = copy(f, q, root, rt, fw, dt) || root;
       else root = sway(f, q, root, rt, fw, dt);
       {
         const G = place(q, root);
@@ -922,13 +966,17 @@
       if (low) {
         root = lie(f, q, root, low);
       }
-      /* feet on the floor */
-      stand(f, q, root, y, low, dt);
+      /* weight on one leg, feet on the floor */
+      f.held = (f.held || 0) + (clamp(f.load, -1, 1) - (f.held || 0)) * (1 - Math.exp(-dt / SOFT));
+      if (f.human && f.see) root = plant(f, q, root, rt, fw, y, low, dt);
+      else {
+        if (!f.fall) feet.pelvis(q, f.held, rt);
+        stand(f, q, root, y, low, dt);
+      }
       f.q = q;
       f.root = root;
       f.G = place(q, root);
     }
-    const SOLE = 0.085;
     const UP1 = [0, 1].map(j => unit(sub(Jn[B.arm[j][1]], Jn[B.arm[j][0]]))),
       FO1 = [0, 1].map(j => unit(sub(Jn[B.arm[j][2]], Jn[B.arm[j][1]])));
     /* trunk, arms and height of the person; the readings come 8 to 15 times a second: each value runs
@@ -941,6 +989,7 @@
           up: s.up,
           d: s.arm.map(a => [a.d1, a.d2]),
           hx: 0,
+          side: 0,
           hy: 0,
           lean: 0,
         }),
@@ -952,6 +1001,7 @@
         c.d[j] = [go(c.d[j][0], a.d1), go(c.d[j][1], a.d2)];
       });
       c.hx += (s.hx - c.hx) * k;
+      c.side += (s.side - c.side) * k;
       c.hy += (s.hy - c.hy) * k;
       /* forward, rad. The camera in front of him reads the depth of the trunk badly: backward is hardly
          believed (a slip sent the figure 18 deg back, 31/12/2026), forward is the most of what the points
@@ -972,18 +1022,24 @@
       q[4] = slerp(Q, H, 0.3);
       q[5] = slerp(Q, H, 0.65);
       q[6] = H;
+      /* hips and head where they were seen: between the two, the trunk bends */
+      root = add(root, mul(rt, c.side));
+      feet.tilt(q, root, rt, c.hx - c.side);
+      f.load = (c.hx + c.side) / FULL;
       for (const j of [0, 1]) {
-        const [a, b, w] = B.arm[j];
+        const [a, b, w] = B.arm[j],
+          Q = q[3];
         q[a - 1] = Q;
         q[a] = qm(between(unit(qv(Q, UP1[j])), unit(W_(c.d[j][0]))), Q);
         q[b] = qm(between(unit(qv(q[a], FO1[j])), unit(W_(c.d[j][1]))), q[a]);
         q[w] = q[b];
       }
-      /* then the whole body is moved so that the head is where it was seen; the legs bend and follow */
+      /* what is left moves the whole body; the legs bend and follow */
       const h = at(q, place(q, root), 6, HEAD),
         e = clamp(c.hx - ((h[0] - f.pos[0]) * rt[0] + (h[2] - f.pos[2]) * rt[2]), -0.3, 0.3);
       for (const i of [0, 2]) root[i] += rt[i] * e - fw[i] * HIPS * Math.sin(Math.max(0, c.lean));
       root[1] = clamp(root[1] + TALL - c.hy - h[1], KNEES, 0.93);
+      return root;
     }
     const TALL = 1.53;
     /* the arm that hits goes to the target; the gloves of the one who covers go to his temples */
