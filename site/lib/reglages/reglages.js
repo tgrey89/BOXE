@@ -426,6 +426,11 @@
       // public : au calme, en plus quand ça chauffe, part gardée quand le coach parle
       CROWD: { quiet: 0.07, hot: 0.3, hush: 0.4 },
       PLACE: 0.15, // coups un peu à gauche ou à droite
+      // m : s'il te manque moins que cela d'allonge, le bruit de ton coup part dès que le poing arrive, sans
+      // attendre la fin du pas vers l'autre (0,07 à 0,18 s gagnées). + : plus de coups en avance, mais plus
+      // de bruits pour un coup finalement raté (trois films : 1 sur 25 à 0,4 ; 1 sur 8 sans limite).
+      // 0 : jamais
+      SOON: 0.4,
       // s entre deux clameurs, puis leur volume
       CHEER: { every: 3.5, mine: 0.55, his: 0.7, start: 0.5, ko: 0.9, points: 0.7 },
     },

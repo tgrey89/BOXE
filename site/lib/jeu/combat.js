@@ -23,6 +23,7 @@
     { B } = g.Squelette;
   const LEVELS = g.REGLAGES.niveaux,
     { LIFE, BLOCKED, HAND, COUNTER, STUN } = g.REGLAGES.coups,
+    { SOON } = g.REGLAGES.sons,
     { FAR, NEAR, ROPES, TOUCH, LUNGE, RUSH, COME, LATE, GUARD } = g.REGLAGES.deplacement,
     { BEND, HIPS, KNEES, BACKWARD } = g.REGLAGES.posture,
     { SLIP, ASIDE, BACK, PACE, LATER, BELLY, FACE, WAIT } = g.REGLAGES.deplacement;
@@ -628,6 +629,23 @@
       }
       for (const h of f.hits) {
         h.u -= dt;
+        /* his fist is there: the sound does not wait for the step nor for a height read late
+           (opt.thud). Never for a hand judged too slow, a punch the other one dodges, or one still far */
+        if (h.state === 1 && h.heard === undefined && h.u <= dt && opt.thud && !h.p.no && !h.air) {
+          h.heard = (h.need || 0) < SOON;
+          const block = h.out === 'block';
+          if (h.heard)
+            opt.thud({
+              block,
+              body: !!h.p.low,
+              pw:
+                (block ? BLOCKED : 1) *
+                HAND[h.h] *
+                Joueur.force(h.p).pow *
+                (h.open ? COUNTER : 1) *
+                f.wind.power(),
+            });
+        }
         /* the kind may be corrected while the fist is on its way */
         if (h.state === 1) {
           h.k_ = h.p.kind;
@@ -673,6 +691,7 @@
             ev[ev.length - 1].force = h.force;
             ev[ev.length - 1].speed = h.p.speed;
             ev[ev.length - 1].aim = h.p.aim;
+            ev[ev.length - 1].heard = !!h.heard;
           }
         }
       }

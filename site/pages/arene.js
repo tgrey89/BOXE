@@ -165,12 +165,23 @@
 
   /* one fight, or whatever the leader makes of it (meneur.js) */
   function fight(id, eye, leader) {
+    let loud = false;
     const dead = () => id !== live,
       opt = {
         calm: true,
         level: +$('lv').value,
         style: leader.style || $('sty').value || Adversaire.any(),
         ...leader.blows,
+        /* his punch is heard as soon as the fist is there */
+        thud: LOUD.SOON
+          ? s =>
+              loud &&
+              son.play(
+                s.block ? 'bloc' : s.body ? 'corps' : 'tete',
+                s.block ? 0.35 + 1.6 * s.pw : s.pw,
+                -LOUD.PLACE,
+              )
+          : null,
       },
       C = Combat(BODY.male, data[0], data[1], Math.random, { ...opt, human: Joueur(data[2], { axis }) }),
       me = C.F[0];
@@ -437,12 +448,14 @@
       });
       showSign(sign);
       if (e.type === 'far' || e.type === 'miss') return;
+      if (e.p) ring.hit(e, C.F[1 - e.by], time);
+      /* his own punch was heard when the fist arrived */
+      if (e.heard) return;
       son.play(
         e.type === 'block' ? 'bloc' : e.body ? 'corps' : 'tete',
         e.type === 'block' ? 0.35 + 1.6 * e.pw : e.pw,
         mine ? -LOUD.PLACE : LOUD.PLACE,
       );
-      if (e.p) ring.hit(e, C.F[1 - e.by], time);
     }
     /* both boxers dressed: him as the person, the other one as different as possible; nothing changes once
        the fight is on */
@@ -614,6 +627,7 @@
       }
       const runs = paused || over || v.phase === 'lost' || ko.playing ? 0 : ko.on ? SLOWLY.FALLING * dt : dt;
       if (runs) {
+        loud = v.phase === 'fight';
         for (const e of C.step(runs)) {
           if (!again.blow && /hit|block/.test(e.type) && C.F[1 - e.by].hp <= 0) again.hit(clock + runs, e);
           if (v.phase === 'fight') news(e);
