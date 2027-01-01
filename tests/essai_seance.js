@@ -57,9 +57,9 @@ const srv = require('../serveur.js')
       };
       const T0 = performance.now(),
         pl = snd.play;
-      snd.play = k => {
+      snd.play = (k, ...a) => {
         LOG.push('   son ' + k);
-        return pl(k);
+        return pl(k, ...a);
       };
       const st = snd.start;
       window.PLAYED = 0;

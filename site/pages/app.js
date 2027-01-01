@@ -600,6 +600,28 @@
     .then(r => (r.ok ? r.json() : null))
     .then(w => (GESTES = w))
     .catch(() => {});
+  /* real glove sounds for the punches seen in a free session: fetched now, decoded once the sound is open */
+  const RAW = [];
+  let taps = null;
+  VU.FILES.forEach(n =>
+    fetch('combat/' + n + '.mp3')
+      .then(r => (r.ok ? r.arrayBuffer() : null))
+      .then(b => b && RAW.push(b))
+      .catch(() => {}),
+  );
+  const tap = () => {
+    if (!taps && snd.ready()) {
+      taps = [];
+      RAW.forEach(b =>
+        snd
+          .clip(b.slice(0))
+          .then(x => taps.push(x))
+          .catch(() => {}),
+      );
+    }
+    if (taps && taps.length)
+      snd.play('tick', taps[Math.floor(Math.random() * taps.length)], VU.LOUD, VU.RATE);
+  };
   /* ---- session with the coach: lib/lecture/eye.js watches, lib/coach/session.js decides, lib/coach/voice.js speaks ---- */
   const snd = Sounds(),
     voice = Coach(snd, Voice(), 'voice/coach'),
@@ -982,7 +1004,7 @@
         if (cmode === 'libre' && view.phase === 'round')
           for (const p of fresh_) {
             vu = { t, hand: p.hand, kind: p.kind };
-            if (VU.LOUD) snd.play('tick', VU.TONE[p.kind], VU.LOUD, VU.LAST);
+            if (VU.LOUD) tap();
           }
         if (vu && t - vu.t > VU.SHOW) vu = null;
         put('svu', vu ? NAME_[vu.kind] + (vu.hand === 'L' ? ' gauche' : ' droit') : '');

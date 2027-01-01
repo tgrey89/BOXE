@@ -1,2 +1,2 @@
 /* the number shown at the bottom of the home page: raise it at each publication that touches site/ (npm test checks it) */
-const VERSION = { n: '3.13', date: '01/01/2027' };
+const VERSION = { n: '3.14', date: '01/01/2027' };

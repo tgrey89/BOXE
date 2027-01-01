@@ -1,6 +1,6 @@
 /* ---- voice and sounds of the coach ----
    Sounds() -> { unlock(), play(name), clip(bytes), start(buffer, after), on }: bell, end, clap, ok, ko,
-   beep, swish (a glove that passes), tick (play('tick', Hz, loudness, s): a punch was seen).
+   beep, swish (a glove that passes), tick (play('tick', buffer, loudness, pitch spread): a punch was seen).
    Voice() -> { unlock(), say(text, { urgent, after }), busy(), stop(), on, can }: the voice of the phone.
    Coach(snd, voice, base) -> the same, with the recorded trainer; the voice of the phone only when a
    sentence is not recorded. load() -> true when the recordings are there.
@@ -320,7 +320,17 @@
           tone(196, 0, 0.17, 0.2, 'square');
           tone(139, 0.16, 0.32, 0.2, 'square');
         } else if (k === 'beep') tone(880, 0, 0.14, 0.22);
-        else if (k === 'tick') tone(f, 0, d, v, 'triangle');
+        else if (k === 'tick' && f) {
+          /* a real glove, recorded: f is its sound, v its strength, d how far its pitch may move */
+          const s = c.createBufferSource(),
+            h = c.createGain();
+          s.buffer = f;
+          s.playbackRate.value = 1 + (d || 0) * (2 * Math.random() - 1);
+          h.gain.value = v;
+          s.connect(h);
+          h.connect(c.destination);
+          s.start();
+        }
       } catch (e) {}
     };
     o.close = () => {
