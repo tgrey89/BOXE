@@ -58,6 +58,35 @@ const asset = BODY.male,
       return (Math.atan2(l[1] - r[1], Math.hypot(l[0] - r[0], l[2] - r[2])) * 180) / Math.PI;
     });
   ok('marche : épaules stables', range(roll) < 14, range(roll).toFixed(1) + '°');
+  /* refused too: feet crossing the middle line, an arm through the back, a forearm thrown outwards */
+  const gap = [],
+    wide = [];
+  let inside = 0,
+    wing = -9;
+  L.forEach((s, n) => {
+    const q = s.bones.map(b => b.q),
+      G = s.bones.map(b => b.p),
+      at = k => sk.joint(q, G, k),
+      chest = at(3),
+      [x, y, z, w] = q[3];
+    gap.push(at(20)[0] - at(13)[0]);
+    for (const h of [0, 1]) {
+      const fist = sk.fistOf(q, G, h),
+        arm = Array.from({ length: 11 }, (_, k) =>
+          Quat.turn([-x, -y, -z, w], M3.sub(M3.lerp(at(h ? 16 : 9), fist, k / 10), chest)),
+        );
+      inside += arm.some(p => Math.abs(p[0]) < 0.15 && p[1] > -0.16 && p[2] > -0.35);
+      wide.push((h ? 1 : -1) * (fist[0] - chest[0]));
+      /* while the arms go up or down */
+      const t = SET.BLOWS.map(b => [n * DT - b.at, b.at + b.long - n * DT]);
+      if (t.some(([a, b]) => (a > 0 && a < 0.45) || (b > 0 && b < 0.6)))
+        wing = Math.max(wing, at(h ? 16 : 9)[1] - at(h ? 15 : 8)[1]);
+    }
+  });
+  ok('marche : coudes bas en montant la garde', wing < -0.08, (100 * wing).toFixed(0) + ' cm');
+  ok('marche : pieds écartés', Math.min(...gap) > 0.1, (100 * Math.min(...gap)).toFixed(0) + ' cm au moins');
+  ok('marche : aucun bras dans le corps', inside === 0, inside);
+  ok('marche : gants près du corps', Math.max(...wide) < 0.47, Math.max(...wide).toFixed(2) + ' m');
   const jump = Math.max(...L.slice(1).map((s, i) => len(s.bones[0].p, L[i].bones[0].p)));
   ok('marche : sans saut', jump < 0.09, (100 * jump).toFixed(1) + ' cm par image');
 }

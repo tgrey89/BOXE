@@ -443,6 +443,12 @@
       DOOR: { at: 8.25, wide: 1.4, high: 2.2, deep: 3.6 }, // la porte du tunnel
       START: 10.9, // d'où il part
       PACE: 0.88, // vitesse de la marche filmée (1,4 m/s). + : plus pressé
+      STANCE: 0.105, // rad, chaque jambe écartée de la ligne du milieu. + : pas plus large
+      TOES: 0.14, // rad, pointes de pieds ouvertes
+      ARMS: 0.2, // rad, bras décollés du corps
+      ROUND: [0.1, 0.12, 0.2], // m, détour des gants devant le ventre : vers le milieu, bas, devant
+      ELBOW: [0.3, 0.3], // m, et des coudes : vers l'extérieur, vers le bas. Jamais dans le dos ni en ailes
+      SWAY: 0.07, // rad, épaules portées sur la jambe d'appui
       LEAN: 0.1, // rad, buste penché en avant
       BOW: 0.2, // rad, tête baissée sous la capuche
       // coups lâchés dans le vide en marchant : s après le départ, durée, prise de boxe (rang dans
