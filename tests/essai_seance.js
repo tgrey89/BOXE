@@ -1,9 +1,11 @@
-/* node tests/essai_seance.js fake|blind|blocked : a whole session in a browser, with recorded readings of
-   a real boxer (fake), voice only (blind), camera refused (blocked). Pictures in captures/ */
+/* node tests/essai_seance.js fake|libre|blind|blocked : a whole session in a browser, with recorded readings
+   of a real boxer (fake; libre: the free session, where each punch seen gives a small sound and its name),
+   voice only (blind), camera refused (blocked). Pictures in captures/ */
 const { chromium, devices } = require('playwright'),
   fs = require('fs'),
   path = require('path');
-const mode = process.argv[2],
+const free = process.argv[2] === 'libre',
+  mode = free ? 'fake' : process.argv[2],
   PORT = 8400 + Math.floor(Math.random() * 90);
 fs.mkdirSync('captures', { recursive: true });
 const srv = require('../serveur.js')
@@ -86,6 +88,7 @@ const srv = require('../serveur.js')
       }
     }, mode);
     await p.click('#cb');
+    if (free) await p.click('#cmode button[data-m=libre]');
     if (mode === 'fake')
       await p.evaluate(() => {
         document.getElementById('crd').value = '2';
@@ -120,6 +123,10 @@ const srv = require('../serveur.js')
           global[c] = 1;
           await p.screenshot({ path: `captures/v_${c}.png` });
         }
+      if (free && !global.vu && (await p.textContent('#svu'))) {
+        global.vu = await p.textContent('#svu');
+        await p.screenshot({ path: 'captures/c_vu.png' });
+      }
       if ([3, 14, 24, 33].includes(i)) await p.screenshot({ path: `captures/c${n++}.png` });
       if (mode === 'fake' && i === 36) {
         await p.click('#spa');
@@ -142,6 +149,18 @@ const srv = require('../serveur.js')
     await p.screenshot({ path: 'captures/c8.png', fullPage: true });
     console.log('joué', await p.evaluate(() => PLAYED), 's');
     console.log('erreurs', E, 'caméra libérée');
+    if (free) {
+      const ticks = (await p.evaluate(() => LOG)).filter(l => /son tick/.test(l)).length;
+      console.log(
+        ticks && global.vu ? 'ok  ' : 'FAUX',
+        'coup vu : son',
+        ticks,
+        'fois, écran «',
+        global.vu,
+        '»',
+      );
+      if (!ticks || !global.vu) E.push('coup vu sans son ou sans nom');
+    }
     process.exitCode = E.length ? 1 : 0;
     await b.close();
     srv.close();

@@ -94,5 +94,13 @@
       OPEN: 130, // coude quand l'uppercut monte
       FLAT: 28, // degrés de son avant-bras à la fin
     },
+
+    /* ---- Coup vu en séance libre : un petit son et son nom à l'écran ---- */
+    vu: {
+      SHOW: 0.9, // s pendant lesquelles le nom du coup et l'anneau sur le poing restent affichés
+      LOUD: 0.1, // force du petit son, la cloche vaut 0,7. 0 : pas de son
+      LAST: 0.07, // s que dure le son
+      TONE: { direct: 660, crochet: 520, uppercut: 440 }, // Hz : un son par type de coup
+    },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -5,7 +5,9 @@
     v = $('src'),
     cv = $('cv'),
     g = cv.getContext('2d'),
-    fr = (x, n = 1) => x.toFixed(n).replace('.', ',');
+    fr = (x, n = 1) => x.toFixed(n).replace('.', ','),
+    VU = REGLAGES_COACH.vu,
+    NAME_ = { direct: 'Direct', crochet: 'Crochet', uppercut: 'Uppercut' };
   $('ver').textContent = `Version ${VERSION.n} du ${VERSION.date}`;
   const show = id => {
       for (const s of SECT) $(s).hidden = s !== id;
@@ -812,6 +814,7 @@
       let t0 = performance.now(),
         paused = null,
         hits = [],
+        vu = null,
         sees = null,
         seenAt = -9,
         fps = 0,
@@ -973,7 +976,16 @@
           s.slow = fps < 9;
           s.rough = fps < 12;
         }
-        view = S.tick(t, hits.splice(0), s);
+        const fresh_ = hits.splice(0);
+        view = S.tick(t, fresh_, s);
+        /* free session: a small sound and its name tell that a punch was seen */
+        if (cmode === 'libre' && view.phase === 'round')
+          for (const p of fresh_) {
+            vu = { t, hand: p.hand, kind: p.kind };
+            if (VU.LOUD) snd.play('tick', VU.TONE[p.kind], VU.LOUD, VU.LAST);
+          }
+        if (vu && t - vu.t > VU.SHOW) vu = null;
+        put('svu', vu ? NAME_[vu.kind] + (vu.hand === 'L' ? ' gauche' : ' droit') : '');
         body = s;
         $('sbox').dataset.phase = view.phase;
         put(
@@ -1055,7 +1067,7 @@
             hits.push(...eye.push(tq, q, R, W, H, sees ? sees.punches() : null));
             seenAt = t;
           }
-          bones(g1, q, k, aim.k, view ? view.lead : 'L', body ? body.load : null);
+          bones(g1, q, k, aim.k, view ? view.lead : 'L', body ? body.load : null, vu && vu.hand);
           show_(q);
         }
         /* the guard to copy, in a corner */

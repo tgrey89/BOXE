@@ -329,7 +329,7 @@ const Dessins = (() => {
   }
   /* the body on the picture, and one correction in yellow: a ring on the part, an arrow for the way to go.
      k: scale, fix: Aim().k */
-  function bones(x, q, k, fix, lead, load) {
+  function bones(x, q, k, fix, lead, load, seen) {
     const Y = '#ffe03c',
       p = i => [q.P[i][0] * k, q.P[i][1] * k],
       mix = (a, b, w) => [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w],
@@ -363,6 +363,21 @@ const Dessins = (() => {
       const hot = w === 'legs' ? legs : w && arm && w === h;
       if (hot) line([p(a), p(b)], 19, '#000');
       line([p(a), p(b)], hot ? 12 : 7, hot ? Y : ['#40e0ff', '#ff9628', '#fff'][c]);
+    }
+    /* the fist of the punch that was just seen: 'L' or 'R' */
+    if (seen) {
+      const a = p(seen === 'R' ? 21 : 20),
+        r = 0.2 * Math.max(40, Math.hypot(p(16)[0] - p(1)[0], p(16)[1] - p(1)[1]));
+      for (const [w, c] of [
+        [13, '#000'],
+        [7, '#fff'],
+      ]) {
+        x.lineWidth = w;
+        x.strokeStyle = c;
+        x.beginPath();
+        x.arc(a[0], a[1], r, 0, 2 * Math.PI);
+        x.stroke();
+      }
     }
     if (!what) return;
     const sh = mix(p(16), p(17), 0.5),

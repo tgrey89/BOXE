@@ -944,6 +944,26 @@
       #sct {
         text-align: right;
       }
+      /* the punch that was just seen, free session: read at 3 m */
+      #svu {
+        position: absolute;
+        left: 50%;
+        top: calc(118px + env(safe-area-inset-top));
+        transform: translateX(-50%);
+        width: max-content;
+        max-width: calc(100% - 28px);
+        pointer-events: none;
+        font-size: clamp(30px, 9vw, 44px);
+        line-height: 1.1;
+        font-weight: 800;
+        color: #05070b;
+        background: #fff;
+        border-radius: 14px;
+        padding: 6px 16px;
+      }
+      #svu:empty {
+        display: none;
+      }
       #sbox[data-phase='rest'] #stm {
         font-size: 96px;
       }
@@ -1835,6 +1855,7 @@
           <div id="sord" role="img"></div>
           <div id="sver" role="img" hidden></div>
           <div id="sfeet" role="img" hidden></div>
+          <div id="svu" aria-hidden="true"></div>
           <div id="snote" role="status"></div>
           <div id="sbar">
             <button id="spa">Pause</button><button id="svo" aria-pressed="true">Voix</button
