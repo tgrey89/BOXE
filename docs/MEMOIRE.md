@@ -172,3 +172,10 @@ Les noms en majuscules (`LUNGE`, `LEVELS`, `STRICT`...) sont des réglages : `si
 ## Pistes
 
 - Vidéo à 60 ou 120 images/s, correction à la main, historique et comparaison, export, premier résultat rapide, corrections de la 3D en direct, manches longues.
+
+## Plan (décidé le 01/01/2027, en attente)
+
+- Jambes du boxeur en combat : aujourd'hui seuls tronc, bras, tête, hauteur du bassin et pas sont copiés ; les jambes sont une animation, pieds collés au sol, d'où une esquive latérale où seul le haut bouge. À faire : copier les vrais genoux et le bassin, vérifier image par image sur les films.
+- Nouveau corps : un autre projet de l'utilisateur essaie des corps MakeHuman (libres de droits d'après ses crédits). Son corps actuel est habillé, sans torse dessous, et son mannequin complet n'est pas exporté pour le web : rien de réutilisable tel quel. Attendre la fin de ses essais avant de décider, puis mesurer le coût sur iPhone.
+- Les deux attendent le feu vert de l'utilisateur.
+- Réseau des gestes : changer sa forme n'apporte rien (trois formes comparées, écarts de la taille du hasard). Réapprendre quand il y aura plus de films ; deux nouveaux films du 01/01/2027 sont relevés et gardés de côté.
