@@ -142,6 +142,7 @@ Les noms en majuscules (`LUNGE`, `LEVELS`, `STRICT`...) sont des réglages : `si
   - La séance n'utilise presque pas le type lu par `eye.js` : elle juge le coup demandé sur ses mesures. Le gain attendu du réseau en séance est de voir les coups pliés, pas de mieux les nommer. Pas encore branché.
   - Reste : seuils encore écrits dans `eye.js`, `boxing.js`, `run.js`, `solve.js`, `session.js` à trier (réglage ou anatomie) et à sortir vers `lib/reglages/`.
 - Version 3.11, séance : le réseau des gestes détecte, le coach mesure (`eye.js` reçoit les coups dits par `joueur.js`).
+- Version 3.12 : quand le réseau regarde, lui seul dit qu'un coup part ; un bras tendu qu'il n'a pas annoncé n'est plus compté. Coups en trop sur les 270 relevés : 8 → 3 (ceux du réseau), vus 263 → 260.
   - Un coup vu partir par le réseau est cru même bras plié, et porte le nom donné par le réseau. Si aucun pic du bras ne le montre, il est mesuré là où le poing est le plus loin de l'épaule, à condition que le poing ait bougé de 8 cm (`MOVE`). Sans les poids du réseau, ou avec le gros réseau de points, l'œil travaille seul comme avant.
   - Sur 270 vrais coups (`juger.js`, lectures du mode combat) : vus 265 (194 avant), bien nommés 253 (148 avant), en trop 8 (6 avant). Sur deux films non appris par le réseau : combat de 1 h 55, vus 64 sur 64 (48 avant), en trop 4 (1 avant) ; sparring, vus 36 sur 40 (30 avant), en trop 2 (1 avant).
   - Jamais vérifié en vraie séance : aucun enregistrement de séance n'existe. À faire : enregistrer les lectures en séance, puis relever une séance filmée.

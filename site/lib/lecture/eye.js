@@ -38,6 +38,7 @@
       open = [],
       hints = [],
       taken = new Set(),
+      led = false,
       leads = [],
       faint = [],
       zig = [0, 1].map(() => ({ lo: 9, hi: -9, t: 0, up: true }));
@@ -208,6 +209,7 @@
     /* the network draws the same body for everybody; chin: under the head joint, checked on the solved
        figure */
     function push(t, o, R, W, H, told) {
+      led = !!told;
       if (told) hints.push(...told);
       hints = hints.filter(h => t - h.t < KEEP + 1 || (taken.delete(h), false));
       const J = o.J.map(p => mul(M.tapp(R, p), scale));
@@ -339,7 +341,9 @@
         /* the network tells a punch when it leaves, the arm is the longest a little later */
         const seen = p.only || hints.find(h => !h.no && !taken.has(h) && h.h === j && around(tp, h));
         if (p.only && tp - last[j] < 0.22) taken.add(p.only);
-        if ((!p.strong && !seen) || tp - last[j] < 0.22 || (!seen && high(e.J[p.frame], j) < HANG)) continue;
+        /* when the network looks, it alone says that a punch left: the arm only says where to measure */
+        if (!seen && (led || !p.strong || high(e.J[p.frame], j) < HANG)) continue;
+        if (tp - last[j] < 0.22) continue;
         if (!p.only && e.T - tp < (p.el < 125 || high(e.J[p.frame], j) < -8 ? LATE : AHEAD)) {
           soon[j] = tp;
           break;

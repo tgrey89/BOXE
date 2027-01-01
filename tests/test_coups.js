@@ -88,7 +88,8 @@ const see = (move, j, fps, view, told) => {
         [1, 0, 0, 0, 1, 0, 0, 0, 1],
         1080,
         1920,
-        told && t >= told.t && t < told.t + 1 / fps ? [told] : null,
+        /* the network looks at every image, and most often says nothing */
+        told ? (t >= told.t && t < told.t + 1 / fps ? [told] : []) : null,
       ),
     );
   return H;
@@ -160,9 +161,12 @@ for (const [move, kind, name] of [
     wrong[0] || '',
   );
 }
-/* a punch the network withdrew (no) or a hand that did not move is not a punch */
+/* a punch the network withdrew (no), even with a long arm, or a hand that did not move is not a punch:
+   when the network looks, it alone says that a punch left */
 {
-  const none = see('hang', 0, 15, 0, { t: 1.5, h: 0, kind: 'd', no: true }).length,
+  const none =
+      see('hang', 0, 15, 0, { t: 1.5, h: 0, kind: 'd', no: true }).length +
+      see('direct', 0, 30, 0, { t: 1.5, h: 0, kind: 'd', no: true }).length,
     still = see('hang', 1, 15, 0, { t: 0.6, h: 1, kind: 'c' }).length;
   bad += !!(none || still);
   console.log(
