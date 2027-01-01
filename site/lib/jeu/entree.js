@@ -4,7 +4,8 @@
    and marche.bin, a real walk. short: no walk, only the view of the ring.
    at({ dt, ready, tall, home }) -> { from, to: the camera, walker: bones or null, pos: where he is,
    title: 0 to 1, cut: a new shot begins, fov: of this shot, or undefined, behind: seen from his back }.
-   ready: the person is in place, the count is on. home: the view of the fight { from, to }, reached before
+   ready: the person is in place, the count is on. mid: between the two boxers, both stay in the picture
+   while waiting. home: the view of the fight { from, to }, reached before
    the bell. It never holds the fight back: ready cuts the walk */
 (function (g) {
   if (typeof require === 'function')
@@ -197,7 +198,7 @@
         if (shot < 2) shot = 2;
         else done = true;
       },
-      at({ dt, ready, tall, home }) {
+      at({ dt, ready, tall, home, mid = home.to }) {
         u += dt;
         if (shot < 2) shot = ready || u >= cuts[1] ? 2 : u >= cuts[0] ? 1 : 0;
         const cut = shot !== was;
@@ -232,10 +233,19 @@
         const d = sub(home.from, home.to),
           turn = SET.RING.turn * Math.cos((since / SET.RING.time) * Math.PI),
           v = qv(qy(turn), [d[0], 0, d[2]]),
-          high = [home.to[0] + v[0] * SET.RING.far, SET.RING.h, home.to[2] + v[2] * SET.RING.far],
+          aim = [mid[0], SET.RING.aim, mid[2]],
+          far = SET.RING.far[tall ? 0 : 1],
+          high = [mid[0] + v[0] * far, SET.RING.h, mid[2] + v[2] * far],
           k = ease(near);
         if (near >= 1) done = true;
-        return { from: lerp(high, home.from, k), to: home.to, walker: null, pos: null, title: 0, cut };
+        return {
+          from: lerp(high, home.from, k),
+          to: lerp(aim, home.to, k),
+          walker: null,
+          pos: null,
+          title: 0,
+          cut,
+        };
       },
     };
     return S;

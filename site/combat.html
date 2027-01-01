@@ -336,13 +336,15 @@
       }
       #ring.entree .t,
       #ring.entree #fb,
-      #ring.entree #info {
+      #ring.entree #info,
+      #ring.attente #info {
         visibility: hidden;
       }
       #ring.entree #cam {
         top: calc(16px + env(safe-area-inset-top));
       }
-      #ring.entree #big {
+      #ring.entree #big,
+      #ring.attente #big {
         top: auto;
         bottom: calc(76px + env(safe-area-inset-bottom));
         font-size: 28px;

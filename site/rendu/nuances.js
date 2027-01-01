@@ -176,7 +176,8 @@ void main() {
   gl_FragColor = vec4(c, 1.);
 }`,
     });
-  /* a cone of light seen in smoke: soft on its edges, it fades on the way down. uC: colour, uA: strength */
+  /* a cone of light seen in smoke: soft on its edges, it fades on the way down and close to
+     the eye. uC: colour, uA: strength */
   const beam = uniforms =>
     new THREE.ShaderMaterial({
       uniforms,
@@ -196,7 +197,7 @@ void main() {
 uniform vec3 uC; uniform float uA, uT; varying vec2 u; varying vec3 vN, vE;
 void main() {
   float e = abs(dot(normalize(vN), normalize(vE))), s = .5+.5*sin(u.y*9.-uT*.7+sin(u.x*12.6+uT*.3)*1.4);
-  gl_FragColor = vec4(uC, uA*pow(e, 2.2)*pow(u.y, 1.5)*(.72+.28*s));
+  gl_FragColor = vec4(uC, uA*pow(e, 2.2)*pow(u.y, 1.5)*(.72+.28*s)*smoothstep(1.5, 5., vE.z));
 }`,
     });
   /* smoke: wide spots torn by noise, which turn slowly. They fade close to the eye */

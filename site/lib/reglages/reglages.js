@@ -475,17 +475,18 @@
         long: 2.4,
         fov: [50, 38],
         from: [
-          [0.2, 1.6, 2.7],
-          [0.42, 1.95, 2.9],
+          [0.55, 1.6, 2.8],
+          [0.66, 1.95, 3],
         ],
         to: [
-          [0.14, 1.3, -3],
-          [0.2, 1.15, -3],
+          [-0.22, 1.3, -3],
+          [-0.2, 1.15, -3],
         ],
       },
       WIDE: 0.85, // écran couché : caméra plus près d'autant
       TITLE: [0.7, 5.6], // le nom du style se voit de là à là
-      RING: { h: 2.9, far: 1.25, turn: 0.5, time: 14 }, // en attendant : hauteur, recul, va-et-vient (rad, s)
+      // en attendant : hauteur, hauteur visée, recul (écran debout, couché), va-et-vient (rad, s)
+      RING: { h: 2.6, aim: 0.95, far: [1.55, 1.25], turn: 0.3, time: 14 },
       GLIDE: 1.7, // descente vers la vue du combat, plus courte que le décompte
     },
 

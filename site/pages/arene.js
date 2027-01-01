@@ -220,7 +220,7 @@
               short: entered,
             })
           : null,
-      met = !entry;
+      met = !entry; // told that the camera sees him
     const title =
       opt.style === leader.style || $('sty').value ? Adversaire.STYLES[opt.style].name : 'Surprise';
     put('entn', title);
@@ -229,15 +229,11 @@
       ring.stage(null);
       ring.lens();
       ring.wear(false);
-      ring.show(0, true);
-      $('ring').classList.remove('entree');
+      $('ring').classList.remove('entree', 'attente');
       $('ent').style.opacity = 0;
     };
     arrived();
-    if (entry) {
-      entered = true;
-      ring.show(0, false);
-    }
+    if (entry) entered = true;
     let film = null,
       dizzy = 0,
       dark = 0;
@@ -702,19 +698,24 @@
         arrived();
       }
       if (entry) {
-        const e = entry.at({ dt: paused ? 0 : dt, ready: v.phase === 'count', tall, home: q });
+        const e = entry.at({
+          dt: paused ? 0 : dt,
+          ready: v.phase === 'count',
+          tall,
+          home: q,
+          mid: M3.lerp(me.pos, C.F[1].pos, 0.5),
+        });
         walker = e.walker;
         q = e;
         ring.stage(e.pos || 'ring', e.behind);
         ring.lens(e.fov);
         if (!walker) ring.wear(false);
         $('ring').classList.toggle('entree', !!walker);
+        $('ring').classList.toggle('attente', !walker && v.phase === 'place');
         $('ent').style.opacity = e.title;
       }
-      /* his own boxer comes into the ring when the camera has found him */
       if (!met && (seen || v.phase === 'fight')) {
         met = true;
-        ring.show(0, true);
         if (v.phase === 'place') word('Je te vois', TONES.good);
       }
       cam3.position.set(...q.from);
