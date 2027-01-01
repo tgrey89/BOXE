@@ -1032,6 +1032,25 @@
         display: none;
         font-size: 22px;
       }
+      /* to the body: written at the foot of the tile */
+      .pt em {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 1px 0;
+        border-radius: 0 0 12px 12px;
+        background: #05070b;
+        color: #fff;
+        font-size: 17px;
+        font-style: normal;
+      }
+      .n4 .pt b {
+        font-size: 34px;
+      }
+      .n5 .pt b {
+        font-size: 27px;
+      }
       .pt.now {
         flex-grow: 1.25;
         border: 6px solid #fff;
@@ -1091,7 +1110,7 @@
         flex: 0 1 366px;
       }
       .n1 .pt b {
-        font-size: 88px;
+        font-size: 70px;
       }
       .n1 .pt svg {
         flex: 0 0 100px;
@@ -1102,7 +1121,7 @@
         font-size: 34px;
       }
       .n2 .pt b {
-        font-size: 64px;
+        font-size: 46px;
       }
       .n2 .pt svg {
         flex: 0 1 84px;
@@ -1761,6 +1780,8 @@
           <button data-m="guide">Dirigée</button><button data-m="libre">Libre</button>
         </div>
         <p class="dim" id="cmt"></p>
+        <label class="f">Style du coach<select id="csty" data-choice="3"></select></label>
+        <p class="dim" id="cstt"></p>
         <label class="f"
           >Niveau<select id="clev" data-choice="3">
             <option value="1">Débutant</option>

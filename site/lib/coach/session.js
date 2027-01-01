@@ -5,7 +5,7 @@
    | 'R' | null: front hand, null = found on the feet, dodge: the coach attacks too, focus: 'all' | 'guard'
    | 'feet' | 'punch' | 'pro' (one aim a round, chosen on the worst fault of the round before), first: aim
    of the first round in 'pro', from the last session, strict: 1..3, known: true = the punches are not
-   explained at level 1, rnd }
+   explained at level 1, style: key of REGLAGES_COACH.styles, rnd }
    voice { say(text, { urgent }), busy() }; sfx(name): 'bell' | 'end' | 'clap' | 'ok' | 'ko' | 'beep' |
    'swish'
    tick: t in s, always growing; punches from Eye.push; s = Eye.state() or null when nobody is seen;
@@ -21,7 +21,8 @@
     { SHORT, LONG, LOW_ELBOW, OPEN, FLAT } = SET.coups,
     /* the series as in a gym, and the attacks of the coach: the answer to a dodge is the punch that the
        weight makes ready */
-    { BOOK, LAST, FIRST, DODGE, SHARE, OUTLINE, UNDER } = SET.series,
+    { BOOK, LAST, FIRST, DODGE, OUTLINE, UNDER } = SET.series,
+    STYLES = SET.styles,
     { OUT, WIDTH, LOAD, KNEES, CALM } = SET.posture,
     PACE = SET.rythme,
     STRICT = SET.exigence,
@@ -31,6 +32,10 @@
       b: 'direct',
       A: 'crochet',
       B: 'crochet',
+      c: 'direct',
+      d: 'direct',
+      C: 'crochet',
+      D: 'crochet',
       u: 'uppercut',
       v: 'uppercut',
       e: 'slip',
@@ -38,29 +43,38 @@
       r: 'roll',
       t: 'roll',
     },
-    FRONT = 'aAuer';
+    FRONT = 'aAcCuer',
+    BODY_ = 'cdCD',
+    /* a punch is called by its hand, front or rear, as in a gym: the same words for a left-hander */
+    PLACE = ['avant', 'arrière'];
   /* parts: what is written on the screen, each with the number of punches it stands for */
   const kindAt = (P, k, h) => h[P.slice(0, k).reduce((a, p) => a + p.n, 0)].kind;
   /* text: whole, for the screen; said: the same, « upper » for uppercut when quick */
   const spell = (c, lead, quick = false) => {
-    const h = [...c].map(k => ({ hand: FRONT.includes(k) ? lead : other(lead), kind: KIND[k] })),
+    const h = [...c].map(k => ({
+        hand: FRONT.includes(k) ? lead : other(lead),
+        kind: KIND[k],
+        low: BODY_.includes(k),
+      })),
       P = [],
-      plain = q => q && q.kind === 'direct';
+      plain = q => q && q.kind === 'direct' && !q.low,
+      at = h => PLACE[h === lead ? 0 : 1];
     for (let i = 0; i < h.length; i++) {
       const { hand, kind } = h[i];
       if (quick && plain(h[i]) && plain(h[i + 1]) && hand === lead && h[i + 1].hand !== hand) {
         P.push({ text: 'une-deux', n: 2 });
         i++;
       } else if (plain(h[i]) && plain(h[i + 1]) && h[i + 1].hand === hand && !(quick && plain(h[i + 2]))) {
-        P.push({ text: 'double ' + NAME[hand], n: 2 });
+        P.push({ text: 'double direct ' + at(hand), n: 2, hand });
         i++;
       } else if (dodge(kind))
         P.push({ text: (kind === 'slip' ? 'esquive ' : 'rotative ') + NAME[hand], n: 1, side: hand });
       else {
-        /* quick: every punch has its name and its hand. « Une-deux, la gauche » and « crochet » alone were
-           not understood (sparring filmed on 31/12/2026) */
-        const text = kind !== 'direct' ? kind + ' ' + ARM[hand] : quick ? 'direct ' + ARM[hand] : NAME[hand];
-        P.push({ text, n: 1, say: quick && kind === 'uppercut' ? 'upper ' + ARM[hand] : text });
+        /* every punch has its name and its hand. « Une-deux, la gauche » and « crochet » alone were not
+           understood (sparring filmed on 31/12/2026) */
+        const end = ' ' + at(hand) + (h[i].low ? ' au corps' : ''),
+          say = (quick && kind === 'uppercut' ? 'upper' : kind) + end;
+        P.push({ text: kind + end, n: 1, say, hand, low: h[i].low });
       }
     }
     P.forEach((p, k) => {
@@ -72,6 +86,7 @@
       parts: P,
       hands: h.map(x => (dodge(x.kind) ? 'to' : '') + x.hand),
       kinds: h.map(x => x.kind),
+      lows: h.map(x => x.low),
     };
   };
   /* what is watched all the time. bad(s): true, false or null when it cannot be seen. hold: how long
@@ -81,7 +96,7 @@
   const FOCUS = {
       guard: /^(guard|elbow|drop|slow)/,
       feet: /^(narrow|wide|load|knees|weight)/,
-      punch: /^(short|hook|flat|upper|slow|hip|weight|drop)/,
+      punch: /^(short|hook|flat|upper|slow|hip|weight|drop|body)/,
     },
     AIM = { guard: 'la garde', feet: 'les appuis', punch: 'les coups' },
     groupOf = k => ['guard', 'feet', 'punch'].find(g => FOCUS[g].test(k)) || null;
@@ -197,40 +212,40 @@
       tip: 'reste souple sur les genoux',
     },
   ];
+  /* h: side of the hand, f: front or rear. The guard is told by the side, a punch by front or rear */
   const LATER = {
-    short: h => [
-      `Allonge bien le bras ${ARM[h]}.`,
-      `Va au bout de ton coup, à ${NAME[h]}.`,
+    short: (h, f) => [
+      `Allonge bien le bras ${f}.`,
+      `Va au bout de ton direct ${f}.`,
       'Frappe à travers la cible.',
     ],
-    hook: h => [`Crochet ${ARM[h]}, garde le bras plié.`],
-    flat: h => [
-      `Crochet ${ARM[h]}, lève le coude à hauteur d’épaule.`,
-      `Monte le coude ${ARM[h]} sur le crochet.`,
+    hook: (h, f) => [`Crochet ${f}, garde le bras plié.`],
+    flat: (h, f) => [
+      `Crochet ${f}, lève le coude à hauteur d’épaule.`,
+      `Monte le coude sur le crochet ${f}.`,
     ],
-    upper: h => [
-      `Uppercut ${ARM[h]}, bras plié, de bas en haut.`,
-      `Uppercut ${ARM[h]}, pousse avec les jambes.`,
-    ],
-    weight: h => [
+    upper: (h, f) => [`Uppercut ${f}, bras plié, de bas en haut.`, `Uppercut ${f}, pousse avec les jambes.`],
+    body: () => ['Au corps, plie les genoux et frappe plus bas.', 'Descends sur tes jambes, vise le ventre.'],
+    weight: () => [
       'Passe ton poids sur la jambe avant.',
-      `Pousse sur le pied arrière quand la ${NAME[h]} part.`,
+      'Pousse sur le pied arrière quand le direct arrière part.',
     ],
     drop: h => [
       `Garde la main ${NAME[h]} haute quand tu frappes.`,
       `Quand tu frappes, la ${NAME[h]} reste à la joue.`,
     ],
-    slow: h => [`Ramène la ${NAME[h]} plus vite.`, 'Frappe et reviens tout de suite en garde.'],
-    hip: h => [`Tourne la hanche sur la ${NAME[h]}.`, 'Pousse sur le pied arrière, tourne la hanche.'],
+    slow: (h, f) => [`Ramène la main ${f} plus vite.`, 'Frappe et reviens tout de suite en garde.'],
+    hip: () => ['Tourne la hanche sur le direct arrière.', 'Pousse sur le pied arrière, tourne la hanche.'],
   };
   /* the same, between two series of a fast round */
   const BRIEF = {
-    short: h => [`Allonge ta ${NAME[h]}.`],
+    short: (h, f) => [`Allonge le bras ${f}.`],
     hook: () => ['Crochet : plie le bras.'],
     flat: () => ['Monte le coude.'],
     upper: () => ['Upper : de bas en haut.'],
+    body: () => ['Plus bas, au corps.'],
     drop: h => [`${cap(NAME[h])} à la joue.`],
-    slow: h => [`Ramène la ${NAME[h]}.`],
+    slow: (h, f) => [`Ramène la main ${f}.`],
     hip: () => ['Tourne la hanche.'],
     weight: () => ['Passe ton poids devant.'],
   };
@@ -248,12 +263,13 @@
     drop_L: 'la main gauche reste à la joue quand la droite frappe',
     drop_R: 'la main droite reste à la joue quand la gauche frappe',
     slow: 'ramène le poing plus vite',
+    body: 'plie les genoux et vise plus bas sur les coups au corps',
     hip: 'engage la hanche sur la main arrière',
   };
   const GOOD = ['Bien !', 'Oui !', 'C’est ça !', 'Parfait !', 'Joli travail !', 'Voilà, comme ça !'],
     FIXED = ['Voilà.', 'C’est mieux.', 'Très bien, garde ça.'],
     PUSH = ['Allez, on frappe !', 'Du rythme !', 'Allez, on travaille !'],
-    MISS = h => [`Il manque la ${NAME[h]}. On la refait.`, `Je n’ai pas vu la ${NAME[h]}. On la refait.`],
+    MISS = f => [`Il manque la main ${f}. On la refait.`, `Je n’ai pas vu la main ${f}. On la refait.`],
     EVADE = {
       none: ['Je n’ai pas vu l’esquive. On la refait.'],
       side: ['C’était de l’autre côté. On la refait.'],
@@ -300,8 +316,8 @@
   ];
   /* level 1: each punch is explained before the first bell, then comes alone before the series */
   const TEACH = [
-    'Le direct avant : tends le bras devant toi, puis ramène le poing à la joue.',
-    'Le direct arrière : pousse sur le pied arrière, tourne la hanche, et tends le bras.',
+    'Le direct avant, avec ta main de devant : tends le bras, puis ramène le poing à la joue.',
+    'Le direct arrière, avec l’autre main : pousse sur le pied arrière, tourne la hanche, et tends le bras.',
     'Entre deux coups, reviens toujours en garde.',
     'Prends ton temps : d’abord le bon geste, la vitesse viendra après.',
   ];
@@ -328,13 +344,16 @@
       K = [...WATCH.map(w => w.k), ...Object.keys(TIP)];
     for (const w of WATCH) L.push(...w.say, ...w.quick);
     for (const h of H) {
-      for (const k in LATER) L.push(...LATER[k](h), ...BRIEF[k](h));
-      L.push(...MISS(h), LEAD(h));
-      for (const l in BOOK) for (const c of BOOK[l]) L.push(spell(c, h, l > 1).said);
-      for (const l in DODGE) for (const c of DODGE[l]) L.push(spell(c, h, l > 1).said);
+      for (const k in LATER) for (const f of PLACE) L.push(...LATER[k](h, f), ...BRIEF[k](h, f));
+      L.push(LEAD(h));
+      for (const B of [BOOK, DODGE, ...Object.values(STYLES).flatMap(s => [s.BOOK || {}, s.DODGE || {}])])
+        for (const l in B) for (const c of B[l]) L.push(spell(c, h, l > 1).said);
+      for (const c of FIRST) L.push(spell(c, h).said);
       for (const c of LAST) L.push(spell(c, h, true).said);
     }
     L.push(...LOOSE, ...TEACH, ...GOOD, ...FIXED, ...PUSH, ...WRONG, ...Object.values(EVADE).flat());
+    for (const f of PLACE) L.push(...MISS(f));
+    for (const s of Object.values(STYLES)) L.push(...(s.intro ? [s.intro] : []), ...s.tips);
     for (const k of K) L.push(NEXT(k), WORK(k));
     for (let n = 1; n <= 6; n++) L.push(ROUND(n));
     for (let n = 0; n <= 200; n++) L.push(SEEN(n));
@@ -343,6 +362,11 @@
   }
   function Session(plan, voice, sfx) {
     const P_ = PACE[plan.level] || PACE[1],
+      ST = STYLES[plan.style] || STYLES.classique,
+      series = ST.BOOK || BOOK,
+      attacks = ST.DODGE || DODGE,
+      /* silence between two calls on the same fault: shorter for what this style cares about */
+      rest_ = k => (ST.more.includes(k) ? SET.MORE : 1),
       rnd = plan.rnd || Math.random,
       eyes = plan.eyes;
     let lead = plan.side || 'L',
@@ -374,6 +398,7 @@
       wave = 0,
       guessed = new WeakSet(),
       lastPunch = -9,
+      high_ = 0,
       mark = null,
       threat = null,
       threats = 0,
@@ -387,6 +412,7 @@
     const Q = STRICT[plan.strict] || STRICT[2],
       pro = plan.focus === 'pro' && eyes;
     let aim = pro ? (AIM[plan.first] ? plan.first : null) : FOCUS[plan.focus] ? plan.focus : null;
+    const place = h => PLACE[h === lead ? 0 : 1];
     const on = k => !aim || FOCUS[aim].test(k) || (pro && /^guard/.test(k)),
       off = (w, s) => (on(w.k) ? w.bad(s, Q) : null);
     const pick = (k, a) => {
@@ -416,6 +442,8 @@
       },
       el = () => t - at,
       cur = () => R[R.length - 1];
+    /* his own advice comes as often as the shoulders */
+    const HINTS = ST.tips.length ? ST.tips.flatMap((x, i) => [x, LOOSE[i % LOOSE.length]]) : LOOSE;
     const spoken = (k, every, f) => {
       if (voice.busy() || t - (said[k] ?? -1e9) < every) return false;
       said[k] = t;
@@ -462,7 +490,7 @@
           mute ||
           voice.busy() ||
           t - since[w.k] < w.hold ||
-          (called[w.k] && t - called[w.k].t < w.every * Q.pace) ||
+          (called[w.k] && t - called[w.k].t < w.every * Q.pace * rest_(w.k)) ||
           t - lastTalk < (w.urgent ? 1.5 : 4)
         )
           continue;
@@ -498,10 +526,10 @@
       const L = recent.slice(-5),
         two = f => L.filter(f),
         say = (k, key, h) => {
-          if (!on(k) || (called[k] && t - called[k].t < 18)) return false;
+          if (!on(k) || (called[k] && t - called[k].t < 18 * rest_(k))) return false;
           called[k] = { t, done: true };
           r.faults[key] = (r.faults[key] || 0) + 1;
-          talk(pick(k, (plan.level > 1 ? BRIEF : LATER)[k](h)), { bad: true, fix: SPOT(k, h) });
+          talk(pick(k, (plan.level > 1 ? BRIEF : LATER)[k](h, place(h))), { bad: true, fix: SPOT(k, h) });
           recent.length = weights.length = 0;
           return true;
         };
@@ -523,11 +551,11 @@
       const L =
         plan.level > 1 && plan.work - el() < 10
           ? LAST
-          : plan.dodge && rnd() < SHARE
-            ? DODGE[plan.level] || DODGE[1]
+          : plan.dodge && rnd() < ST.share
+            ? attacks[plan.level] || attacks[1]
             : plan.level === 1 && n === 1 && el() < 0.4 * plan.work
               ? FIRST
-              : BOOK[plan.level] || BOOK[1];
+              : series[plan.level] || series[1];
       let c = again;
       if (c) again = null;
       else {
@@ -562,18 +590,25 @@
       for (const p of c.hits) {
         const kind = c.kinds[p.i],
           h = p.hand,
-          is = k => !slow && !rough && kind === k && sure_(c, h);
+          clear = !slow && !rough && sure_(c, h),
+          low = c.lows[p.i],
+          /* a punch to the body has another shape: only its height is judged */
+          is = k => clear && !low && kind === k;
+        /* asked to the body, seen going to the head: told the second time in a row only */
+        if (low && clear && typeof p.body === 'boolean') high_ = p.body ? 0 : high_ + 1;
         for (const [k, key, bad_, who] of [
           ['short', 'short', is('direct') && p.el < SHORT && p.kind !== 'uppercut', h],
           ['hook', 'hook', is('crochet') && p.el > LONG, h],
           ['flat', 'flat', is('crochet') && p.el <= LONG && (p.top ?? p.lift) < LOW_ELBOW, h],
           ['upper', 'upper', is('uppercut') && (p.at > OPEN || (p.slope ?? p.rise) < FLAT), h],
+          ['body', 'body', low && high_ > 1, h],
           ['drop', 'drop_' + other(h), p.drop !== null && p.drop > 18, other(h)],
         ])
-          if (bad_ && on(k) && !(called[k] && t - called[k].t < 9)) {
+          if (bad_ && on(k) && !(called[k] && t - called[k].t < 9 * rest_(k))) {
             called[k] = { t, done: true };
+            if (k === 'body') high_ = 0;
             cur().faults[key] = (cur().faults[key] || 0) + 1;
-            talk(pick(k, (plan.level > 1 ? BRIEF : LATER)[k](who)), {
+            talk(pick(k, (plan.level > 1 ? BRIEF : LATER)[k](who, place(who))), {
               bad: true,
               fix: SPOT(k, who),
               after: plan.level > 1 ? 0.1 : 0.35,
@@ -647,7 +682,7 @@
         end = plan.work - el() < 10;
       cmd = null;
       wave = (wave + 1) % P_.wave;
-      next = t + P_.gap * (plan.work - el() < 30 ? 0.7 : 1) + (wave || end ? 0 : P_.rest);
+      next = t + ST.tempo * (P_.gap * (plan.work - el() < 30 ? 0.7 : 1) + (wave || end ? 0 : P_.rest));
       /* a punch short or badly seen is believed when it falls where it was asked: better than a wrong red */
       if (!done) {
         const A = [
@@ -664,7 +699,9 @@
       const other_ =
         slow || rough
           ? null
-          : c.hits.find(p => c.kinds[p.i] !== 'direct' && p.el > LONG + 5 && sure_(c, p.hand));
+          : c.hits.find(
+              p => c.kinds[p.i] !== 'direct' && !c.lows[p.i] && p.el > LONG + 5 && sure_(c, p.hand),
+            );
       if (done && other_ && P_.redo && !redone) {
         blind = 0;
         verdict(c, false, other_.i);
@@ -673,7 +710,7 @@
         const k = c.kinds[other_.i] === 'crochet' ? 'hook' : 'upper';
         called[k] = { t, done: true };
         cur().faults[k] = (cur().faults[k] || 0) + 1;
-        talk((plan.level > 1 ? BRIEF : LATER)[k](other_.hand)[0], {
+        talk((plan.level > 1 ? BRIEF : LATER)[k](other_.hand, place(other_.hand))[0], {
           bad: true,
           fix: SPOT(k, other_.hand),
           after: 0.2,
@@ -747,7 +784,7 @@
       }
       redone = true;
       again = c.c;
-      talk(c.i && one ? pick('miss' + miss[0], MISS(miss[0])) : pick('wrong', WRONG), {
+      talk(c.i && one ? pick('miss' + miss[0], MISS(place(miss[0]))) : pick('wrong', WRONG), {
         bad: true,
         fix: c.i && one ? 'arm_' + miss[0] : null,
         after: 0.4,
@@ -827,7 +864,9 @@
               (pro && n === 1 ? ' ' + (aim ? SAY.last : SAY.pro) : '') +
               (pro && aim ? ' ' + GOAL(aim) : '') +
               (n === 1
-                ? ' ' + (plan.mode === 'guide' ? SAY.guide + (plan.dodge ? ' ' + SAY.dodge : '') : SAY.libre)
+                ? ' ' +
+                  (plan.mode === 'guide' ? SAY.guide + (plan.dodge ? ' ' + SAY.dodge : '') : SAY.libre) +
+                  (ST.intro ? ' ' + ST.intro : '')
                 : ''),
           ),
         );
@@ -947,7 +986,7 @@
           el() > 12 &&
           left > 14 &&
           t - lastTalk > 2.5 &&
-          spoken('loose', CALM, () => talk(pick('loose', LOOSE)))
+          spoken('loose', CALM, () => talk(pick('loose', HINTS)))
         )
           next = Math.max(next, t + 1.8);
         if (plan.mode === 'guide') {
@@ -1057,6 +1096,7 @@
   g.Session.spell = spell;
   g.Session.BOOK = BOOK;
   g.Session.DODGE = DODGE;
+  g.Session.STYLES = STYLES;
   g.Session.phrases = phrases;
   g.Session.AIM = AIM;
   g.Session.groupOf = groupOf;

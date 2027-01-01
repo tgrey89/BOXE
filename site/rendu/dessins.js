@@ -129,11 +129,9 @@ const Dessins = (() => {
         out.push({ hand: p.side, kind: p.kind, n: 1 });
         continue;
       }
-      const h = /gauche/i.test(p.text) ? 'L' : /droite?/i.test(p.text) ? 'R' : null,
-        kind = /crochet/i.test(p.text) ? 'crochet' : /uppercut/i.test(p.text) ? 'uppercut' : 'direct';
+      const kind = p.kind || 'direct';
       if (/une-deux/i.test(p.text)) out.push({ hand: lead, kind, n: 1 }, { hand: back, kind, n: 1 });
-      else if (h && /^(double |crochet |uppercut )?(gauche|droite?)$/i.test(p.text))
-        for (let i = 0; i < p.n; i++) out.push({ hand: h, kind, n: 1 });
+      else if (p.hand) for (let i = 0; i < p.n; i++) out.push({ hand: p.hand, kind, n: 1, low: p.low });
       else out.push({ text: p.text, n: p.n });
     }
     return out;
@@ -171,7 +169,7 @@ const Dessins = (() => {
           d.textContent = p.text;
           return d;
         }
-        d.innerHTML = `<b>${p.hand === 'L' ? 'G' : 'D'}</b><svg viewBox="0 0 80 100"><g${p.hand === 'R' ? ' transform="translate(80 0) scale(-1 1)"' : ''}>${SIGN[p.kind]}</g></svg><small>${p.kind === 'slip' ? 'Esquive' : p.kind === 'roll' ? 'Rotative' : p.kind === 'direct' ? 'Direct' : p.kind === 'crochet' ? 'Crochet' : 'Uppercut'}</small>${st === 'ok' ? '<svg class="mk" viewBox="0 0 100 100"><path d="M20 54l20 20 40-46"/></svg>' : st === 'ko' ? '<svg class="mk" viewBox="0 0 100 100"><path d="M24 24l52 52M76 24L24 76"/></svg>' : ''}`;
+        d.innerHTML = `<b>${/slip|roll/.test(p.kind) ? (p.hand === 'L' ? 'G' : 'D') : p.hand === w.lead ? 'AV' : 'AR'}</b><svg viewBox="0 0 80 100"><g${p.hand === 'R' ? ' transform="translate(80 0) scale(-1 1)"' : ''}>${SIGN[p.kind]}</g></svg><small>${p.kind === 'slip' ? 'Esquive' : p.kind === 'roll' ? 'Rotative' : p.kind === 'direct' ? 'Direct' : p.kind === 'crochet' ? 'Crochet' : 'Uppercut'}</small>${p.low ? '<em>Corps</em>' : ''}${st === 'ok' ? '<svg class="mk" viewBox="0 0 100 100"><path d="M20 54l20 20 40-46"/></svg>' : st === 'ko' ? '<svg class="mk" viewBox="0 0 100 100"><path d="M24 24l52 52M76 24L24 76"/></svg>' : ''}`;
         return d;
       }),
     );
@@ -192,6 +190,7 @@ const Dessins = (() => {
   }
   /* a spoken correction in a few words that can be read from 3 m. A sentence that is not known stays whole */
   const SHORT = [
+    [/au corps|le ventre/i, 'Vise plus bas'],
     [/franchement|plus grande/i, 'Sors la tête'],
     [/passe dessous/i, 'Passe dessous'],
     [/pas vu l’esquive/i, 'Esquive pas vue'],
@@ -206,7 +205,7 @@ const Dessins = (() => {
     [/jambe avant|pied arrière|poids devant/i, 'Poids jambe avant'],
     [/upper.*(bas en haut|jambes)/i, 'Monte de bas en haut'],
     [/bras plié|plie le bras/i, 'Garde le bras plié'],
-    [/allonge|au bout de ton coup/i, 'Allonge le bras'],
+    [/allonge|au bout de ton/i, 'Allonge le bras'],
     [/ramène|reviens tout de suite/i, 'Reviens plus vite'],
     [
       /remonte la|au menton|trop basse|haute( quand| !)|à la joue/i,

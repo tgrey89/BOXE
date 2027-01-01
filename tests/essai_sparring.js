@@ -54,7 +54,7 @@ const srv = serve({
     await shot(0, { fullPage: true });
     await p.selectOption('#av', 'R');
     await p.click('#spa');
-    await big('auche|roit', 40000);
+    await big('avant|arrière|ne-deux', 40000);
     await p.waitForTimeout(600);
     await shot(1);
     ok('la consigne et le round à l’écran', /Round 1 sur 2/.test(await p.textContent('#big')));

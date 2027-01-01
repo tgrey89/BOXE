@@ -62,6 +62,10 @@ posture.js : baissé, penché ou plus loin (pour joueur.js)
 
 ## Ajouter...
 
+**un style de coach**
+1. Dans `reglages_coach.js`, `styles` : copier `distance`, changer la clé et les valeurs. Le menu se remplit seul.
+2. Enregistrer les phrases et séries nouvelles (`README.md`).
+
 **un style d'adversaire**
 1. Dans `reglages.js`, `styles` : copier `complet`, changer la clé, `name`, `say`, `tip`, puis les valeurs. Le menu se remplit seul.
 2. `node outils/combat/niveaux.js 8 sa_cle` : il doit rester battable en Facile. Puis `npm test`.

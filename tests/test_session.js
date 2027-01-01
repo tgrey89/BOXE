@@ -72,11 +72,11 @@ function play(name, plan, boxer, check) {
     if (v.guide && v.guide.hot) threats.add(v.guide.key);
     if (v.mark) marks[v.mark.id] = v.mark.ok;
     if (v.order && v.order !== lastOrder) {
-      const F = v.lead === 'L' ? ['gauche', 'droite'] : ['droite', 'gauche'],
+      const F = ['direct avant', 'direct arrière'],
         w = v.order
           .toLowerCase()
           .split(', ')
-          .flatMap(x => (x.startsWith('double') ? [x.slice(7), x.slice(7)] : x === 'une-deux' ? F : [x])),
+          .flatMap(x => (x.startsWith('double ') ? [x.slice(7), x.slice(7)] : x === 'une-deux' ? F : [x])),
         start = t + 0.25 + 0.062 * v.order.length + 0.25;
       (boxer.hits ? boxer.hits(w) : w).forEach((h, i) => {
         if (/^(esquive|rotative) /.test(h)) {
@@ -93,8 +93,9 @@ function play(name, plan, boxer, check) {
         const kind = (h.match(/crochet|uppercut/) || ['direct'])[0];
         todo.push({
           t: start + 0.3 * i,
-          hand: /gauche/.test(h) ? 'L' : 'R',
+          hand: /avant/.test(h) === (v.lead === 'L') ? 'L' : 'R',
           kind,
+          body: boxer.high ? false : /corps/.test(h),
           el: kind === 'direct' ? 158 : 95,
           rise: kind === 'uppercut' ? 70 : 15,
           lift: 0,
@@ -424,6 +425,39 @@ play(
   {},
   (r, said) => none(r) && r.asked === 0 && said(/Allez|rythme|travaille/) > 3,
 );
+/* the styles of the coach */
+for (const style of Object.keys(Session.STYLES))
+  for (const level of [1, 2, 3])
+    play(
+      `style ${style}, niveau ${level}`,
+      { style, level, dodge: true, work: 120 },
+      {},
+      (r, said) =>
+        none(r) &&
+        r.red === 0 &&
+        r.done === r.asked &&
+        said(/^(Style|C’est le round numéro 1.*Style)/) === (style === 'classique' ? 0 : 1),
+    );
+play(
+  'au corps, mais vise la tête',
+  { style: 'pression', work: 120 },
+  { high: true },
+  (r, said) =>
+    r.faults.length === 1 && r.faults[0].k === 'body' && r.red === 0 && said(/Plus bas, au corps/) > 0,
+);
+{
+  const S = Session.STYLES,
+    books = [Session.DODGE, ...Object.values(S).map(s => s.DODGE || {})],
+    alone = books.flatMap(b => Object.values(b).flat()).filter(c => /[efrt]$/.test(c)),
+    words = Session.spell('abCd', 'L').said === Session.spell('abCd', 'R').said,
+    ok = !alone.length && words;
+  bad += !ok;
+  console.log(
+    ok ? 'ok  ' : 'FAUX',
+    'une esquive finit par un coup ; mêmes mots pour un gaucher',
+    alone.join(' '),
+  );
+}
 if (process.argv[2]) console.log(L.map(l => l[0].toFixed(1) + '  ' + l[1]).join('\n'));
 {
   const V = JSON.parse(require('fs').readFileSync(__dirname + '/../site/voice/coach.json', 'utf8')),

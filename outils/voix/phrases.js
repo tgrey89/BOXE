@@ -5,6 +5,7 @@ require('../../site/lib/coach/tournage.js');
 require('../../site/lib/jeu/arbitre.js');
 require('../../site/lib/jeu/commentaire.js');
 require('../../site/lib/jeu/sparring.js');
+require('../../site/lib/jeu/etalon.js');
 const L = [
   ...new Set([
     ...Session.phrases(),
@@ -12,6 +13,7 @@ const L = [
     ...Object.values(Annonce.SAY),
     ...Object.values(Commentaire.SAY).flat(),
     ...Sparring.phrases(),
+    ...Etalon.phrases(),
   ]),
 ];
 const say = t => {

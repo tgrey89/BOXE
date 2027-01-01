@@ -19,12 +19,13 @@
     },
 
     /* ---- Séries demandées ----
-       a main avant, b main arrière ; majuscule : crochet ; u, v uppercut de la main avant, arrière.
+       a direct avant, b direct arrière ; majuscule : crochet ; u, v uppercut avant, arrière ; c, d directs
+       au corps, avant et arrière ; C, D crochets au corps.
        Une série écrite deux fois sort deux fois plus souvent. Nouvelle série : l'enregistrer (README) */
     series: {
       BOOK: {
         1: ['a', 'b', 'ab', 'ab', 'ab', 'aa', 'aab', 'aba'],
-        2: ['ab', 'aab', 'aba', 'abA', 'aA', 'Ab', 'bAb', 'abab', 'abAb', 'aabA', 'avA', 'abu'],
+        2: ['ab', 'aab', 'aba', 'abA', 'aA', 'Ab', 'bAb', 'abab', 'abAb', 'aabA', 'avA', 'abu', 'abC', 'ad'],
         3: [
           'abAb',
           'aabA',
@@ -40,14 +41,16 @@
           'ababA',
           'abABA',
           'abAvA',
+          'abCb',
+          'adA',
         ],
       },
       LAST: ['ab', 'abab', 'aab'], // les dix dernières secondes : directs seulement
       FIRST: ['a', 'b', 'a', 'b', 'ab'], // début du premier round au niveau 1
-      /* le coach attaque. e, f esquive vers la main avant, arrière ; r, t rotative qui finit de ce côté */
+      /* le coach attaque ; une esquive finit toujours par un coup. e, f esquive vers la main avant, arrière ; r, t rotative qui finit de ce côté */
       DODGE: {
-        1: ['e', 'f', 'e', 'f', 'r', 't'],
-        2: ['fb', 'eA', 'afb', 'abt', 'abtb', 'abArA'],
+        1: ['ea', 'fb', 'ea', 'fb', 'ra', 'tb'],
+        2: ['fb', 'eA', 'afb', 'tb', 'abtb', 'abArA'],
         3: ['afb', 'fbA', 'eAb', 'efb', 'abtb', 'abArA', 'abtbA'],
       },
       SHARE: 0.35, // part des annonces où le coach attaque
@@ -93,6 +96,65 @@
       LOW_ELBOW: -14, // cm du coude contre l'épaule au mieux d'un crochet
       OPEN: 130, // coude quand l'uppercut monte
       FLAT: 28, // degrés de son avant-bras à la fin
+    },
+
+    /* ---- Les styles de coach ---- (sources : docs/biblio/)
+       name, say  nom et ce qu'on en dit au choix ; intro : dit au premier round ; tips : conseils donnés de
+                  temps en temps, jamais un reproche
+       BOOK, DODGE  ses séries, comme plus haut ; absentes : celles du classique
+       share   part des annonces où le coach attaque
+       tempo   multiplie les repos entre les séries. + : plus calme
+       more    défauts qu'il reprend plus souvent : silence entre deux rappels multiplié par MORE
+       Une phrase ou une série nouvelle est à enregistrer (README) */
+    MORE: 0.6,
+    styles: {
+      classique: {
+        name: 'Classique',
+        say: 'Un peu de tout, garde haute.',
+        intro: '',
+        tips: [],
+        share: 0.35,
+        tempo: 1,
+        more: [],
+      },
+      distance: {
+        name: 'Distance',
+        say: 'Direct avant, peu de crochets, toujours en mouvement. Inspiré des écoles soviétique et cubaine.',
+        intro: 'Style distance : touche de loin, et bouge.',
+        tips: ['Touche, et bouge.', 'Tourne, ne reste pas en place.', 'Sors de côté, pas tout droit.'],
+        BOOK: {
+          1: ['a', 'aa', 'ab', 'ab', 'aab', 'aba'],
+          2: ['aa', 'ab', 'aab', 'aba', 'ca', 'acb', 'abA'],
+          3: ['aab', 'aaba', 'abab', 'acab', 'cab', 'aabA', 'abaB'],
+        },
+        DODGE: {
+          1: ['ea', 'fb', 'ea', 'fb'],
+          2: ['ea', 'fb', 'afb', 'aea', 'eab'],
+          3: ['afb', 'eab', 'efb', 'aeab', 'abfb'],
+        },
+        share: 0.4,
+        tempo: 1.15,
+        more: ['slow', 'short'],
+      },
+      pression: {
+        name: 'Pression',
+        say: 'Séries longues, tête et corps, peu de repos. Inspiré de l’école mexicaine.',
+        intro: 'Style pression : avance, enchaîne, et frappe au corps.',
+        tips: ['Un pas à chaque coup.', 'Avance, mains hautes.', 'Change d’étage : tête, puis corps.'],
+        BOOK: {
+          1: ['ab', 'aab', 'bab', 'aba', 'ad', 'abd'],
+          2: ['aab', 'bab', 'abA', 'abC', 'bAb', 'abD', 'Cb'],
+          3: ['abAb', 'abCb', 'DAb', 'aabC', 'babA', 'babC', 'abDA', 'bAvA'],
+        },
+        DODGE: {
+          1: ['ra', 'tb', 'fb'],
+          2: ['tb', 'rA', 'abtb', 'abtD', 'fbA'],
+          3: ['abtD', 'abArA', 'abtbA', 'fbAb', 'rAb'],
+        },
+        share: 0.3,
+        tempo: 0.8,
+        more: ['guard_L', 'guard_R', 'elbow_L', 'elbow_R', 'body'],
+      },
     },
 
     /* ---- Coup vu en séance libre : un petit son et son nom à l'écran ---- */

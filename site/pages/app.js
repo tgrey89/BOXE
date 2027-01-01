@@ -625,7 +625,7 @@
   /* ---- session with the coach: lib/lecture/eye.js watches, lib/coach/session.js decides, lib/coach/voice.js speaks ---- */
   const snd = Sounds(),
     voice = Coach(snd, Voice(), 'voice/coach'),
-    CF = ['clev', 'cside', 'crd', 'cwk', 'crs', 'cdod', 'cfoc', 'cstr'],
+    CF = ['csty', 'clev', 'cside', 'crd', 'cwk', 'crs', 'cdod', 'cfoc', 'cstr'],
     WATCHES = {
       all: 'Garde, appuis et coups, une correction à la fois.',
       pro: 'Le premier round reprend ta dernière séance. Ensuite, chaque round travaille le défaut le plus fréquent.',
@@ -651,6 +651,12 @@
   document.querySelectorAll('#cmode button').forEach(b => {
     b.onclick = () => setMode(b.dataset.m);
   });
+  /* the styles of the coach: from the settings, a new one fills the menu by itself */
+  for (const [k, s] of Object.entries(Session.STYLES)) $('csty').append(new Option(s.name, k));
+  const showStyle = () => {
+    $('cstt').textContent = (Session.STYLES[$('csty').value] || Session.STYLES.classique).say;
+  };
+  $('csty').onchange = showStyle;
   const showFocus = () => {
     $('cft').textContent = WATCHES[$('cfoc').value];
     $('cgar').hidden = $('cfoc').value !== 'guard';
@@ -662,6 +668,7 @@
   };
   function coachForm() {
     const p = store.get('coach', {
+      csty: 'classique',
       clev: '1',
       cside: 'auto',
       crd: '3',
@@ -675,6 +682,8 @@
     setMode(p.mode || 'guide');
     if (!p.cfoc) $('cfoc').value = 'all';
     if (!p.cstr) $('cstr').value = '2';
+    if (!Session.STYLES[$('csty').value]) $('csty').value = 'classique';
+    showStyle();
     showFocus();
     $('clev').onchange();
     $('cno').hidden = true;
@@ -823,6 +832,7 @@
             eyes,
             focus: $('cfoc').value,
             strict: +$('cstr').value,
+            style: $('csty').value,
             first: lastAim(),
             known: past().length > 4,
             dodge: $('cdod').value === '1' && (DEMO.load(), true),
@@ -1007,7 +1017,7 @@
             if (VU.LOUD) tap();
           }
         if (vu && t - vu.t > VU.SHOW) vu = null;
-        put('svu', vu ? NAME_[vu.kind] + (vu.hand === 'L' ? ' gauche' : ' droit') : '');
+        put('svu', vu ? NAME_[vu.kind] + (vu.hand === (view.lead || 'L') ? ' avant' : ' arrière') : '');
         body = s;
         $('sbox').dataset.phase = view.phase;
         put(

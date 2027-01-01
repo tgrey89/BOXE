@@ -21,7 +21,7 @@
     ready: 'Dix secondes. Remets-toi en place.',
     end: 'La séance est terminée.',
     breath: 'Souffle, garde haute.',
-    unseen: h => `Je n’ai pas vu la ${SIDE[h]}. On la refait.`,
+    unseen: f => `Je n’ai pas vu la main ${f}. On la refait.`,
     nododge: 'Je n’ai pas vu l’esquive. On la refait.',
     side: 'C’était de l’autre côté. On la refait.',
     kind: 'Pas tout à fait. On la refait.',
@@ -89,7 +89,7 @@
     /* what a missing step is called. Not seen is not "not done" */
     function lack(step) {
       if (step.dodge) return { key: 'esquive', say: SAY.nododge };
-      return { key: step.hand, say: SAY.unseen(step.hand) };
+      return { key: step.hand, say: SAY.unseen(step.hand === lead ? 'avant' : 'arrière') };
     }
 
     function saw(t, e) {
@@ -224,7 +224,7 @@
   Sparring.phrases = () => [
     ...GOOD,
     ...Array.from({ length: ROUNDS }, (_, i) => SAY.round(i + 1)),
-    ...Object.keys(SIDE).map(SAY.unseen),
+    ...['avant', 'arrière'].map(SAY.unseen),
     ...Object.values(SAY).filter(x => typeof x === 'string'),
   ];
   g.Sparring = Sparring;

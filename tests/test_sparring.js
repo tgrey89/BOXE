@@ -186,16 +186,19 @@ const b = fs.readFileSync(S + 'combat/clips.bin'),
     for (const code of [...BOOK[lv], ...DODGE[lv]])
       for (const lead of ['L', 'R'])
         for (const p of spell(code, lead, true).parts)
-          if (!/^une-deux$|^(double|esquive|rotative) (gauche|droite)$/.test(p.text)) {
-            if (!/^(direct|crochet|uppercut) (gauche|droit)$/.test(p.text) || !/ (gauche|droit)$/.test(p.say))
+          if (
+            !/^une-deux$|^double direct (avant|arrière)$|^(esquive|rotative) (gauche|droite)$/.test(p.text)
+          ) {
+            const end = / (avant|arrière)( au corps)?$/;
+            if (!/^(direct|crochet|uppercut) /.test(p.text) || !end.test(p.text) || !end.test(p.say))
               odd.push(p.say || p.text);
           }
   ok('consignes rapides : chaque coup a son nom et sa main', !odd.length, [...new Set(odd)].join(' | '));
   ok(
     'consignes rapides : les mots attendus',
-    spell('Ab', 'L', true).said === 'Crochet gauche, direct droit' &&
-      spell('aba', 'L', true).said === 'Une-deux, direct gauche' &&
-      spell('ab', 'L', false).said === 'Gauche, droite',
+    spell('Ab', 'L', true).said === 'Crochet avant, direct arrière' &&
+      spell('aba', 'L', true).said === 'Une-deux, direct avant' &&
+      spell('ab', 'L', false).said === 'Direct avant, direct arrière',
   );
 }
 /* a hook read as an uppercut is not blamed, a straight instead of a hook is */

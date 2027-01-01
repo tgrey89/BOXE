@@ -130,5 +130,6 @@
             : 'Tes coups sont bien lus.',
     };
   };
+  Etalon.phrases = () => [...Object.values(VOICE).flat(), ...MISS];
   g.Etalon = Etalon;
 })(typeof window !== 'undefined' ? window : globalThis);

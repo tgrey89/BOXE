@@ -352,6 +352,8 @@
         thrown.push(tp);
         const q = { t: tp, hand: p.hand, ...arm(e.J[p.frame], j), el: p.el, ...path(e, p.frame, j) };
         q.kind = seen ? NAMES[seen.kind] : kindOf(q);
+        /* to the body? only the network knows; null: not read */
+        q.body = seen && seen.low !== undefined ? !!seen.low : null;
         if (seen) taken.add(seen);
         {
           const m = (a, b) => {
