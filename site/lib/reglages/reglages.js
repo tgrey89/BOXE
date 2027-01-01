@@ -256,6 +256,15 @@
       HIPS: 0.3, // m : ses hanches reculent d'autant s'il se couche à plat, pour rester en équilibre
     },
 
+    /* ---- Entre deux lectures de la caméra (suivi.js) ----
+       17 façons comparées sur 4 combats filmés : moins d'à-coups ET moins de retard qu'un simple lissage */
+    suivi: {
+      BODY: [25, 0.8], // tête, bassin, buste : force du ressort (1/s), part de la vitesse prolongée
+      ARMS: [30, 0.5], // bras. + de force : plus vif, plus saccadé
+      HOLD: 0.12, // s : un mouvement n'est pas prolongé plus longtemps
+      FADE: 0.2, // s : puis il revient à ce qui a été lu
+    },
+
     /* ---- Les jambes sous le corps qui bouge (appuis.js) ----
        256 esquives filmées : la tête sort de 20 cm, le bassin de 6 seulement, les pieds restent */
     appuis: {
@@ -277,6 +286,13 @@
       DEEP: 0.32, // m, écart en profondeur au plus : la caméra de face le lit mal
       USUAL: [0.36, 0.24], // m, de côté et en profondeur, tant que ses pieds ne sont pas vus
       OUT: [0.2, 0.55], // rad, pointe vers l'extérieur : pied avant, pied arrière
+      // un coup part du sol : rotation du bassin (rad) selon le coup. d : direct avant, D : arrière,
+      // c : crochet, u : uppercut
+      DRIVE: { d: 0.1, D: 0.42, c: 0.42, u: 0.32 },
+      PIVOT: 1.5, // le pied du même côté tourne sur sa pointe, d'autant de fois cette rotation
+      PUSH: 0.7, // part du poids qui passe sur l'autre jambe
+      QUICK: 0.03, // s : le bassin part avant l'épaule. + : plus mou
+      BREATH: [0.006, 1.2], // m et fois par seconde : il respire sur ses genoux quand il ne bouge pas
       SOFT: 0.09, // s : le poids passe d'une jambe à l'autre. + : plus lourd
     },
 

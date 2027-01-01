@@ -14,6 +14,7 @@
       './squelette.js',
       './prises.js',
       './appuis.js',
+      './suivi.js',
       './contacts.js',
       './cible.js',
     ].forEach(f => require(f));
@@ -27,7 +28,8 @@
     { SOON } = g.REGLAGES.sons,
     { FAR, NEAR, ROPES, TOUCH, LUNGE, RUSH, COME, LATE, GUARD } = g.REGLAGES.deplacement,
     { BEND, HIPS, KNEES, BACKWARD } = g.REGLAGES.posture,
-    { FULL, CALM, SOFT, SOLE, WIDE, DEEP, USUAL, OUT } = g.REGLAGES.appuis,
+    { BODY: TRUNK, ARMS } = g.REGLAGES.suivi,
+    { DRIVE, PIVOT, PUSH, QUICK, BREATH, FULL, CALM, SOFT, SOLE, WIDE, DEEP, USUAL, OUT } = g.REGLAGES.appuis,
     { SLIP, ASIDE, BACK, PACE, LATER, BELLY, FACE, WAIT } = g.REGLAGES.deplacement;
   function Combat(asset, meta, X, rnd = Math.random, opt = {}) {
     const lv = LEVELS[opt.level || 0],
@@ -848,10 +850,15 @@
         }),
         l = qv(q[3], [1, 0, 0]);
       feet.legs(q, L, Math.atan2(-l[2], l[0]), s.w);
-      if (!f.fall) feet.pelvis(q, f.held, rt);
+      const turn = f.turn || [0, 0];
+      if (!f.fall) feet.pelvis(q, f.held, rt, turn[1] - turn[0]);
       const goal = L.map((a, j) => {
         const free = clamp(((j ? 1 : -1) * f.held - CALM) / (1 - CALM), 0, 1);
-        return f.fall ? a.p : feet.heel(q, B.leg[j][2], a.p, Math.max(free, 0.5 * a.air));
+        if (f.fall) return a.p;
+        /* the foot on the side of the fist turns and its heel rises */
+        const foot = B.leg[j][2],
+          p = feet.pivot(q, foot, a.p, (j ? 1 : -1) * PIVOT * turn[j]);
+        return feet.heel(q, foot, p, Math.max(free, 0.5 * a.air, turn[j] / DRIVE.D));
       });
       if (low) for (const i of [0, 2]) goal[0][i] -= 0.3 * low * f.fall.w[i];
       else root = feet.reach(q, root, goal);
@@ -979,37 +986,52 @@
     }
     const UP1 = [0, 1].map(j => unit(sub(Jn[B.arm[j][1]], Jn[B.arm[j][0]]))),
       FO1 = [0, 1].map(j => unit(sub(Jn[B.arm[j][2]], Jn[B.arm[j][1]])));
-    /* trunk, arms and height of the person; the readings come 8 to 15 times a second: each value runs
-       after the last one */
+    /* his punch starts from the floor: the hip of that side goes forward first, the weight to the other leg */
+    function drive(f, dt) {
+      const k = 1 - Math.exp(-dt / QUICK),
+        to = [0, 0];
+      for (const h of f.hits) {
+        if (h.p.no || h.state === undefined) continue;
+        const w = h.u > 0.03 ? ease((TOUCH - h.u) / (TOUCH - 0.03)) : ease(1 - (-h.u - 0.03) / 0.2),
+          /* the hand in front: the foot in front on his side */
+          front = (h.h ? -1 : 1) * ((f.soles && f.soles.z) || 1) > 0;
+        to[h.h] = Math.max(to[h.h], w * DRIVE[h.k_ === 'd' && !front ? 'D' : h.k_]);
+      }
+      f.turn = (f.turn || [0, 0]).map((v, i) => v + (to[i] - v) * k);
+      f.load += (PUSH * (f.turn[1] - f.turn[0])) / DRIVE.D;
+    }
+    /* trunk, arms and height of the person; the readings come 8 to 15 times a second: suivi.js goes on
+       between them */
     function copy(f, q, root, rt, fw, dt) {
       const s = f.see;
       if (!s) return;
-      const c = (f.cp = f.cp || {
-          left: s.left,
-          up: s.up,
-          d: s.arm.map(a => [a.d1, a.d2]),
-          hx: 0,
-          side: 0,
-          hy: 0,
-          lean: 0,
-        }),
-        k = 1 - Math.exp(-dt / 0.05),
-        go = (a, b) => unit(add(a, mul(sub(b, a), k)));
-      c.left = go(c.left, s.left);
-      c.up = go(c.up, s.up);
-      s.arm.forEach((a, j) => {
-        c.d[j] = [go(c.d[j][0], a.d1), go(c.d[j][1], a.d2)];
-      });
-      c.hx += (s.hx - c.hx) * k;
-      c.side += (s.side - c.side) * k;
-      c.hy += (s.hy - c.hy) * k;
+      f.cp = f.cp || { body: g.Suivi(...TRUNK), arms: g.Suivi(...ARMS) };
       /* forward, rad. The camera in front of him reads the depth of the trunk badly: backward is hardly
          believed (a slip sent the figure 18 deg back, 31/12/2026), forward is the most of what the points
          in the room and the picture tell */
-      c.lean +=
-        (Math.max(clamp(Math.atan2(s.up[2], s.up[1]), -BACKWARD, BEND), Math.min(s.lean || 0, BEND)) -
-          c.lean) *
-        k;
+      const tip = Math.max(clamp(Math.atan2(s.up[2], s.up[1]), -BACKWARD, BEND), Math.min(s.lean || 0, BEND)),
+        b = f.cp.body([s.hx, s.side, s.hy, tip, ...s.left, ...s.up], s.t, dt),
+        a_ = f.cp.arms(
+          s.arm.flatMap(a => [...a.d1, ...a.d2]),
+          s.t,
+          dt,
+        ),
+        dir = n => unit(a_.slice(3 * n, 3 * n + 3)),
+        c = {
+          hx: b[0],
+          side: b[1],
+          hy: b[2],
+          lean: b[3],
+          left: unit(b.slice(4, 7)),
+          up: unit(b.slice(7, 10)),
+          d: [
+            [dir(0), dir(1)],
+            [dir(2), dir(3)],
+          ],
+        };
+      /* he breathes on his knees */
+      f.air = (f.air || 0) + dt;
+      c.hy += BREATH[0] * (1 - Math.cos(2 * Math.PI * BREATH[1] * f.air));
       const W_ = v => add(add(mul(rt, v[0]), [0, v[1], 0]), mul(fw, v[2])),
         z = unit(W_([c.up[0], c.up[1], c.up[1] * Math.tan(c.lean)])),
         l = W_(c.left),
@@ -1026,6 +1048,7 @@
       root = add(root, mul(rt, c.side));
       feet.tilt(q, root, rt, c.hx - c.side);
       f.load = (c.hx + c.side) / FULL;
+      drive(f, dt);
       for (const j of [0, 1]) {
         const [a, b, w] = B.arm[j],
           Q = q[3];

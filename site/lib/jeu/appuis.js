@@ -1,5 +1,5 @@
 /* The legs under a body that moves: weight on one foot, pelvis that follows, heel of the other foot that
-   rises. Appuis(sk) -> { pelvis, heel, tilt: a dodge; plant,
+   rises. Appuis(sk) -> { pelvis, heel, pivot, tilt: a dodge, a punch; plant,
    legs, reach: the feet of the person }. sk: Squelette.
    No decision here: combat.js says how much */
 (function (g) {
@@ -19,10 +19,10 @@
       side = rt => cross([0, 1, 0], rt);
     /* load: -1 all on the right foot, 1 on the left one. rt: his left, in the hall. The hip that carries
        goes down, the pelvis turns a little with the shoulders; the knees go with it, the feet do not */
-    function pelvis(q, load, rt) {
+    function pelvis(q, load, rt, drive = 0) {
       const yaw = v => Math.atan2(-v[2], v[0]),
         x = b => qv(q[b], [1, 0, 0]),
-        turn = clamp(wrap(yaw(x(3)) - yaw(x(0))) * FOLLOW, -TWIST, TWIST),
+        turn = clamp(wrap(yaw(x(3)) - yaw(x(0))) * FOLLOW, -TWIST, TWIST) + drive,
         d = qm(qa(side(rt), ROLL * load), qy(turn));
       for (const b of [0, ...LEGS.flatMap(l => l.slice(0, 2))]) q[b] = qm(d, q[b]);
     }
@@ -35,6 +35,13 @@
         a = Math.max(0, HEEL * w - now);
       if (a < 1e-3) return goal;
       const d = qa(unit(cross([0, 1, 0], flat)), a);
+      q[foot] = qm(d, q[foot]);
+      return sub(add(goal, toe), qv(d, toe));
+    }
+    /* the foot turns on its ball by a rad */
+    function pivot(q, foot, goal, a) {
+      const toe = qv(q[foot], BALL),
+        d = qy(a);
       q[foot] = qm(d, q[foot]);
       return sub(add(goal, toe), qv(d, toe));
     }
@@ -115,7 +122,7 @@
       });
       return [root[0], y, root[2]];
     }
-    return { pelvis, heel, tilt, plant, legs, reach };
+    return { pelvis, heel, pivot, tilt, plant, legs, reach };
   }
   g.Appuis = Appuis;
 })(typeof window !== 'undefined' ? window : globalThis);

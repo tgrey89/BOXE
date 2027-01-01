@@ -34,7 +34,8 @@ caméra -> lecture.js -> lecteur.js (à part)    points du corps
             allee.js (tunnel, fumée, faisceaux)  peignoir.js
 arbitre.js : quand commencer, attendre, finir  cadre.js : place de la caméra
 entree.js : arrivée de l'adversaire, avant le combat
-appuis.js : pieds plantés, bassin, flexion du buste
+appuis.js : pieds plantés, bassin, flexion du buste ; les coups partent du pied (`drive` dans combat.js)
+suivi.js : mouvement continu entre deux lectures de la caméra
 ralenti.js + reprise.js : K.-O. revu           bruits.js : sons   voice.js : voix
 tenue.js : couleurs                            carnet.js : enregistrement
 posture.js : baissé, penché ou plus loin (pour joueur.js)
