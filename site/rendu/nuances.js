@@ -39,10 +39,6 @@ if (position.z > .78 && position.y < 0.) for (int i = 0; i < 6; i++) {
 objectNormal = normalize(objectNormal);`;
   const COLOR = {
     skin: `
-/* long trousers; z: 0 at the crotch, -.7 on the floor */
-if (uLeg.a > .5 && vR.z < .05 && vR.z > -.655) {
-  diffuseColor.rgb = uLeg.rgb*(.9+.2*ns(vR*60.));
-}
 if (vR.z > .74 && vR.y < .02) {
   float n = ns(vR*70.), n2 = ns(vR*240.);
   /* red, then blue */
@@ -86,6 +82,22 @@ if (vR.z > .74 && vR.y < .02) {
   wet = smoothstep(.62, .5, n+.5-.85*wet-.02);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.10, .004, .004), wet*.92*step(.02, uS));
 }`,
+    /* boxing boots: laces on the tongue, a band at the top. uF: ankle (x, y), way of the toes; uG: height of
+       the top, of the lace nearest to the toes, along the foot ; uT: colour of the trim */
+    boot: `
+{
+  vec2 d = vec2(abs(vR.x), vR.y)-uF.xy;
+  float f = dot(d, uF.zw), u = d.x*uF.w-d.y*uF.z, q = vR.z-f, px = fwidth(q)+.0006;
+  float front = step(.012, f)*smoothstep(uG.y-.002, uG.y+.002, q);
+  float tongue = front*smoothstep(.0225, .021, abs(u));
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*.72, tongue);
+  float r = fract(q/.026), k = abs(u)/.019*.5;
+  float lace = min(abs(r-.5-k+.25), abs(r-.5+k-.25))*.026;
+  lace = smoothstep(.0021+px, .0021-px*.5, lace)*smoothstep(.0205, .0185, abs(u))*front*step(vR.z, uG.x-.014);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uT, lace);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uT, smoothstep(uG.x-.0125, uG.x-.0115, vR.z));
+  diffuseColor.rgb *= .94+.12*ns(vR*90.);
+}`,
     glove: `
 {
   float n = .6*ns(vR*45.)+.4*ns(vR*160.);
@@ -96,9 +108,10 @@ if (vR.z > .74 && vR.y < .02) {
   };
   /* The marks of the punches are painted and swollen by the graphics chip, in the place of the body at
      rest (x: his left, -y: front, z: up). kind: skin, top or glove. uZ: zones, uA: swelling, bruise, blood,
-     length of the trickle, uS: blood on the clothes, uLeg: long trousers */
+     length of the trickle, uS: blood on the clothes */
   function marks(mat, u, kind) {
     const skin = kind === 'skin',
+      boot = kind === 'boot',
       after = (name, text) => [`#include <${name}>`, `#include <${name}>\n${text}`];
     mat.onBeforeCompile = s => {
       Object.assign(s.uniforms, u);
@@ -111,7 +124,8 @@ if (vR.z > .74 && vR.y < .02) {
       s.fragmentShader =
         'varying vec3 vR;\n' +
         NOISE +
-        (skin ? 'uniform vec3 uZ[6]; uniform vec4 uA[6]; uniform vec4 uLeg;' : '') +
+        (skin ? 'uniform vec3 uZ[6]; uniform vec4 uA[6];' : '') +
+        (boot ? 'uniform vec4 uF; uniform vec2 uG; uniform vec3 uT;' : '') +
         'uniform float uS; float wet = 0.;\n' +
         s.fragmentShader
           .replace(...after('color_fragment', COLOR[kind]))

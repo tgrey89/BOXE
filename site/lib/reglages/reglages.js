@@ -138,6 +138,80 @@
       },
     },
 
+    /* ---- L'adversaire conseillé (conseil.js) ----
+       Un thème ressort s'il dépasse STRONG : 1 = juste à la limite de ce qui est bien.
+       style   l'adversaire qui fait travailler ce thème
+       faults  défauts de la séance comptés, et rate : par minute, la limite
+       guard   % de garde haute en séance, la limite
+       good    part réussie en combat, la limite (calculs : WELL dans conseil.js). Sept vrais combats :
+               garde 0,43 à 0,73, esquive 0,22 à 0,68, retour 0,78 à 0,93
+       why, goal  ce qu'on lit au choix, et après le combat */
+    conseil: {
+      THEMES: {
+        garde: {
+          style: 'pression',
+          faults: /^(guard|elbow|shell)/,
+          rate: 1.2,
+          guard: 80,
+          good: 0.5,
+          why: 'À travailler : ta garde. Il avance et t’oblige à la tenir.',
+          goal: 'coups arrêtés par ta garde',
+        },
+        esquive: {
+          style: 'puncheur',
+          faults: /^(slip|under)/,
+          rate: 0.8,
+          good: 0.3,
+          why: 'À travailler : l’esquive. Ses coups sont lourds, mais tu les vois venir.',
+          goal: 'coups esquivés',
+        },
+        retour: {
+          style: 'contreur',
+          faults: /^(drop|slow)/,
+          rate: 0.8,
+          good: 0.8,
+          why: 'À travailler : le retour en garde. Il répond dès que tu as frappé.',
+          goal: 'tes coups restés sans réponse',
+        },
+        distance: {
+          style: 'mobile',
+          faults: /^(narrow|wide|load|knees|weight)/,
+          rate: 1.2,
+          good: 0.8,
+          why: 'À travailler : tes jambes. Il tourne, à toi de le suivre.',
+          goal: 'tes coups donnés à bonne distance',
+        },
+        variete: {
+          style: 'complet',
+          good: 0.8,
+          why: 'À travailler : la variété. Il apprend les coups que tu répètes.',
+          goal: 'tes coups qu’il n’a pas vus venir',
+        },
+      },
+      STRONG: 1,
+      LAST: 6, // séances et combats regardés
+      FADE: 0.7, // poids de chacun par rapport au suivant. + : les anciens comptent plus
+      LESSON: 45, // s de travail sous lesquelles une séance ne dit rien
+      PUNCHES: 8, // coups sous lesquels un combat ne dit rien
+      BACK: 1.1, // s : un coup reçu si vite après le tien est une réponse
+      // rien ne ressort : l'adversaire qui va avec le style de ton coach
+      COACH: {
+        classique: 'complet',
+        distance: 'pression',
+        pression: 'mobile',
+        contre: 'pression',
+        peekaboo: 'mobile',
+      },
+      // dit par le coach avant le combat (phrases enregistrées : README)
+      ORDERS: {
+        pression: 'Il va avancer sur toi. Garde haute, coudes serrés.',
+        puncheur: 'Il frappe lourd. Bouge la tête, puis réponds.',
+        contreur: 'Il attend tes coups. Frappe, et reviens vite en garde.',
+        mobile: 'Il va tourner. Avance, et suis-le avec tes jambes.',
+        complet: 'Il apprend tes coups. Change-les à chaque fois.',
+      },
+    },
+
     /* ---- Ce qu'il retient et comment il réagit (adversaire.js) ---- */
     reaction: {
       // s pendant lesquelles il n'arrête rien après une esquive (esquive, lecture et coup doivent y tenir). +
@@ -473,10 +547,28 @@
 
     /* ---- Couleurs (tenue.js, ring.js) ---- */
     couleurs: {
-      /* « Rouge contre bleu » : la personne, puis l'autre. bare : torse nu */
+      /* « Rouge contre bleu » : la personne, puis l'autre. bare : torse nu ;
+         shoe, trim : chaussures, lacets (jamais lus par la caméra) */
       LOOKS: [
-        { skin: '#c7987b', top: '#a02a2e', short: '#8f1d22', glove: '#c2262c', hair: '#33261d' },
-        { skin: '#8f6247', top: '#22498f', short: '#17346e', glove: '#2358c4', hair: '#15100d', bare: true },
+        {
+          skin: '#c7987b',
+          top: '#a02a2e',
+          short: '#8f1d22',
+          glove: '#c2262c',
+          hair: '#33261d',
+          shoe: '#e6e8ec',
+          trim: '#8f1d22',
+        },
+        {
+          skin: '#8f6247',
+          top: '#22498f',
+          short: '#17346e',
+          glove: '#2358c4',
+          hair: '#15100d',
+          bare: true,
+          shoe: '#17191e',
+          trim: '#e8eaee',
+        },
       ],
       // peaux possibles, de claire à foncée
       SKINS: ['#e6b998', '#d3a07e', '#bd8763', '#9a6a4a', '#7a5138', '#573824'],

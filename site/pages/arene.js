@@ -51,6 +51,12 @@
     voice = Coach(snd, Voice(), 'voice/coach');
   /* colours of the person */
   const wear = Tenue();
+  /* the opponent that suits him, from what the phone kept: null without a lesson or a fight */
+  const fights = () => Store.get('combats', []).filter(f => f && f.in >= 0),
+    advised = () =>
+      $('sty').value === 'conseil'
+        ? Conseil(Store.get('sessions', []).filter(Boolean), fights(), Store.get('coach', {}).csty)
+        : null;
   let stream = null,
     lock = null,
     ring = null,
@@ -174,11 +180,14 @@
   /* one fight, or whatever the leader makes of it (meneur.js) */
   function fight(id, eye, leader) {
     let loud = false;
+    const plan = leader.real && leader.public !== false ? advised() : null,
+      chosen = plan ? plan.style : Adversaire.STYLES[$('sty').value] ? $('sty').value : '';
+    let order = plan ? plan.order : ''; // told once, before he takes his place
     const dead = () => id !== live,
       opt = {
         calm: true,
         level: +$('lv').value,
-        style: leader.style || $('sty').value || Adversaire.any(),
+        style: leader.style || chosen || Adversaire.any(),
         ...leader.blows,
         /* his punch is heard as soon as the fist is there */
         thud: LOUD.SOON
@@ -222,8 +231,7 @@
             })
           : null,
       met = !entry; // told that the camera sees him
-    const title =
-      opt.style === leader.style || $('sty').value ? Adversaire.STYLES[opt.style].name : 'Surprise';
+    const title = opt.style === leader.style || chosen ? Adversaire.STYLES[opt.style].name : 'Surprise';
     put('entn', title);
     /* the ring as during the fight */
     const arrived = () => {
@@ -334,6 +342,7 @@
     $('quit').onclick = () => {
       if (ko.on && !over) return ko.close();
       if (film) return finish(true);
+      remember();
       close();
       show('start');
     };
@@ -536,6 +545,19 @@
       voice.on = son.on;
       voice.say(s);
     };
+    /* kept on the phone for the next advice, once -> what became of the theme he works on, or '' */
+    let kept = false;
+    function remember() {
+      if (kept || !leader.count) return '';
+      kept = true;
+      const past = fights(),
+        level = opt.level,
+        N = leader.count,
+        same = past.filter(f => f.level === level);
+      Store.set('combats', [...past, { at: Date.now(), level, style: opt.style, ...N }].slice(-30));
+      styled();
+      return plan ? Conseil.after(plan.theme, N, same) : '';
+    }
     function finish(left) {
       over = true;
       const r = leader.end({
@@ -560,7 +582,8 @@
         son.play('ovation', LOUD.CHEER.points);
       }
       if (r.say) speak(r.say);
-      put('es', r.text);
+      const more = remember();
+      put('es', r.text + (more && ' ' + more));
       put('re', leader.again);
       $('end').hidden = false;
       offer(stream, film, book, dead);
@@ -609,7 +632,10 @@
         }
         {
           const s = tell(t, v, voice.busy());
-          if (s) speak(s);
+          if (s) {
+            speak(order ? order + ' ' + s : s);
+            order = '';
+          }
         }
         if ((v.phase === 'place' || v.phase === 'count') && !frames) dress();
         if (book && !film && all > SET.FILM) {
@@ -796,10 +822,20 @@
     $('sty').append(o);
   }
   const styled = () => {
-    const s = Adversaire.STYLES[$('sty').value];
-    put('styd', s ? s.say + ' ' + s.tip : 'Tu le découvres en combattant.');
+    const s = Adversaire.STYLES[$('sty').value],
+      c = advised();
+    put(
+      'styd',
+      s
+        ? s.say + ' ' + s.tip
+        : c
+          ? `${Adversaire.STYLES[c.style].name}. ${c.why}`
+          : $('sty').value
+            ? 'Fais une séance ou un combat : je choisirai d’après ce que j’ai vu. En attendant, surprise.'
+            : 'Tu le découvres en combattant.',
+    );
   };
-  recall('sty', 'style', x => x && Adversaire.STYLES[x]);
+  recall('sty', 'style', x => !x || Adversaire.STYLES[x]);
   styled();
   $('sty').onchange = () => {
     styled();

@@ -4,7 +4,7 @@
 const BRIQUE = require('../briques.js');
 const fs = require('fs'),
   S = __dirname + '/../../site/',
-  { Simuler } = require('./simuler.js');
+  { Simuler } = require('../apprentissage/gestes/simuler.js');
 for (const f of ['souffle', 'adversaire', 'combat', 'gestes', 'joueur']) require(BRIQUE(f));
 (0, eval)(fs.readFileSync(S + 'lib/commun/body.js', 'utf8').replace('var BODY', 'globalThis.BODY'));
 const cut = f => {

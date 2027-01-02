@@ -1,8 +1,9 @@
 """python outils/combat/corps.py site/combat/corps.json [brouillon.npz] : le corps des boxeurs du combat.
 
-Anny (MakeHuman) muscle, sur le meme squelette que body.js ; relief accentue, creux peints, short cousu, tee-shirt
-rentre dans le short. Meme format que BODY.male.mesh, avec un groupe de plus : 0 peau, 1 tee-shirt, 2 short,
-3 blanc (chaussettes, ceinture, bande), 4 cheveux, 5 yeux, 6 peau sous le tee-shirt (a montrer sans lui).
+Anny (MakeHuman) muscle, sur le meme squelette que body.js ; relief accentue, abdominaux, creux peints, short et
+pantalon cousus, tee-shirt rentre dedans. Meme format que BODY.male.mesh, avec d'autres groupes : 0 peau, 1 tee-shirt,
+2 short, 3 ceinture et bande du short, 4 cheveux, 5 yeux, 6 peau sous le tee-shirt (a montrer sans lui), 7 tige des
+chaussures, 8 pantalon (a la place de 2, 3 et 9), 9 peau des jambes, 10 chaussettes.
 Il faut torch, scipy, et anny (pip install anny ; code Apache 2.0, donnees MakeHuman CC0). brouillon.npz garde le
 corps nu d'une fois sur l'autre : Anny n'est alors plus necessaire."""
 import base64, json, math, os, re, sys, tempfile, types
@@ -26,6 +27,9 @@ LEG = (.106, .118)       # m, demi-largeurs du bas de jambe du short
 AIR = .035               # m, aisance du short a la hanche
 FOLD = .007              # m, profondeur des fronces
 NO, NI, RU, RL = 56, 20, 20, 44   # short : colonnes dehors, dedans ; rangs au-dessus, au-dessous de la fourche
+PANTS = dict(leg=(.078, .088), rows=84, fold=.004)   # pantalon : bas de jambe, rangs sous la fourche, fronces
+BOOT, SOCK = -.50, -.468  # hauteur du haut de la chaussure, et de la chaussette
+ABS = dict(z=(.300, .505), rows=(.340, .392, .446), wide=.066, deep=.0042)   # abdominaux, m
 
 
 def naked(out):
@@ -53,7 +57,10 @@ def patched():
     rep('band, leg = .74, hip-.02*k, hip+.012*k, hip-.80*(hip-knee)',
         'band, leg = .74, hip+.072*k, hip+.105*k, knee+.085*k')
     rep('tee, sho = garment(top, shirt, 24), garment(short, shorts, 14)',
-        'tee, sho = garment(top, shirt, 60), SHORT(A, nB, bodyN)')
+        'tee, sho, pan = garment(top, shirt, 60), SHORT(A, nB, bodyN), PANTS(A, nB, bodyN); '
+        'boot = garment((c[:,2] < BOOT) & (arm < .5), lambda S, Q, N: S+N*.005, 8)')
+    rep('lambda A: A[:,2]-sock, ', 'lambda A: A[:,2]-sock, lambda A: A[:,2]-BOOT, ')
+    rep('sock = knee-.72*(knee-ank)', 'sock = SOCK')
     rep('return (S+N*loose[:,None])*(1-body_[:,None]) + D*body_[:,None]',
         'tuck = smooth(S[:,2]-hem, .01*k, .07*k)[:,None]; '
         'return (S+N*.004*k)*(1-tuck) + ((S+N*loose[:,None])*(1-body_[:,None]) + D*body_[:,None])*tuck')
@@ -62,22 +69,23 @@ def patched():
     rep('.007+.016*smooth(s, .15, sleeve), .008)*k', '.011+.018*smooth(s, .15, sleeve), .013)*k')
     a = s.index('    inside = (top & (collar(c)')
     b = s.index('socks = c[:,2] < sock', a)
-    s = s[:a] + ('    gone = short & (c[:,2] > leg+.07*k) & (c[:,2] < band-.012*k); '
+    s = s[:a] + ('    gone = short & (c[:,2] > leg+.07*k) & (c[:,2] < band-.035*k); '
                  'under = top & ~gone & (collar(c) < -.035*k) & ((arm < .5) | (al < sleeve-.06)); '
-                 'inside = gone | under; ') + s[b:]
-    rep('(*sho, 2), (A, F[socks], 3)',
-        '(sho[0], sho[1][~WHITE], 2), (np.concatenate([A, sho[0]]), '
-        'np.concatenate([F[socks], sho[1][WHITE]+len(A)]), 3)')
-    rep('(A[:0], None, 5)]', '(A[:0], None, 5), (A, F[under], 6)]')
-    rep('q[:,3+nB+1], g, KV', 'q[:,3+nB+1], g % 6, KV')
+                 'inside = gone | under; low = (c[:,2] < hip) & (arm < .5); ') + s[b:]
+    rep('(A, F[~inside & ~socks], 0)', '(A, F[~inside & ~low], 0)')
+    rep('(*sho, 2), (A, F[socks], 3)', '(sho[0], sho[1][~WHITE], 2), (sho[0], sho[1][WHITE], 3)')
+    rep('(A[:0], None, 5)]', '(A[:0], None, 5), (A, F[under], 6), (*boot, 7), (*pan, 8), '
+        '(A, F[low & ~gone & ~socks], 9), (A, F[socks & (c[:,2] > BOOT-.03)], 10)]')
+    rep('q[:,3+nB+1], g, KV', 'q[:,3+nB+1], g if g < 6 else 2, KV')
     m = types.ModuleType('figure')
+    m.BOOT, m.SOCK = BOOT, SOCK
     exec(compile(s, 'figure.py', 'exec'), m.__dict__)
     return m
 
 
-def sewn(V, F, arm, hip, knee, normals):
-    """patron du short : deux jambes cousues. -> points, triangles, blanc ?, rang, cote, patron voisin"""
-    top, crotch, hem = hip+.105, hip-.115, knee+.085
+def sewn(V, F, arm, hip, hem, normals, leg=LEG, rows=RL, fold=FOLD):
+    """patron du short ou du pantalon : deux jambes cousues jusqu'a hem. -> points, triangles, blanc ?, rang, cote, patron voisin"""
+    top, crotch, RL = hip+.105, hip-.115, rows
     trunk = V[np.abs(V[:, 0]) < .24]
     pts, idx = [], {}
 
@@ -95,7 +103,10 @@ def sewn(V, F, arm, hip, knee, normals):
         return p, cy
 
     def thigh(z, side):
-        q = V[(V[:, 0]*side > .004) & (np.abs(V[:, 2]-z) < .012) & (np.abs(V[:, 0]) < .26)]
+        q, d = V[(V[:, 0]*side > .004) & (np.abs(V[:, 0]) < .26)], .012
+        while (near := np.abs(q[:, 2]-z) < d).sum() < 12:     # le mollet a peu de points
+            d += .004
+        q = q[near]
         return (q.min(0)+q.max(0))/2, (q.max(0)-q.min(0))/2
 
     def put(k, p):
@@ -111,7 +122,7 @@ def sewn(V, F, arm, hip, knee, normals):
                 if i in (0, NO) and side < 0:
                     idx[(side, r, i)] = idx[(1, r, i)]
                     continue
-                f = FOLD*min(1, max(0, low)/.05)*math.cos(i*math.pi/7)*min(1, i/4, (NO-i)/4)
+                f = fold*min(1, max(0, low)/.05)*math.cos(i*math.pi/7)*min(1, i/4, (NO-i)/4)
                 f = 1+f/math.hypot(*o[i])
                 put((side, r, i), [side*o[i, 0]*f, cy+o[i, 1]*f, z])
         f, b = pts[idx[(1, RU, 0)]], pts[idx[(1, RU, NO)]]
@@ -128,10 +139,10 @@ def sewn(V, F, arm, hip, knee, normals):
             w = min(1, t/.45)
             w = w*w*(3-2*w)
             c, h = thigh(min(crotch+(hem-crotch)*t, crotch-.03), side)
-            rx, ry = [max(h[q]+.014, h[q]*(1-t)+t*LEG[q]) for q in (0, 1)]
+            rx, ry = [max(h[q]+.014, h[q]*(1-t)+t*leg[q]) for q in (0, 1)]
             cx = c[0]+side*max(0, rx-h[0]-.006)*.75
             for i in range(N):
-                e = 1+(FOLD/.11*math.cos(i*math.pi/7) if i <= NO else .05*math.cos((i-NO)*math.pi/5))
+                e = 1+(fold/.11*math.cos(i*math.pi/7) if i <= NO else .05*math.cos((i-NO)*math.pi/5))
                 q = np.array([cx+side*rx*e*math.sin(aa[i]), c[1]-ry*e*math.cos(aa[i])])
                 p = ring[i, :2]*(1-w)+q*w
                 p[0] = side*max(side*p[0], .005+.010*t)
@@ -154,7 +165,7 @@ def sewn(V, F, arm, hip, knee, normals):
         np.add.at(R, j, M[i])
         return R/deg[:, None]
     # lisse, ceinture et ourlet tenus, jamais dans la peau
-    near = np.where((V[:, 2] < top+.12) & (V[:, 2] > knee-.2) & (arm < .3))[0]
+    near = np.where((V[:, 2] < top+.12) & (V[:, 2] > hem-.08) & (arm < .3))[0]
     tree, n_ = cKDTree(V[near]), normals(V, F)[near]
     held, edge, P = row <= int(BAND/(top-crotch)*RU), row == RU+RL, X.copy()
     for _ in range(24):
@@ -179,19 +190,20 @@ def sewn(V, F, arm, hip, knee, normals):
     return P, np.array(T), np.array(white), np.array(list(keep)), row, sd, even, near
 
 
-def weights(P, V, W, near, row, sd, even, opt):
-    """le short suit le bassin en haut, puis chaque jambe sa cuisse seule : le genou ne le dechire pas"""
+def weights(P, V, W, near, row, sd, even, opt, long=False):
+    """le short suit le bassin en haut, puis chaque jambe sa cuisse seule : le genou ne le dechire pas. long : un
+    pantalon, qui plie au genou"""
     d, q = cKDTree(V[near]).query(P, 8)
     w = 1/(d+.006)
     R = (W[near][q]*(w/w.sum(1, keepdims=True))[:, :, None]).sum(1)
-    for S in 'LR':
+    for S in '' if long else 'LR':
         k = opt.index('lowerleg01.'+S)
         R[:, opt.index('upperleg01.'+S)] += R[:, k]
         R[:, k] = 0
     belt = R.copy()
     for _ in range(3):
         belt = .5*belt+.5*even(belt)
-    for _ in range(25):
+    for _ in range(8 if long else 25):
         R = .4*R+.6*even(R)
     u = np.clip((row-int(BAND/.22*RU))/8, 0, 1)[:, None]
     R = belt*(1-u)+R*u
@@ -201,10 +213,46 @@ def weights(P, V, W, near, row, sd, even, opt):
         e = np.zeros(len(opt))
         e[opt.index('upperleg01.'+S)] = 1
         m = sd == side
-        R[m] = R[m]*(1-g[m])+e*g[m]
+        if not long:
+            R[m] = R[m]*(1-g[m])+e*g[m]
+            continue
+        # jamais l'autre jambe
+        for n in ('upperleg01.', 'lowerleg01.', 'foot.'):
+            a, c = opt.index(n+S), opt.index(n+'RL'['RL'.index(S)-1])
+            x = R[m][:, c]*g[m][:, 0]
+            R[np.where(m)[0], a] += x
+            R[np.where(m)[0], c] -= x
     for _ in range(6):
         R = .5*R+.5*even(R)
     return R/R.sum(1, keepdims=True)
+
+
+def belly(V, N, arm):
+    """sillons des abdominaux, 0 a 1, et bosses entre eux"""
+    x, z = np.abs(V[:, 0]), V[:, 2]
+    lo, hi = ABS['z']
+    bell = lambda d, w: np.exp(-(d/w)**2)
+    wide = ABS['wide']*(.86+.14*np.clip((z-lo)/(hi-lo), 0, 1))
+    front = np.clip(-N[:, 1]*1.6-.3, 0, 1)*(arm < .3)
+    tall = np.clip((z-lo+.02)/.025, 0, 1)*np.clip((hi+.02-z)/.03, 0, 1)
+    inner = np.clip((wide-x)/.012, 0, 1)
+    rows = np.max([bell(z-r-.10*(x-.03)*(r > .36), .0075) for r in ABS['rows']], 0)*inner
+    g = np.maximum.reduce([bell(x, .0075), .85*rows, .8*bell(x-wide, .011)])*front*tall
+    return g, np.clip(inner*front*tall-g, 0, 1)
+
+
+def finer(b, fig, opt):
+    """deux fois plus de points sur le ventre"""
+    V, F, nV = b['V'], b['F'], len(b['V'])
+    c = V[F].mean(1)
+    pick = ((np.abs(c[:, 0]) < .095) & (c[:, 1] < -.02) & (c[:, 2] > ABS['z'][0]-.01) & (c[:, 2] < ABS['z'][1]+.015)
+            & (b['arm'][F].mean(1) < .3))
+    one = ['arm', 'fore', 'headw', 'toe']
+    A, b['F'] = fig.refine(np.c_[V, b['Wd'], np.stack([b[k] for k in one], 1)], F, pick)
+    b['V'], b['Wd'] = A[:, :3], A[:, 3:3+len(opt)]
+    for i, k in enumerate(one):
+        b[k] = A[:, 3+len(opt)+i]
+    b['Kw'] = np.c_[b['Kw'], np.zeros((len(b['Kw']), len(A)-nV))]
 
 
 def relief(b, fig, opt):
@@ -220,7 +268,8 @@ def relief(b, fig, opt):
     part = (fig.smooth(z('neck01')+.02-V[:, 2], 0, .05)*fig.smooth(V[:, 2]-z('upperleg01.L'), 0, .06)
             * (1-fig.smooth(b['fore'], .3, .7)))
     k = 1.35*part*np.minimum(1, .006/np.maximum(np.linalg.norm(d, axis=1), 1e-9))
-    return V+d*k[:, None]
+    g, up = belly(V, N := fig.normals(V, F), b['arm'])
+    return V+d*k[:, None]+N*(ABS['deep']*(.45*up-g))[:, None]
 
 
 def hollows(V, F, fig):
@@ -244,6 +293,7 @@ def main(out, draft=None):
     b, fig = dict(np.load(draft)), patched()
     opt, bh = [str(x) for x in b['opt']], b['bh']
     z = lambda n: float(bh[opt.index(n), 2])
+    finer(b, fig, opt)
     V = b['V'] = relief(b, fig, opt)
     F = b['F']
     # coudes et epaules : la peau passe d'un os a l'autre en douceur, sinon elle casse quand le bras tourne
@@ -254,25 +304,31 @@ def main(out, draft=None):
     for _ in range(40):
         S = S+near[:, None]*.7*(L@S-S)
     b['Wd'] = S/S.sum(1, keepdims=True)
-    P, T, white, keep, row, sd, even, near = sewn(V, F, b['arm'], z('upperleg01.L'), z('lowerleg01.L'),
-                                                 fig.normals)
-    W = weights(P, V, b['Wd'], near, row, sd, even, opt)[keep]
-    P = P[keep]
 
-    def short(A, nB, bodyN):
-        ok = np.where(A[:, 3+nB] < .3)[0]
-        d, i = cKDTree(A[ok, :3]).query(P)
-        o = ((P-A[ok][i, :3])*bodyN[ok][i]).sum(1)
-        up = np.where(d < .03, np.maximum(0, .007+.006*(P[:, 2] > P[:, 2].max()-.06)-o), 0)
-        Q = np.zeros((len(P), A.shape[1]))
-        Q[:, :3] = P+bodyN[ok][i]*up[:, None]
-        Q[:, 3:3+nB] = W
-        return Q, T
-    fig.SHORT, fig.WHITE = short, white
+    def cloth(hem, long=False, **how):
+        P, T, white, keep, row, sd, even, near = sewn(V, F, b['arm'], z('upperleg01.L'), hem, fig.normals, **how)
+        W = weights(P, V, b['Wd'], near, row, sd, even, opt, long)[keep]
+        P = P[keep]
+
+        def put(A, nB, bodyN):
+            ok = np.where(A[:, 3+nB] < .3)[0]
+            d, i = cKDTree(A[ok, :3]).query(P)
+            o = ((P-A[ok][i, :3])*bodyN[ok][i]).sum(1)
+            low = P[:, 2].max()-P[:, 2]
+            up = np.where(d < .03, np.maximum(0, .007+.006*(low < .06)-o), 0)
+            # la ceinture serre la taille, surtout son bord
+            up = np.where(low < BAND, (.0105+.0025*np.clip(low/.03, 0, 1)-o), up)
+            Q = np.zeros((len(P), A.shape[1]))
+            Q[:, :3] = P+bodyN[ok][i]*up[:, None]
+            Q[:, 3:3+nB] = W
+            return Q, T
+        return put, white
+    fig.SHORT, fig.WHITE = cloth(z('lowerleg01.L')+.085)
+    fig.PANTS, _ = cloth(z('foot.L')+.05, True, **PANTS)
     g = fig.build(b, float(np.ptp(V[:, 2])), 'male')
     # la peau sous le tee-shirt reprend les points de la peau voisine : pas de couture
     cut = np.cumsum(g['groups'])
-    a, u = np.unique(g['F'][:cut[0]]), np.unique(g['F'][cut[5]:])
+    a, u = np.unique(g['F'][:cut[0]]), np.unique(g['F'][cut[5]:cut[6]])
     d, i = cKDTree(g['V'][a]).query(g['V'][u])
     to = np.arange(len(g['V']))
     to[u] = np.where(d < 1e-6, a[i], u)
@@ -281,10 +337,13 @@ def main(out, draft=None):
     new = np.zeros(len(to), int)
     new[use] = np.arange(len(use))
     f, V1, W1, paint = new[f], g['V'][use], g['W'][use], g['paint'][use]
-    skin = np.unique(np.r_[f[:cut[0]], f[cut[5]:]])
+    skin = np.unique(np.r_[f[:cut[0]], f[cut[5]:cut[6]], f[cut[8]:cut[9]]])
     d, i = cKDTree(V).query(V1[skin], 4)
     w = 1/(d+1e-4)
-    c = (hollows(V, F, fig)[i]*(w/w.sum(1, keepdims=True))).sum(1)
+    # le pli du coude reste clair : bras plie ou tendu, l'ombre n'est pas la meme
+    bend = np.max([np.exp(-(((V-e)**2).sum(1)/.07**2)**2) for e in b['elbow_rest']], 0)
+    dark = hollows(V, F, fig)*(1-bend)+1.1*belly(V, fig.normals(V, F), b['arm'])[0]
+    c = (dark[i]*(w/w.sum(1, keepdims=True))).sum(1)
     body = fig.smooth(z('neck03')-V1[skin, 2], -.01, .05)     # pas le visage
     k = 1-body*np.clip(c, 0, 1.8)*.32+body*np.clip(-c, 0, 1.5)*.07
     paint[skin] = np.clip(paint[skin]*k[:, None]**np.array([.8, 1.1, 1.2]), 0, 1)

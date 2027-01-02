@@ -28,11 +28,12 @@ caméra -> lecture.js -> lecteur.js (à part)    points du corps
             prises.js (gestes réels)           squelette.js (os)   contacts.js (gants, bras)
        -> meneur.js                            que dire, que montrer, qui gagne
             commentaire.js (coach)             etalon.js (étalonnage)
+            conseil.js (compte le combat, choisit l'adversaire conseillé)
             sparring.js (séance guidée) + session.js (séries)
        -> ring.js                              l'image
             nuances.js (carte graphique)       gouttes.js   public.js
             allee.js (tunnel, fumée, faisceaux)  peignoir.js
-            gants.js   combat/corps.json (corps, short, tee-shirt ; refait par outils/combat/corps.py)
+            gants.js   chaussures.js   combat/corps.json (corps, short, pantalon, tee-shirt ; refait par outils/combat/corps.py)
 arbitre.js : quand commencer, attendre, finir  cadre.js : place de la caméra
 entree.js : arrivée de l'adversaire, avant le combat
 appuis.js : pieds plantés, bassin, flexion du buste ; les coups partent du pied (`drive` dans combat.js)
@@ -74,7 +75,7 @@ posture.js : baissé, penché ou plus loin (pour joueur.js)
 3. Enregistrer les phrases et séries nouvelles (`README.md`).
 
 **un style d'adversaire**
-1. Dans `reglages.js`, `styles` : copier `complet`, changer la clé, `name`, `say`, `tip`, puis les valeurs. Le menu se remplit seul.
+1. Dans `reglages.js`, `styles` : copier `complet`, changer la clé, `name`, `say`, `tip`, puis les valeurs. Le menu se remplit seul. Pour qu'il soit conseillé : `conseil.THEMES` ou `conseil.COACH`, et sa consigne dans `conseil.ORDERS` (à enregistrer).
 2. `node outils/combat/niveaux.js 8 sa_cle` : il doit rester battable en Facile. Puis `npm test`.
 
 **un niveau**

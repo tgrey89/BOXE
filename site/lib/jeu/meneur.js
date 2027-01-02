@@ -19,6 +19,7 @@
                      text, small: the big sign, cue: the beep, note: [name, data] for the notebook, done,
                      foe: { kind, hand, within } = punch of the other one, now,
                      tone: of the word, fresh: life is given back }
+     count    what Compteur (conseil.js) saw so far, a fight only
      end(s)          s: { left: stopped before the end, hp, level: name, style: key } -> { title, text,
                      say, points: ended without K.-O., axis: deg to keep, or undefined: the one that was
                      read, note } */
@@ -28,6 +29,7 @@
       '../reglages/reglages.js',
       './adversaire.js',
       './commentaire.js',
+      './conseil.js',
       './etalon.js',
       './sparring.js',
     ].forEach(f => require(f));
@@ -60,13 +62,18 @@
 
   function Match() {
     const coach = g.Commentaire(),
-      N = { hit: 0, got: 0, block: 0, dodge: 0 };
+      count = g.Compteur();
+    let touched = 0;
     return {
       real: true,
       calm: false,
       style: null,
       again: 'Recommencer',
+      get count() {
+        return count.sum();
+      },
       saw(t, e, me) {
+        count.saw(t, e);
         coach.saw(t, e, e.force ? e.force.pow * me.power() : 1);
         const own = e.by === 0;
         if (e.type === 'warn' || e.type === 'back') return null;
@@ -74,12 +81,9 @@
           return own ? { text: 'Souffle !', tone: 'warn' } : { text: 'Il est à bout !', tone: 'good' };
         if (e.type === 'far') return { text: 'Trop loin : avance', tone: 'warn' };
         if (own) {
-          if (e.type === 'hit') N.hit++;
+          if (e.type === 'hit') touched++;
           return { text: mine(e, me), tone: 'mine' };
         }
-        if (e.type === 'hit') N.got++;
-        else if (e.type === 'block') N.block++;
-        else if (e.dodged) N.dodge++;
         return { text: his(e), tone: e.type === 'hit' ? 'bad' : 'good' };
       },
       tick(t, s) {
@@ -91,6 +95,7 @@
           lost = hp[0] <= 0,
           gap = hp[0] - hp[1],
           st = g.Adversaire.STYLES[style],
+          N = count.sum(),
           k = won ? '' : gap > POINTS ? 'won' : gap < -POINTS || lost ? 'lost' : '';
         return {
           title: left
@@ -105,8 +110,8 @@
                     ? 'Il gagne aux points'
                     : 'Match nul',
           text:
-            `${level}, style ${st.name.toLowerCase()}. Tu l’as touché ${N.hit} fois. ` +
-            `Tu as bloqué ${N.block} coup${s(N.block)}, esquivé ${N.dodge}, reçu ${N.got}. ` +
+            `${level}, style ${st.name.toLowerCase()}. Tu l’as touché ${touched} fois. ` +
+            `Tu as bloqué ${N.block} coup${s(N.block)}, esquivé ${N.out}, reçu ${N.hit}. ` +
             `Contre lui : ${st.tip}`,
           say: !left && k ? g.Commentaire.SAY[k][0] : '',
           points: !left && !won && !lost,

@@ -118,11 +118,14 @@
       o += n;
     });
     geo.computeVertexNormals();
-    /* the shirt, or the skin that is under it */
-    const chest = (mats, bare) => {
-      mats[6].visible = !!bare;
-      mats[1].visible = !bare;
+    /* the shirt, or the skin that is under it; long trousers, or the shorts and the legs */
+    const cut = (mats, L) => {
+      mats[6].visible = !!L.bare;
+      mats[1].visible = !L.bare;
+      mats[8].visible = !!L.leg;
+      mats[2].visible = mats[3].visible = mats[9].visible = !L.leg;
     };
+    const soles = m.feet.map(h => Chaussure(h, asset.joint[h.b]));
     const tag = [],
       looks = g.REGLAGES.couleurs.LOOKS,
       men = looks.map((L, who) => {
@@ -130,11 +133,12 @@
             uZ: { value: zones.map(p => V(p)) },
             uA: { value: zones.map(() => new T3.Vector4()) },
             uS: { value: 0 },
-            uLeg: { value: new T3.Vector4(0, 0, 0, 0) },
           },
           us = { uS: { value: 0 } },
-          ug = { uS: { value: 0 } };
-        tag[who] = { uf, us, ug };
+          ug = { uS: { value: 0 } },
+          ub = { uT: { value: lin(L.trim) }, uF: { value: new T3.Vector4(...soles[0].foot) } };
+        ub.uG = { value: new T3.Vector2(...soles[0].laces) };
+        tag[who] = { uf, us, ug, ub };
         const mats = [
             [L.skin, 0.6],
             [L.top, 0.85],
@@ -143,11 +147,15 @@
             [L.hair, 0.9],
             ['#ffffff', 0.22],
             [L.skin, 0.6], // under the shirt
+            [L.shoe, 0.5],
+            [L.leg || L.short, 0.9],
+            [L.skin, 0.6], // legs
+            ['#e4e4e4', 0.95],
           ].map(([c, r], i) =>
             std(c, r, {
               vertexColors: true,
               skinning: true,
-              side: i === 1 || i === 2 ? T3.DoubleSide : T3.FrontSide,
+              side: [1, 2, 7, 8].includes(i) ? T3.DoubleSide : T3.FrontSide,
             }),
           ),
           bones = asset.bones.map(() => {
@@ -158,7 +166,8 @@
           marks = Nuances.marks;
         marks(mats[0], uf, 'skin');
         marks(mats[6], uf, 'skin');
-        chest(mats, L.bare);
+        marks(mats[9], uf, 'skin');
+        cut(mats, L);
         marks(mats[1], us, 'top');
         Object.assign(tag[who], { skin: mats[0], mats });
         bones.forEach(b => root.add(b));
@@ -177,8 +186,12 @@
         const gm = std(L.glove, 0.38, { side: T3.DoubleSide, vertexColors: true }),
           cuff = std('#ffffff', 0.55, { side: T3.DoubleSide, vertexColors: true });
         marks(gm, ug, 'glove');
-        const sm = std('#e9e9e9', 0.8, { side: T3.DoubleSide }),
-          hang = (b, q, geom, mat) => {
+        const upper = std(L.shoe, 0.5),
+          sole = std('#f2f0ea', 0.7);
+        marks(mats[7], ub, 'boot');
+        marks(upper, ub, 'boot');
+        tag[who].upper = upper;
+        const hang = (b, q, geom, mat) => {
             const p = new T3.Mesh(geom, mat);
             p.matrixAutoUpdate = false;
             p.matrix.copy(q);
@@ -187,14 +200,7 @@
             bones[b].add(p);
           },
           S = new T3.Matrix4().makeScale(K, K, K);
-        m.feet.forEach(h => {
-          let q = new T3.BufferGeometry();
-          q.setAttribute('position', new T3.Float32BufferAttribute(h.v, 3));
-          q.setIndex(h.f);
-          q = q.toNonIndexed();
-          q.computeVertexNormals();
-          hang(h.b, S, q, sm);
-        });
+        m.feet.forEach((h, i) => hang(h.b, S, soles[i].geometry, [upper, sole]));
         m.gl.forEach(h => {
           const d = V(h.d),
             t = V(h.thumb),
@@ -275,7 +281,7 @@
       f.face.forEach((z, k) => t.uf.uA.value[k].set(z.swell, z.bruise, z.blood, z.flow));
       t.us.uS.value = f.stain;
       t.ug.uS.value = f.gloves;
-      t.skin.roughness = t.mats[6].roughness = 0.6 - 0.24 * Math.min(1, time / 70);
+      t.skin.roughness = t.mats[6].roughness = t.mats[9].roughness = 0.6 - 0.24 * Math.min(1, time / 70);
     }
     function hit(e, victim, time) {
       drops.burst(
@@ -285,17 +291,18 @@
       );
       if (e.type === 'hit') hall.cheer(0.45 * e.pw);
     }
-    /* clothes, skin and gloves of one of them; leg: long trousers, or null; bare: no shirt */
+    /* clothes, skin and gloves of one of them; leg: long trousers, or null; bare: no shirt; shoe,
+       trim: shoes and their laces */
     function dress(i, L) {
       const t = tag[i],
         c = x => lin(x);
-      chest(t.mats, L.bare);
-      [L.skin, L.top, L.short, null, L.hair, null, L.skin].forEach((x, k) => {
+      cut(t.mats, L);
+      [L.skin, L.top, L.short, null, L.hair, null, L.skin, L.shoe, L.leg, L.skin].forEach((x, k) => {
         if (x) t.mats[k].color.copy(c(x));
       });
       t.glove.color.copy(c(L.glove));
-      const l = L.leg ? c(L.leg) : null;
-      t.uf.uLeg.value.set(l ? l.r : 0, l ? l.g : 0, l ? l.b : 0, l ? 1 : 0);
+      if (L.shoe) t.upper.color.copy(c(L.shoe));
+      if (L.trim) t.ub.uT.value.copy(c(L.trim));
     }
     /* the phone also has to watch the boxer: shadows are the last thing to go */
     function light(on) {

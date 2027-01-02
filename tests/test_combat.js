@@ -14,6 +14,8 @@ for (const f of [
   'etalon',
   'carnet',
   'commentaire',
+  'conseil',
+  'reglages_coach',
   'ralenti',
   'tenue',
 ])
@@ -445,6 +447,69 @@ const his = r => r.ev.filter(e => e.by === 1),
     Object.values(Commentaire.SAY)
       .flat()
       .every(t => at[t]),
+  );
+}
+/* the opponent that suits him: from what was seen only */
+{
+  const lesson = (faults, o) => ({ time: 180, guard: 92, faults, ...o }),
+    fight = o => ({ in: 60, hit: 15, block: 25, out: 20, body: 5, own: 60, far: 2, read: 4, back: 5, ...o }),
+    says = (L, F, c) => (Conseil(L, F, c) || { theme: 'rien' }).theme;
+  ok('conseil : rien de vu, rien de dit', Conseil([], []) === null);
+  ok('conseil : séance trop courte, rien', Conseil([lesson([['guard_L', 9]], { time: 20 })], []) === null);
+  ok('conseil : trop peu de coups, rien', Conseil([], [fight({ in: 4, hit: 4, block: 0, own: 3 })]) === null);
+  for (const [n, L, F, want] of [
+    ['garde basse en séance', [lesson([['guard_L', 6]], { guard: 55 })], [], 'garde'],
+    ['garde percée en combat', [], [fight({ hit: 32, block: 8 })], 'garde'],
+    ['esquives trop petites', [lesson([['slip', 7]])], [], 'esquive'],
+    ['aucune esquive en combat', [], [fight({ hit: 20, block: 40, out: 0 })], 'esquive'],
+    [
+      'main qui ne revient pas',
+      [
+        lesson([
+          ['drop_L', 4],
+          ['slow', 2],
+        ]),
+      ],
+      [],
+      'retour',
+    ],
+    ['touché juste après ses coups', [], [fight({ back: 20 })], 'retour'],
+    ['appuis', [lesson([['narrow', 6]])], [], 'distance'],
+    ['coups lus par l’autre', [], [fight({ read: 20 })], 'variete'],
+    ['tout va bien', [lesson([])], [fight({})], null],
+  ])
+    ok('conseil : ' + n, says(L, F) === want, String(says(L, F)));
+  ok(
+    'conseil : le défaut corrigé s’efface',
+    says([lesson([['narrow', 6]]), ...Array(4).fill(lesson([]))], []) === null,
+  );
+  ok(
+    'conseil : sans point faible, l’adversaire suit le coach',
+    Conseil([lesson([])], [], 'distance').style === 'pression' &&
+      Conseil([lesson([])], [], 'pression').style === 'mobile',
+  );
+  const Q = REGLAGES.conseil,
+    at = JSON.parse(fs.readFileSync(__dirname + '/../site/voice/coach.json'));
+  ok(
+    'conseil : chaque style existe et a sa consigne enregistrée',
+    [...Object.values(Q.THEMES).map(t => t.style), ...Object.values(Q.COACH)].every(
+      s => Adversaire.STYLES[s] && at[Q.ORDERS[s]],
+    ) && Object.keys(REGLAGES_COACH.styles).every(c => Q.COACH[c]),
+  );
+  const K = Compteur();
+  K.saw(1, { by: 0, type: 'block' });
+  K.saw(1.5, { by: 1, type: 'hit' });
+  K.saw(1.8, { by: 1, type: 'hit' });
+  K.saw(3, { by: 1, type: 'miss', dodged: true });
+  K.saw(4, { by: 1, type: 'miss' });
+  const k = K.sum();
+  ok(
+    'conseil : une réponse comptée une fois, raté n’est pas esquivé',
+    k.back === 1 && k.out === 1 && k.in === 3,
+  );
+  ok(
+    'conseil : bilan du thème',
+    /33 %, contre 50 % avant/.test(Conseil.after('esquive', fight({ out: 20 }), [fight({ out: 30 })])),
   );
 }
 /* the knock-out again: every view shows the punch, slowly, from another place */

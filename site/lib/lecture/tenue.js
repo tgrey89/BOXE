@@ -160,6 +160,7 @@
           short: hex(S),
           glove: hex(G),
           leg: long ? hex(S) : null,
+          trim: hex(S),
           hair: HAIRS.light,
           bare: naked(top, skin),
         },
