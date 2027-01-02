@@ -5,7 +5,7 @@
 function Allee(sc, rnd, uH, set) {
   const T3 = THREE,
     G = new T3.Group(),
-    { FLOOR, DOOR } = set,
+    { FLOOR, DOOR, START } = set,
     { at: Z, wide: W, high: H, deep } = DOOR,
     lin = c => new T3.Color(c).convertSRGBToLinear(),
     flat = (c, o) => new T3.MeshBasicMaterial({ color: lin(c), fog: false, ...o }),
@@ -105,12 +105,12 @@ function Allee(sc, rnd, uH, set) {
     long = Z + deep - from,
     half = W / 2 + 0.1,
     mid = from + long / 2,
-    carpet = new T3.MeshStandardMaterial({ color: lin('#0d1119'), roughness: 0.85 });
+    carpet = new T3.MeshStandardMaterial({ color: lin('#0a0d14'), roughness: 1 });
   {
     const f = put(new T3.PlaneGeometry(2 * half, long), carpet, 0, FLOOR + 0.004, mid);
     f.rotation.x = -Math.PI / 2;
     f.receiveShadow = true;
-    const l = put(new T3.PlaneGeometry(2 * half, long), glow(fade, '#10244a'), 0, FLOOR + 0.01, mid);
+    const l = put(new T3.PlaneGeometry(2 * half, long), glow(fade, '#0b1a36'), 0, FLOOR + 0.01, mid);
     l.rotation.x = -Math.PI / 2;
     l.rotation.z = Math.PI;
   }
@@ -127,7 +127,7 @@ function Allee(sc, rnd, uH, set) {
           x.fillStyle = g;
           x.fillRect(0, 0, w, h);
         }),
-        '#1d4488',
+        '#15336a',
       ),
       s * half,
       FLOOR + 0.014,
@@ -205,6 +205,7 @@ function Allee(sc, rnd, uH, set) {
     }
   /* beams: cones of light in the smoke, brighter where the eye looks through more of it */
   const uT = { value: 0 },
+    uP = { value: new T3.Vector3(0, FLOOR, START) }, // where he is
     beams = [],
     beam = (c, from, to, r, a, sway = 0.07) => {
       const A = new T3.Vector3(...from),
@@ -225,17 +226,17 @@ function Allee(sc, rnd, uH, set) {
     [-1.9, 1.9],
     [1.9, 1.9],
   ])
-    beam('#ffe6c0', [x, 5.6, z], [x * 0.3, 0, z * 0.3], 1.15, 0.3);
+    beam('#ffe6c0', [x, 5.6, z], [x * 0.3, 0, z * 0.3], 1.15, 0.45);
   /* a row of lamps over the door, turned towards the hall: they sweep the aisle */
   const lamp = new T3.CylinderGeometry(0.1, 0.13, 0.24, 14);
   put(new T3.CylinderGeometry(0.03, 0.03, 5.4, 8), steel, 0, FLOOR + 3.55, Z - 0.35).rotation.z = Math.PI / 2;
   for (const [x, to, c, a] of [
-    [-2.3, 0.9, '#7fb0ff', 0.5],
-    [-1.15, -1.5, '#ffe2b8', 0.42],
-    [-0.4, 0.35, '#bcd8ff', 0.5],
-    [0.4, -0.35, '#bcd8ff', 0.5],
-    [1.15, 1.5, '#ffe2b8', 0.42],
-    [2.3, -0.9, '#7fb0ff', 0.5],
+    [-2.3, 0.9, '#7fb0ff', 0.75],
+    [-1.15, -1.5, '#ffe2b8', 0.65],
+    [-0.4, 0.35, '#bcd8ff', 0.75],
+    [0.4, -0.35, '#bcd8ff', 0.75],
+    [1.15, 1.5, '#ffe2b8', 0.65],
+    [2.3, -0.9, '#7fb0ff', 0.75],
   ]) {
     const at = [x, FLOOR + 3.4, Z - 0.4];
     beam(c, at, [x + to, FLOOR, Z - 4.3], 0.62, a, 0.16);
@@ -244,7 +245,7 @@ function Allee(sc, rnd, uH, set) {
   }
   /* and the one that follows him */
   const SPOT = [1.5, FLOOR + 5.2, 4.1],
-    spot = beam('#fff3dc', SPOT, [0, FLOOR, 8], 0.75, 0.5, 0);
+    spot = beam('#fff3dc', SPOT, [0, FLOOR, 8], 0.75, 0.8, 0);
   /* smoke: large soft spots that drift */
   const N = 64,
     LOW = 34 /* rolling on the floor of the aisle */,
@@ -260,19 +261,19 @@ function Allee(sc, rnd, uH, set) {
         x: (low ? 1.25 : door ? 0.75 : 2.6) * (2 * rnd() - 1),
         y: FLOOR + (low ? 0.05 + 0.3 * rnd() : door ? 0.3 + 1.5 * rnd() : 1.6 + 1.8 * rnd()),
         z: low ? from + 0.8 + (Z - from) * rnd() : door ? Z + 1.6 * rnd() - 0.4 : Z - 0.6 - 2.6 * rnd(),
-        a: low ? 0.15 : door ? 0.1 : 0.1,
+        a: low ? 0.27 : door ? 0.15 : 0.2,
         v: 0.1 + 0.2 * rnd(),
         p: 6.28 * rnd(),
       };
     });
   puff.forEach((q, i) => {
-    R[i] = 1.3 + 1.1 * rnd();
+    R[i] = 1.4 + 1.2 * rnd();
     C.set([0.4, 0.55, 0.88, q.a * set.SMOKE], 4 * i);
   });
   smoke.setAttribute('position', new T3.BufferAttribute(P, 3));
   smoke.setAttribute('rgba', new T3.BufferAttribute(C, 4));
   smoke.setAttribute('size', new T3.BufferAttribute(R, 1));
-  const mist = new T3.Points(smoke, Nuances.mist(uH, uT));
+  const mist = new T3.Points(smoke, Nuances.mist(uH, uT, uP, { value: FLOOR }));
   mist.frustumCulled = false;
   G.add(mist);
   G.visible = false;
@@ -281,6 +282,7 @@ function Allee(sc, rnd, uH, set) {
     group: G,
     /* p: where he walks */
     follow(p) {
+      uP.value.set(p[0], p[1] + 0.9, p[2]);
       const d = new T3.Vector3(p[0] - SPOT[0], p[1] - SPOT[1], p[2] - SPOT[2]).normalize();
       spot.q.setFromUnitVectors(new T3.Vector3(0, -1, 0), d);
     },

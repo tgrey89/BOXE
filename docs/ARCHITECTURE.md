@@ -32,6 +32,7 @@ caméra -> lecture.js -> lecteur.js (à part)    points du corps
        -> ring.js                              l'image
             nuances.js (carte graphique)       gouttes.js   public.js
             allee.js (tunnel, fumée, faisceaux)  peignoir.js
+            gants.js   combat/corps.json (corps, short, tee-shirt ; refait par outils/combat/corps.py)
 arbitre.js : quand commencer, attendre, finir  cadre.js : place de la caméra
 entree.js : arrivée de l'adversaire, avant le combat
 appuis.js : pieds plantés, bassin, flexion du buste ; les coups partent du pied (`drive` dans combat.js)

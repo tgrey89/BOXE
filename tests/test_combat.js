@@ -546,6 +546,14 @@ const his = r => r.ev.filter(e => e.by === 1),
     lum(b.me.skin) > lum(b.him.skin) + 50 && lum(c.me.skin) < lum(c.him.skin) - 50,
     b.me.skin + ' ' + c.me.skin,
   );
+  const nu = wearing([182, 138, 112], [40, 40, 45], skin, skin),
+    beige = wearing([205, 190, 165], [40, 40, 45], skin, skin),
+    orange = wearing([225, 120, 50], [40, 40, 45], skin, skin);
+  ok('tenue : torse nu vu torse nu', nu.me.bare && nu.him.bare);
+  ok(
+    'tenue : un tee-shirt reste un tee-shirt, même beige ou orange',
+    ![a, b, c, beige, orange].some(x => x.me.bare),
+  );
   ok('tenue : trop peu vu, rien', Tenue().colors() === null);
 }
 /* endurance */

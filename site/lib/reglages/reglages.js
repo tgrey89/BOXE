@@ -473,16 +473,19 @@
 
     /* ---- Couleurs (tenue.js, ring.js) ---- */
     couleurs: {
-      /* « Rouge contre bleu » : la personne, puis l'autre */
+      /* « Rouge contre bleu » : la personne, puis l'autre. bare : torse nu */
       LOOKS: [
         { skin: '#c7987b', top: '#a02a2e', short: '#8f1d22', glove: '#c2262c', hair: '#33261d' },
-        { skin: '#8f6247', top: '#22498f', short: '#17346e', glove: '#2358c4', hair: '#15100d' },
+        { skin: '#8f6247', top: '#22498f', short: '#17346e', glove: '#2358c4', hair: '#15100d', bare: true },
       ],
       // peaux possibles, de claire à foncée
       SKINS: ['#e6b998', '#d3a07e', '#bd8763', '#9a6a4a', '#7a5138', '#573824'],
       HAIRS: { light: '#33261d', dark: '#15100d' },
       ENOUGH: 6, // lectures avant d'habiller le mannequin. + : plus sûr, plus tard
       KEEP: 40, // lectures gardées
+      // torse nu si le buste a la couleur du visage : écart de teinte (degrés), de vivacité, et clarté du
+      // buste sur celle du visage. Dans le doute, un tee-shirt
+      BARE: { hue: 9, sat: 0.16, light: [0.65, 1.35] },
       WHITE: 205, // ce qui est clair dans une pièce, sur 255. + : couleurs plus claires
       TINT: 0.8, // part de la teinte de la lampe retirée
     },

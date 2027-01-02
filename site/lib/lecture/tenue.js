@@ -2,12 +2,13 @@
    colours are kept, never a picture.
    Tenue.look(get, P, w, h) -> one reading { top, short, leg, skin, glove }, the light of the room taken
    off ; get(x, y): [r, g, b] 0..255 or null outside. P: points of the reader, px.
-   Tenue() -> { add(reading), colors() -> null or { me, him } } : him is made as different as possible */
+   Tenue() -> { add(reading), colors() -> null or { me, him } } : him is made as different as possible.
+   bare: no shirt; when in doubt, a shirt */
 (function (g) {
   if (typeof require === 'function') ['../reglages/reglages.js', '../commun/m3.js'].forEach(f => require(f));
   const lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2],
     { clamp, middle } = g.M3,
-    { ENOUGH, WHITE, TINT, KEEP, SKINS, HAIRS } = g.REGLAGES.couleurs;
+    { ENOUGH, WHITE, TINT, KEEP, SKINS, HAIRS, BARE } = g.REGLAGES.couleurs;
   const mix = (a, b, w) => [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w];
   /* colour of a group of points: the most usual one, not the mean: folds, letters and a glove in front do
      not count */
@@ -105,6 +106,13 @@
     const [h, s, l] = hsl(c);
     return (h < 50 || h > 340) && s > 0.1 && l > 0.1 && l < 0.93;
   };
+  const naked = (top, face) => {
+    if (!face || !skinny(top)) return false;
+    const [a, b] = [hsl(top), hsl(face)],
+      turn = Math.abs(((a[0] - b[0] + 540) % 360) - 180),
+      l = lum(top) / lum(face);
+    return turn < BARE.hue && Math.abs(a[1] - b[1]) < BARE.sat && l > BARE.light[0] && l < BARE.light[1];
+  };
   const apart = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
   function Tenue() {
     let L = [];
@@ -153,6 +161,7 @@
           glove: hex(G),
           leg: long ? hex(S) : null,
           hair: HAIRS.light,
+          bare: naked(top, skin),
         },
         him: {
           skin: SKINS[j],
@@ -160,6 +169,7 @@
           short: hex([hue, 0.75, dark ? 0.5 : 0.16]),
           glove: hex([gh, 0.75, 0.42]),
           hair: j > 2 ? HAIRS.dark : HAIRS.light,
+          bare: true,
         },
       };
     }

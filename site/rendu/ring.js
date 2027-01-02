@@ -118,6 +118,11 @@
       o += n;
     });
     geo.computeVertexNormals();
+    /* the shirt, or the skin that is under it */
+    const chest = (mats, bare) => {
+      mats[6].visible = !!bare;
+      mats[1].visible = !bare;
+    };
     const tag = [],
       looks = g.REGLAGES.couleurs.LOOKS,
       men = looks.map((L, who) => {
@@ -125,7 +130,7 @@
             uZ: { value: zones.map(p => V(p)) },
             uA: { value: zones.map(() => new T3.Vector4()) },
             uS: { value: 0 },
-            uLeg: { value: new T3.Vector4() },
+            uLeg: { value: new T3.Vector4(0, 0, 0, 0) },
           },
           us = { uS: { value: 0 } },
           ug = { uS: { value: 0 } };
@@ -137,6 +142,7 @@
             ['#e4e4e4', 0.95],
             [L.hair, 0.9],
             ['#ffffff', 0.22],
+            [L.skin, 0.6], // under the shirt
           ].map(([c, r], i) =>
             std(c, r, {
               vertexColors: true,
@@ -151,6 +157,8 @@
           root = new T3.Group(),
           marks = Nuances.marks;
         marks(mats[0], uf, 'skin');
+        marks(mats[6], uf, 'skin');
+        chest(mats, L.bare);
         marks(mats[1], us, 'top');
         Object.assign(tag[who], { skin: mats[0], mats });
         bones.forEach(b => root.add(b));
@@ -166,7 +174,8 @@
           new T3.Matrix4(),
         );
         sc.add(root, mesh);
-        const gm = std(L.glove, 0.38, { side: T3.DoubleSide });
+        const gm = std(L.glove, 0.38, { side: T3.DoubleSide, vertexColors: true }),
+          cuff = std('#ffffff', 0.55, { side: T3.DoubleSide, vertexColors: true });
         marks(gm, ug, 'glove');
         const sm = std('#e9e9e9', 0.8, { side: T3.DoubleSide }),
           hang = (b, q, geom, mat) => {
@@ -190,31 +199,15 @@
           const d = V(h.d),
             t = V(h.thumb),
             x = t.addScaledVector(d, -t.dot(d)).normalize(),
-            z = new T3.Vector3().crossVectors(x, d),
-            c = h.r + 0.006,
-            q = new T3.LatheGeometry(
-              [
-                [c * 0.7, -0.092],
-                [c, -0.09],
-                [c, -0.015],
-                [0.042, 0.012],
-                [0.054, 0.045],
-                [0.06, 0.085],
-                [0.057, 0.12],
-                [0.042, 0.148],
-                [0.02, 0.161],
-                [0, 0.163],
-              ].map(p => new T3.Vector2(...p)),
-              24,
-            );
+            z = new T3.Vector3().crossVectors(x, d);
           tag[who].glove = gm;
           hang(
             h.b,
             S.clone()
               .multiply(new T3.Matrix4().makeTranslation(...h.p))
               .multiply(new T3.Matrix4().makeBasis(x, d, z)),
-            q,
-            gm,
+            g.Gants(h),
+            [gm, cuff],
           );
         });
         return { root, bones, mesh };
@@ -246,7 +239,7 @@
           sun.target.position.set(0, 0, 0);
         }
       }
-      rim.intensity = walk ? (behind ? 0.35 : 1.7) : 0.5;
+      rim.intensity = walk ? (behind ? 0.35 : 0.95) : 0.5;
       if (walk) {
         sun.position.set(p[0] - 1.1, p[1] + 6.2, p[2] - 2.6);
         sun.target.position.set(...p);
@@ -270,7 +263,7 @@
       robe.group.visible = on;
       if (!on) return;
       const top = tag[1].mats[1].color,
-        k = 0.42 / Math.max(0.42, top.r + top.g + top.b),
+        k = 0.13 / Math.max(0.13, top.r + top.g + top.b),
         gold = lin('#e3bd6a');
       robe.wear(text, top.clone().multiplyScalar(k), gold);
     }
@@ -282,7 +275,7 @@
       f.face.forEach((z, k) => t.uf.uA.value[k].set(z.swell, z.bruise, z.blood, z.flow));
       t.us.uS.value = f.stain;
       t.ug.uS.value = f.gloves;
-      t.skin.roughness = 0.6 - 0.24 * Math.min(1, time / 70);
+      t.skin.roughness = t.mats[6].roughness = 0.6 - 0.24 * Math.min(1, time / 70);
     }
     function hit(e, victim, time) {
       drops.burst(
@@ -292,11 +285,12 @@
       );
       if (e.type === 'hit') hall.cheer(0.45 * e.pw);
     }
-    /* clothes, skin and gloves of one of them; leg: long trousers, or null */
+    /* clothes, skin and gloves of one of them; leg: long trousers, or null; bare: no shirt */
     function dress(i, L) {
       const t = tag[i],
         c = x => lin(x);
-      [L.skin, L.top, L.short, null, L.hair].forEach((x, k) => {
+      chest(t.mats, L.bare);
+      [L.skin, L.top, L.short, null, L.hair, null, L.skin].forEach((x, k) => {
         if (x) t.mats[k].color.copy(c(x));
       });
       t.glove.color.copy(c(L.glove));

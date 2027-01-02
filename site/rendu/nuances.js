@@ -39,8 +39,8 @@ if (position.z > .78 && position.y < 0.) for (int i = 0; i < 6; i++) {
 objectNormal = normalize(objectNormal);`;
   const COLOR = {
     skin: `
-/* long trousers */
-if (uLeg.a > .5 && vR.z < .62 && vR.z > .045 && abs(vR.x) < .19) {
+/* long trousers; z: 0 at the crotch, -.7 on the floor */
+if (uLeg.a > .5 && vR.z < .05 && vR.z > -.655) {
   diffuseColor.rgb = uLeg.rgb*(.9+.2*ns(vR*60.));
 }
 if (vR.z > .74 && vR.y < .02) {
@@ -120,6 +120,15 @@ if (vR.z > .74 && vR.y < .02) {
               'roughnessmap_fragment',
               ` roughnessFactor = mix(roughnessFactor, .22, clamp(wet, 0., 1.)*${kind === 'top' ? '.3' : '1.'});`,
             ),
+          )
+          /* a light from behind does not burn the edge of the skin white */
+          .replace(
+            ...after(
+              'lights_fragment_end',
+              skin
+                ? ' reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(.07+.9*wet));'
+                : '',
+            ),
           );
     };
     mat.customProgramCacheKey = () => 'marks-' + kind;
@@ -195,36 +204,48 @@ void main() {
 }`,
       fragmentShader: `
 uniform vec3 uC; uniform float uA, uT; varying vec2 u; varying vec3 vN, vE;
+${NOISE}
 void main() {
-  float e = abs(dot(normalize(vN), normalize(vE))), s = .5+.5*sin(u.y*9.-uT*.7+sin(u.x*12.6+uT*.3)*1.4);
-  gl_FragColor = vec4(uC, uA*pow(e, 2.2)*pow(u.y, 1.5)*(.72+.28*s)*smoothstep(1.5, 5., vE.z));
+  vec3 w = vec3(cos(u.x*6.283)*1.5, sin(u.x*6.283)*1.5, u.y*5.+uT*.22);
+  float e = abs(dot(normalize(vN), normalize(vE))), s = smoothstep(.2, .8, .65*ns(w)+.35*ns(w*2.7+uT*.1));
+  gl_FragColor = vec4(uC, uA*pow(e, 2.2)*pow(u.y, 1.5)*(.35+.95*s)*smoothstep(1.5, 5., vE.z));
 }`,
     });
-  /* smoke: wide spots torn by noise, which turn slowly. They fade close to the eye */
-  const mist = (uH, uT) =>
+  /* smoke: wide spots torn by noise, which turn slowly. They fade close to the eye and towards the floor
+     (height uF) instead of being cut by it; the light that follows him, at uP, whitens them */
+  const mist = (uH, uT, uP, uF) =>
     new THREE.ShaderMaterial({
-      uniforms: { uH, uT },
+      uniforms: { uH, uT, uP, uF },
       transparent: true,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
       vertexShader: `
-attribute vec4 rgba; attribute float size; varying vec4 vC; varying float vS; uniform float uH;
+attribute vec4 rgba; attribute float size; varying vec4 vC; varying float vS; varying vec2 vY;
+uniform float uH, uF; uniform vec3 uP;
 void main() {
   vec4 p = modelViewMatrix*vec4(position, 1.);
-  vC = rgba; vC.a *= smoothstep(.5, 2., -p.z);
+  vec3 d = position-uP;
+  vC = rgba; vC.rgb = mix(vC.rgb, vec3(1., .93, .8), .75*exp(-dot(d, d)/1.6));
+  vC.a *= smoothstep(.5, 2., -p.z);
   vS = size*37.;
   gl_Position = projectionMatrix*p;
   gl_PointSize = min(size*uH/-p.z, 480.);
+  vY = vec2(position.y-uF, gl_PointSize*-p.z/uH);
 }`,
       fragmentShader: `
-varying vec4 vC; varying float vS; uniform float uT;
+varying vec4 vC; varying float vS; varying vec2 vY; uniform float uT;
 ${NOISE}
 void main() {
   vec2 q = gl_PointCoord-.5;
   float l = length(q);
   if (l > .5) discard;
-  float n = .62*ns(vec3(q*4.5+vS, uT*.28+vS))+.38*ns(vec3(q*10.-vS, uT*.45)), a = smoothstep(.5, .05, l);
-  gl_FragColor = vec4(vC.rgb, vC.a*a*smoothstep(.28, .85, n));
+  vec2 w = q+.16*vec2(ns(vec3(q*3.+vS, uT*.2)), ns(vec3(q*3.-vS, uT*.2)));
+  float n = .6*ns(vec3(w*4.5+vS, uT*.28+vS))+.4*ns(vec3(w*11.-vS, uT*.45)),
+    a = smoothstep(.5, .05, l);
+  a *= vC.a*smoothstep(.3, .8, n)*smoothstep(0., .28, vY.x-q.y*vY.y);
+  gl_FragColor = vec4(vC.rgb*a, a*.45);
 }`,
     });
   return { marks, dot, wall, beam, mist };

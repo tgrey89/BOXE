@@ -64,15 +64,16 @@
     );
     return m.exports;
   };
-  let sim, depth, net, clips, moves;
+  let sim, depth, net, clips, moves, mesh;
   try {
     const body = await tool('../squelette/boxeur.js');
     sim = await tool('simuler.js', { 'boxeur.js': body });
-    [depth, net, clips, moves] = await Promise.all([
+    [depth, net, clips, moves, mesh] = await Promise.all([
       get(SITE + 'model/z0.wasm', 'arrayBuffer').then(Light.unpack),
       get(SITE + 'combat/coups.json', 'json'),
       get(SITE + 'combat/clips.json', 'json'),
       get(SITE + 'combat/clips.bin', 'arrayBuffer').then(b => Combat.unpack(b, BODY.male.bones.length)),
+      get(SITE + 'combat/corps.json', 'json'),
     ]);
   } catch (e) {
     console.error(e);
@@ -105,7 +106,7 @@
   function start(q) {
     const j = Joueur(net, { axis: q.axis }),
       C = Combat(BODY.male, clips, moves, Math.random, { human: j, calm: true, level: 1 });
-    if (!ring) ring = Ring($('ring'), BODY.male, clips, C.ZONE);
+    if (!ring) ring = Ring($('ring'), { ...BODY.male, mesh }, clips, C.ZONE);
     ring.clean();
     film = { ...q, j, C, cadre: Cadre(), t: q.from, i: 0, last: null, read: [] };
     while (film.i < q.obs.length && q.obs[film.i].t < q.from) push();

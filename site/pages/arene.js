@@ -121,6 +121,7 @@
               get('combat/marche.bin', 'arrayBuffer').then(b => Combat.unpack(b, BODY.male.bones.length)),
               document.fonts.load('60px Anton').catch(() => {}),
             ]).catch(() => null),
+            get('combat/corps.json', 'json'),
           ]),
       ]);
       if (id !== live) return;
@@ -192,7 +193,7 @@
       },
       C = Combat(BODY.male, data[0], data[1], Math.random, { ...opt, human: Joueur(data[2], { axis }) }),
       me = C.F[0];
-    if (!ring) ring = Ring($('c'), BODY.male, data[0], C.ZONE);
+    if (!ring) ring = Ring($('c'), { ...BODY.male, mesh: data[4] }, data[0], C.ZONE);
     ring.clean();
     $('ring').classList.toggle('led', leader.public === false);
     const book = $('ck').checked
@@ -501,7 +502,7 @@
       const L = c ? [c.me, c.him] : ring.looks;
       L.forEach((x, i) => {
         ring.dress(i, x);
-        $('h' + i).style.background = c ? (i ? x.top : '#e8edf5') : '';
+        $('h' + i).style.background = c ? (i ? x.short : '#e8edf5') : '';
       });
       if (entry && entry.walking) ring.wear(true, title.toUpperCase());
     }
