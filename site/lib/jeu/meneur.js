@@ -160,10 +160,15 @@
     };
   }
 
-  /* level: 0 to 3, as in the form; front: his front hand */
-  function Sparring({ level = 1, front = 'L' } = {}) {
+  /* level: 0 to 3, as in the form; front: his front hand. lesson: null or the last lesson of a style,
+     { style, rival: style of the opponent, judge(result) } (lecons.js): slow, and judged at the end */
+  function Sparring({ level = 1, front = 'L', lesson = null } = {}) {
     const { ARRIVE, BLOWS, ROUNDS, WORK } = g.REGLAGES.sparring,
-      S = g.Sparring({ level: Math.min(3, level + 1), lead: front }),
+      S = g.Sparring({
+        level: lesson ? 1 : Math.min(3, level + 1),
+        lead: front,
+        style: lesson ? lesson.style : '',
+      }),
       KEYS = { L: 'main gauche', R: 'main droite', esquive: 'les esquives', geste: 'le type de coup' };
     let phase = 'start',
       left = WORK,
@@ -172,10 +177,10 @@
       real: true,
       public: false,
       blows: BLOWS,
-      style: null,
+      style: lesson ? lesson.rival : null,
       round: Infinity,
       again: 'Recommencer',
-      next: Sparring,
+      next: o => Sparring({ ...o, lesson }),
       get calm() {
         return !S.free;
       },
@@ -218,6 +223,16 @@
       end({ left }) {
         const r = S.result(),
           worst = Object.entries(r.missed).sort((a, b) => b[1] - a[1])[0];
+        if (lesson) {
+          const q = lesson.judge(r);
+          return {
+            title: 'Leçon ' + q.title,
+            text: q.text,
+            say: q.say,
+            ok: q.ok,
+            note: ['leçon', { ...r, ok: q.ok }],
+          };
+        }
         return {
           title: left ? 'Sparring arrêté' : 'Sparring terminé',
           text:

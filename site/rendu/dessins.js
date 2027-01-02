@@ -1,34 +1,61 @@
 /* What app.js draws during the live session, over the picture of the camera. Nothing is decided here: the
    orders come from session.js, the faults from eye.js.
-   DEMO, ghost(): how to dodge. board(): the series in tiles. SHORT_(): a correction in a few words. Aim():
-   the one correction to draw. Feet(): the feet from the front. bones(): the body and its correction. STAND:
-   somebody who stands, when there is no camera */
+   DEMO, ghost(): how to dodge, how to throw a punch. board(): the series in tiles.
+   SHORT_(): a correction in a few words. Aim(): the one correction to draw. Feet(): the feet from the
+   front. bones(): the body and its correction. STAND: somebody who stands, when there is no camera */
 const Dessins = (() => {
   const { $ } = Page;
   /* how to dodge: the figure of the app does it from where the boxer stands (pictures made by
      outils/esquive.js), the red place is where the punch passes, the ring is where the head must go. P:
      his points when the order came, k: scale, s: since then (s). His left is on the right of the picture */
-  const DEMO = {
-    im: null,
-    at: null,
-    load() {
-      if (DEMO.im) return;
-      const im = (DEMO.im = new Image());
-      im.src = 'img/esquive.webp';
-      fetch('img/esquive.json')
-        .then(r => r.json())
-        .then(at =>
-          im.decode().then(() => {
-            DEMO.at = at;
-          }),
-        )
-        .catch(e => {
-          console.warn(e);
-          DEMO.im = null;
-        });
+  const Sheet = name => {
+      const S = {
+        im: null,
+        at: null,
+        load() {
+          if (S.im) return;
+          const im = (S.im = new Image());
+          im.src = 'img/' + name + '.webp';
+          fetch('img/' + name + '.json')
+            .then(r => r.json())
+            .then(at =>
+              im.decode().then(() => {
+                S.at = at;
+              }),
+            )
+            .catch(e => {
+              console.warn(e);
+              S.im = null;
+            });
+        },
+      };
+      return S;
     },
-  };
+    DEMO = Sheet('esquive'),
+    /* how to throw a punch, seen from three quarters (outils/coups.js) */
+    BLOW = Sheet('coups');
+  /* the figure alone in the middle, slowly, again and again. a: { kind, side }, s: since when (s) */
+  function strike(x, a, s, lead) {
+    const D = BLOW.at;
+    if (!D) return;
+    const flip = lead === 'R',
+      row = D.rows.indexOf(a.kind + (flip ? (a.side === 'L' ? 'R' : 'L') : a.side)),
+      { width: W, height: H } = x.canvas,
+      k = Math.min((0.96 * W) / D.w, (0.5 * H) / D.h),
+      u = Math.max(0, (s % 2) - 0.35) / 1.3,
+      i = Math.round(Math.min(1, u) * (D.n - 1));
+    if (row < 0) return;
+    x.save();
+    x.fillStyle = 'rgba(5,7,11,.72)';
+    x.fillRect(0, 0, W, H);
+    x.translate(W / 2, 0.31 * H); // above the words of the coach
+    /* drawn with the left hand in front: turned over for the others */
+    x.scale(flip ? -k : k, k);
+    x.drawImage(BLOW.im, i * D.w + 1, row * D.h + 1, D.w - 2, D.h - 2, -D.w / 2, -D.h / 2, D.w - 2, D.h - 2);
+    x.restore();
+  }
   function ghost(x, P, k, a, s, head, lead) {
+    if (!/slip|roll/.test(a.kind)) return strike(x, a, s, lead);
     const D = DEMO.at;
     if (!D) return;
     const flip = lead === 'R',
@@ -464,5 +491,5 @@ const Dessins = (() => {
       go([hp[0] - 0.55 * u, hp[1] + 0.32 * u], 1.1, 0);
     }
   }
-  return { DEMO, STAND, ghost, board, SHORT_, Aim, Feet, bones };
+  return { DEMO, BLOW, STAND, ghost, board, SHORT_, Aim, Feet, bones };
 })();

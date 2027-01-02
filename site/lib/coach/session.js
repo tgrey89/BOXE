@@ -5,7 +5,7 @@
    | 'R' | null: front hand, null = found on the feet, dodge: the coach attacks too, focus: 'all' | 'guard'
    | 'feet' | 'punch' | 'pro' (one aim a round, chosen on the worst fault of the round before), first: aim
    of the first round in 'pro', from the last session, strict: 1..3, known: true = the punches are not
-   explained at level 1, style: key of REGLAGES_COACH.styles, rnd }
+   explained at level 1, style: key of REGLAGES_COACH.styles, lesson: what lecons.js adds to the style, rnd }
    voice { say(text, { urgent }), busy() }; sfx(name): 'bell' | 'end' | 'clap' | 'ok' | 'ko' | 'beep' |
    'swish'
    tick: t in s, always growing; punches from Eye.push; s = Eye.state() or null when nobody is seen;
@@ -376,9 +376,18 @@
   }
   function Session(plan, voice, sfx) {
     const P_ = PACE[plan.level] || PACE[1],
+      LE = plan.lesson || null,
       ST = STYLES[plan.style] || STYLES.classique,
-      series = ST.BOOK || BOOK,
-      attacks = ST.DODGE || DODGE,
+      free_ = plan.mode === 'libre',
+      pool = (k, all) => (LE && LE[k] ? LE[k] : (ST[k] || all)[plan.level] || (ST[k] || all)[1]),
+      series = pool('BOOK', BOOK),
+      attacks = pool('DODGE', DODGE),
+      share_ = LE && LE.share !== undefined ? LE.share : ST.share,
+      /* rest between the series: a lesson may start slowly and end fast */
+      tempo = () =>
+        LE && LE.hurry ? LE.hurry[0] + (LE.hurry[1] - LE.hurry[0]) * Math.min(1, el() / plan.work) : ST.tempo,
+      /* what the figure does while the coach explains */
+      SHOW = ST.teach ? [] : ['a', 'b'],
       /* silence between two calls on the same fault: shorter for what this style cares about */
       rest_ = k => (ST.more.includes(k) ? SET.MORE : 1),
       rnd = plan.rnd || Math.random,
@@ -463,7 +472,12 @@
       el = () => t - at,
       cur = () => R[R.length - 1];
     /* his own advice comes as often as the shoulders */
-    const HINTS = ST.tips.length ? ST.tips.flatMap((x, i) => [x, LOOSE[i % LOOSE.length]]) : LOOSE;
+    const HINTS =
+      LE && LE.tips
+        ? LE.tips
+        : ST.tips.length
+          ? ST.tips.flatMap((x, i) => [x, LOOSE[i % LOOSE.length]])
+          : LOOSE;
     const spoken = (k, every, f) => {
       if (voice.busy() || t - (said[k] ?? -1e9) < every) return false;
       said[k] = t;
@@ -571,13 +585,13 @@
     }
     function order() {
       const L =
-        plan.level > 1 && plan.work - el() < 10
+        !LE && plan.level > 1 && plan.work - el() < 10
           ? LAST
-          : plan.dodge && rnd() < ST.share
-            ? attacks[plan.level] || attacks[1]
-            : plan.level === 1 && n === 1 && el() < 0.4 * plan.work
+          : plan.dodge && rnd() < share_
+            ? attacks
+            : !LE && plan.level === 1 && n === 1 && el() < 0.4 * plan.work
               ? FIRST
-              : series[plan.level] || series[1];
+              : series;
       let c = again;
       if (c) again = null;
       else {
@@ -704,7 +718,7 @@
         end = plan.work - el() < 10;
       cmd = null;
       wave = (wave + 1) % P_.wave;
-      next = t + ST.tempo * (P_.gap * (plan.work - el() < 30 ? 0.7 : 1) + (wave || end ? 0 : P_.rest));
+      next = t + tempo() * (P_.gap * (plan.work - el() < 30 ? 0.7 : 1) + (wave || end ? 0 : P_.rest));
       /* a punch short or badly seen is believed when it falls where it was asked: better than a wrong red */
       if (!done) {
         const A = [
@@ -823,13 +837,13 @@
       worst = r => Object.entries(r.faults).sort((a, b) => b[1] - a[1])[0];
     function sum(r) {
       if (!eyes) return SAY.breathe;
-      const a = [SEEN(total(r))];
+      const a = LE && free_ ? [] : [SEEN(total(r))];
       const g_ = share(r);
-      if (g_ !== null) a.push(g_ >= 85 ? SAY.high : HIGH(g_));
+      if (g_ !== null && !(LE && LE.pass !== 'guard')) a.push(g_ >= 85 ? SAY.high : HIGH(g_));
       const w = worst(r);
       if (w && !(g_ >= 85 && /^guard/.test(w[0]) && w[1] < 3))
         a.push(n < plan.rounds ? NEXT(w[0]) : WORK(w[0]));
-      else a.push(SAY.on);
+      else if (!LE) a.push(SAY.on);
       /* the aim of the next round: kept while it is not acquired, dropped once nothing is said about it */
       if (pro) {
         const was = aim,
@@ -893,14 +907,16 @@
         }
         spoken('r', 999, () =>
           talk(
-            ROUND(n) +
-              (pro && n === 1 ? ' ' + (aim ? SAY.last : SAY.pro) : '') +
-              (pro && aim ? ' ' + GOAL(aim) : '') +
-              (n === 1
-                ? ' ' +
-                  (plan.mode === 'guide' ? SAY.guide + (plan.dodge ? ' ' + SAY.dodge : '') : SAY.libre) +
-                  (ST.intro ? ' ' + ST.intro : '')
-                : ''),
+            LE
+              ? LE.intro + (plan.dodge ? ' ' + SAY.dodge : '')
+              : ROUND(n) +
+                  (pro && n === 1 ? ' ' + (aim ? SAY.last : SAY.pro) : '') +
+                  (pro && aim ? ' ' + GOAL(aim) : '') +
+                  (n === 1
+                    ? ' ' +
+                      (plan.mode === 'guide' ? SAY.guide + (plan.dodge ? ' ' + SAY.dodge : '') : SAY.libre) +
+                      (ST.intro ? ' ' + ST.intro : '')
+                    : ''),
           ),
         );
         if (
@@ -913,11 +929,23 @@
         )
           for (let i = 0; i < TEACH.length; i++)
             if (said['t' + i] === undefined && !voice.busy())
-              spoken('t' + i, 999, () => talk((i === 0 && ST.teach) || TEACH[i]));
+              spoken('t' + i, 999, () => {
+                talk((i === 0 && ST.teach) || TEACH[i]);
+                marks.demo = SHOW[i] ? { code: SHOW[i], t } : null;
+              });
+        if (LE && LE.teach && said.r !== undefined && t - lastTalk > 1)
+          LE.teach.forEach((x, i) => {
+            if (said['l' + i] === undefined && !voice.busy()) spoken('l' + i, 999, () => talk(x));
+          });
         /* the two moves are shown before the first bell */
         if (n === 1 && plan.dodge && plan.mode === 'guide' && plan.level < 3)
           for (const k of ['slip', 'roll'])
-            if (said.r !== undefined && said[k] === undefined && !voice.busy()) {
+            if (
+              said.r !== undefined &&
+              said[k] === undefined &&
+              !voice.busy() &&
+              attacks.some(c => [...c].some(x => KIND[x] === k))
+            ) {
               spoken(k, 999, () => talk(SAY[k]));
               marks.demo = { kind: k, t };
             }
@@ -982,7 +1010,7 @@
           cmd = mark = again = null;
           if (n >= plan.rounds) {
             go('end');
-            talk(SAY.over + ' ' + sum(r), { urgent: true });
+            talk((SAY.over + ' ' + sum(r)).trim(), { urgent: true });
           } else {
             go('rest');
             talk(SAY.rest + ' ' + sum(r), { urgent: true });
@@ -992,11 +1020,11 @@
         if (left < 10.2)
           once('ten', () => {
             sfx('clap');
-            if (!cmd && !voice.busy()) talk(SAY.ten);
+            if (!cmd && !voice.busy() && !LE) talk(SAY.ten);
           });
         else if (plan.work >= 60 && left < plan.work / 2)
           once('half', () => {
-            if (!cmd && !voice.busy()) talk(SAY.half);
+            if (!cmd && !voice.busy() && !LE) talk(SAY.half);
           });
         if (eyes && !seen) {
           marks.gone = marks.gone || t;
@@ -1016,16 +1044,16 @@
         if (
           !cmd &&
           !told &&
-          aim !== 'feet' &&
-          el() > 12 &&
-          left > 14 &&
+          (LE || aim !== 'feet') &&
+          el() > (LE ? 3 : 12) &&
+          left > (LE ? 5 : 14) &&
           t - lastTalk > 2.5 &&
-          spoken('loose', CALM, () => talk(pick('loose', HINTS)))
+          spoken('loose', (LE && LE.calm) || CALM, () => talk(pick('loose', HINTS)))
         )
           next = Math.max(next, t + 1.8);
         if (plan.mode === 'guide') {
           if (!cmd && t >= next && !voice.busy() && left > 3.5 && !told) order();
-        } else if (eyes && t - lastPunch > 6) {
+        } else if (eyes && !LE && t - lastPunch > 6) {
           if (spoken('push', 8, () => talk(pick('push', PUSH)))) lastPunch = t;
         }
       } else if (phase === 'rest') {
@@ -1044,6 +1072,12 @@
     /* the move to show on the body, and since when; hot: the punch of the coach is passing */
     const guide = () => {
       const d = phase === 'ready' && marks.demo;
+      if (d && d.code)
+        return {
+          kind: KIND[d.code],
+          side: FRONT.includes(d.code) ? lead : other(lead),
+          key: 'demo' + d.code,
+        };
       if (d)
         return {
           kind: d.kind,
@@ -1110,6 +1144,7 @@
         attacks: s('attacks'),
         evaded: s('evaded'),
         time: s('time'),
+        seen: s('seen') / 2, // s with the hands in sight
         guard: s('seen') > 3 ? Math.round((100 * s('high')) / s('seen')) : null,
         elbows: s('eSeen') > 3 ? Math.round((100 * s('tight')) / s('eSeen')) : null,
         faults: Object.entries(f)

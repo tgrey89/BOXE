@@ -1,7 +1,8 @@
 /* Guided sparring: the coach calls a series, the partner in the ring lets it be done or throws the punch to
    dodge; each round ends with free sparring. Shown in the ring by Meneur.Sparring (meneur.js).
-   Sparring({ level: 1 to 3, lead: front hand L or R, rnd }) -> { tick(t, s), saw(t, e), free, wanted,
-   result() }. No screen, no camera, no sound, no clock.
+   Sparring({ level: 1 to 3, lead: front hand L or R, style: of the coach, for its series, rnd })
+     -> { tick(t, s), saw(t, e), free, wanted, result() }.
+   No screen, no camera, no sound, no clock.
    tick  s: { busy: the coach is still speaking, dazed: he has no breath left }
          -> { say, text, foe, phase, left, round }; foe: null or { kind, hand, side } = the punch the
          partner must throw now. phase: work, free, rest, end
@@ -27,8 +28,9 @@
     kind: 'Pas tout à fait. On la refait.',
   };
 
-  function Sparring({ level = 1, lead = 'L', rnd = Math.random } = {}) {
-    const { BOOK, DODGE, spell } = g.Session;
+  function Sparring({ level = 1, lead = 'L', style = '', rnd = Math.random } = {}) {
+    const { STYLES, spell } = g.Session;
+    const { BOOK = g.Session.BOOK, DODGE = g.Session.DODGE } = STYLES[style] || {};
     const pace = LEVELS[level];
     let from = null; // start of the phase
     let phase = 'start';

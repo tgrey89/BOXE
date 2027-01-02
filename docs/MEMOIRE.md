@@ -164,6 +164,8 @@ Les noms en majuscules (`LUNGE`, `LEVELS`, `STRICT`...) sont des réglages : `si
 - Choix de l'utilisateur : vue 3/4 par défaut ; un vrai pas de côté fait faire un pas de côté au mannequin ; plier les genoux est suivi, et l'adversaire plie aussi ; garde haute et basse, esquive latérale et rotative ; force = vitesse x rotation x écartement des pieds.
 - Plus tard : la voix du coach pour les commentaires du combat.
 
+- Version 3.25, apprendre un style (`lib/coach/lecons.js`, réglages `lecons`) : bouton « Apprendre » de la séance, style Distance seulement. Cinq leçons : garde (45 s, haute 80 % du temps), déplacements (60 s, jamais notés : trop mal lus), directs montrés par le mannequin (`outils/coups.js`), enchaînements avec esquives de plus en plus vite, sparring lent contre Pression. Réussie à 60 % de séries vues justes, au moins 8 jugées. Simulé : un bon boxeur dont un coup sur dix n'est pas vu réussit 95 à 100 % du temps ; un boxeur qui ne donne qu'un coup sur deux, 0 à 7 %. Trop peu vu, ou leçon arrêtée : pas jugée, jamais un échec ; on peut toujours passer à la suivante. Une leçon n'entre ni dans l'historique des séances ni dans le choix de l'adversaire conseillé. Le mannequin montre aussi les directs aux débutants en séance dirigée. Jamais essayé par une vraie personne.
+
 ## Jamais testé
 
 - Vitesse, voix et caméra sur un vrai iPhone ; séance au sac ; course en extérieur ou de profil.
@@ -191,3 +193,22 @@ Les noms en majuscules (`LUNGE`, `LEVELS`, `STRICT`...) sont des réglages : `si
 - Coachs par style (sources et raisons : `docs/biblio/`). Fait en 3.16 : séries au corps, riposte après chaque esquive, coachs Classique, Distance et Pression. Fait en 3.17 : Contre et Peek-a-boo. Reste :
   1. Un film d'une minute de coups partis de la garde Philly Shell (directs avant partis du ventre, directs et uppercuts arrière, esquive puis coup), pour savoir s'ils sont vus. L'utilisateur le fera.
   2. Proposer un style au boxeur d'après ses séances (part de directs, volume, esquives), comme une suggestion.
+  3. Leçons des quatre autres styles, sur le modèle de Distance, après un essai réel de celles-ci.
+
+## Plan de détection (02/01/2027, à valider par l'utilisateur)
+
+Point de départ, mesuré sur deux vrais combats du 01/01/2027, 129 coups, jamais appris : réseau seul 124 vus (96 %), bon type 113 sur 115 jugés, 4 en trop ; réseau et œil ensemble (combat et séance) 121 vus, 2 en trop ; règles seules 78 vus. Ces deux films restent l'examen : ne jamais les apprendre. Un seul boxeur filmé : rien ne dit que c'est aussi bon pour un autre.
+
+Faiblesses. Simulé, 1397 coups (vus 93 %, type 90 %, 2,4 inventés par minute) : direct court vu 82 %, crochet au corps bien nommé 78 %, crochet tendu et direct au corps 80 %. Séance : 77 à 92 % des séries justes sortent vertes, 70 à 85 % à 10 images/s. Esquive latérale verte par hasard 18 à 30 %. Jambes tendues lues pliées de 30 à 40° : « Plie les genoux » ne sort presque jamais. Un des deux combats : pieds hors de l'image sur 1033 lectures sur 1152.
+
+Dans l'ordre, chaque étape gardée seulement si son critère est atteint sans perdre ailleurs :
+
+1. Enregistrer une séance comme un combat (vidéo et lectures, sur le téléphone). Aujourd'hui rien ne mesure la séance sur une vraie personne. Critère : une séance de 3 minutes relevée à l'œil, chiffres de départ connus.
+2. Cadrage et lumière vérifiés avant de commencer : pieds coupés, trop sombre, contre-jour, trop loin, dit avec le geste à faire. Critère : pieds lus 90 % du temps sur le film suivant ; aucun blocage si la pièce est petite.
+3. Film guidé ciblé, environ 4 minutes, avec « Filmer mes gestes » : directs courts, crochets au corps, crochets tendus, directs au corps, coups partis main basse, esquives, retraits du buste, jambes tendues puis pliées, coudes décollés exprès. Si possible une deuxième personne. À faire par l'utilisateur.
+4. Réapprendre le réseau des gestes avec ce film, deux apprentissages au moins (le hasard vaut environ 10 coups). Critère : examen au moins 124 vus sur 129 et 4 en trop au plus ; en simulation, direct court vu 90 %, crochet au corps bien nommé 88 %.
+5. Esquive plus sûre : demander que le buste parte avec la tête et revienne. Critère : verte par hasard 10 % au plus, vraies esquives vues 95 %.
+6. Genoux : comparer à ses propres jambes tendues, lues pendant la mise en place, au lieu d'un angle fixe. Critère : jambes tendues signalées 8 fois sur 10, aucun reproche jambes pliées.
+7. Vitesse sur iPhone : 11 à 12 lectures par seconde, viser 15. Mesurer d'abord où passe le temps sur le téléphone. Critère : 15 lectures par seconde tenues 3 minutes.
+
+Les étapes 1, 2 et 7 ne demandent pas de film ; 4, 5 et 6 attendent le film de l'étape 3.

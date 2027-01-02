@@ -1,6 +1,6 @@
 {
   const { $, put, Store: store } = Page,
-    { DEMO, STAND, ghost, board, SHORT_, Aim, Feet, bones } = Dessins;
+    { DEMO, BLOW, STAND, ghost, board, SHORT_, Aim, Feet, bones } = Dessins;
   const SECT = ['rec', 'home', 'coa', 'ses', 'bil', 'prof', 'mir', 'setup', 'wait', 'res'],
     v = $('src'),
     cv = $('cv'),
@@ -637,19 +637,96 @@
     MODE = {
       guide: 'Le coach annonce les coups, vérifie que tu les fais et corrige ta garde et tes appuis.',
       libre: 'Tu travailles comme tu veux. Le coach surveille et ne parle que pour corriger.',
-    };
+      style: '',
+    },
+    /* what a lesson decides by itself */
+    OWN = ['csty', 'clev', 'crd', 'cwk', 'crs', 'cdod', 'cfoc'];
   let cmode = 'guide';
+  /* ---- learning a style: lib/coach/lecons.js ---- */
+  const LEARN = Lecons.styles()[0];
+  let lec = 0;
+  const lessons = () => store.get('lecons', {});
+  function showLessons() {
+    const q = Lecons.at(lessons(), LEARN),
+      L = Lecons.list(LEARN);
+    lec = Math.min(lec, q.open);
+    $('clec').replaceChildren(
+      ...L.map((x, i) => {
+        const b = document.createElement('button'),
+          won = q.won.includes(i);
+        b.type = 'button';
+        b.className = won ? 'won' : '';
+        b.disabled = i > q.open;
+        b.setAttribute('aria-pressed', i === lec);
+        for (const [k, t] of [
+          ['i', won ? '✓' : String(i + 1)],
+          ['b', x.name],
+          ['span', x.say],
+          ['span', (won ? 'Réussie. ' : '') + 'Objectif : ' + x.goal + '.'],
+        ]) {
+          const e = document.createElement(k);
+          e.textContent = t;
+          b.append(e);
+        }
+        b.onclick = () => {
+          lec = i;
+          showLessons();
+        };
+        return b;
+      }),
+    );
+    put('cgo', 'Commencer la leçon ' + (lec + 1));
+  }
+  const openLesson = i => {
+    lec = i;
+    coachForm('style');
+  };
+  /* the lesson under the title of the report */
+  function told(i, r) {
+    const q = Lecons.judge(LEARN, i, r),
+      last = i === Lecons.list(LEARN).length - 1,
+      pass = ok => {
+        store.set('lecons', Lecons.after(lessons(), LEARN, i, ok));
+        openLesson(Math.min(i + 1, Lecons.list(LEARN).length - 1));
+      };
+    if (q.ok) store.set('lecons', Lecons.after(lessons(), LEARN, i, true));
+    $('blec').className = q.ok ? 'good' : '';
+    put('blt', `Leçon ${i + 1} ${q.title}`);
+    put('blx', q.text);
+    put('bln', q.ok && !last ? 'Leçon suivante' : 'Refaire la leçon');
+    $('bln').onclick = () => openLesson(q.ok && !last ? i + 1 : i);
+    $('bls').hidden = !!q.ok || last;
+    $('bls').onclick = () => pass(false);
+    voice.say(q.say);
+  }
   Eye.NOSE = Solve.KP[0];
   const setMode = m => {
     cmode = m;
     document
       .querySelectorAll('#cmode button')
       .forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
-    $('cmt').textContent = MODE[m];
-    $('cblind').hidden = $('cdod').parentElement.hidden = m === 'libre';
+    const learn = m === 'style';
+    $('cmt').textContent = learn
+      ? `Style ${Session.STYLES[LEARN].name}. ${Session.STYLES[LEARN].say}`
+      : MODE[m];
+    for (const k of OWN) $(k).closest('label').hidden = learn;
+    $('cstt').hidden = $('cft').hidden = learn;
+    $('clec').hidden = !learn;
+    $('cblind').hidden = m !== 'guide';
+    if (m === 'libre') $('cdod').parentElement.hidden = true;
+    if (learn) {
+      $('csti').hidden = $('cgar').hidden = true;
+      showLessons();
+    } else {
+      put('cgo', 'Commencer');
+      showStyle();
+    }
   };
   document.querySelectorAll('#cmode button').forEach(b => {
-    b.onclick = () => setMode(b.dataset.m);
+    b.onclick = () => {
+      if (b.dataset.m === 'style') lec = Lecons.at(lessons(), LEARN).open;
+      setMode(b.dataset.m);
+    };
   });
   /* the styles of the coach: from the settings, a new one fills the menu by itself */
   for (const [k, s] of Object.entries(Session.STYLES)) $('csty').append(new Option(s.name, k));
@@ -674,7 +751,7 @@
     voice.pace(+$('clev').value > 1);
     voice.load();
   };
-  function coachForm() {
+  function coachForm(mode) {
     const p = store.get('coach', {
       csty: 'classique',
       clev: '1',
@@ -687,11 +764,10 @@
       mode: 'guide',
     });
     for (const k of CF) if (p[k]) $(k).value = p[k];
-    setMode(p.mode || 'guide');
     if (!p.cfoc) $('cfoc').value = 'all';
     if (!p.cstr) $('cstr').value = '2';
     if (!Session.STYLES[$('csty').value]) $('csty').value = 'classique';
-    showStyle();
+    setMode(MODE[mode] === undefined ? p.mode || 'guide' : mode);
     $('clev').onchange();
     $('cno').hidden = true;
     const H = past().slice(-5).reverse(),
@@ -728,7 +804,10 @@
     t.append(row(h, 'th'), ...L.map(a => row(a, 'td')));
     return t;
   };
-  $('cb').onclick = coachForm;
+  $('cb').onclick = () => {
+    lec = Lecons.at(lessons(), LEARN).open;
+    coachForm();
+  };
   $('cback').onclick = () => {
     run_++;
     voice.stop();
@@ -747,10 +826,13 @@
     $('cno').hidden = ok || 'speechSynthesis' in window;
     $('cno').textContent = 'Ce navigateur ne sait pas parler : les consignes s’afficheront en grand.';
   };
-  $('cgo').onclick = () => lesson(true);
+  $('cgo').onclick = () => {
+    if (cmode === 'style' && Lecons.list(LEARN)[lec].ring) location.href = 'combat.html?lecon=' + LEARN;
+    else lesson(true);
+  };
   $('cblind').onclick = () => lesson(false);
   $('bh').onclick = home;
-  $('bag1').onclick = coachForm;
+  $('bag1').onclick = () => coachForm();
   /* aim of the last session that left something to work on */
   const lastAim = () => {
       const q = past().slice(-1)[0],
@@ -765,9 +847,31 @@
     const keep = { mode: cmode };
     for (const k of CF) keep[k] = $(k).value;
     store.set('coach', keep);
-    const own = (Session.STYLES[$('csty').value] || {}).garde;
+    const learn = cmode === 'style' ? lec : null,
+      plan = {
+        ...(learn === null
+          ? {
+              mode: cmode,
+              level: +$('clev').value,
+              rounds: +$('crd').value,
+              work: +$('cwk').value,
+              rest: +$('crs').value,
+              focus: $('cfoc').value,
+              style: $('csty').value,
+              first: lastAim(),
+              known: past().length > 4,
+              dodge: $('cdod').value === '1',
+            }
+          : Lecons.plan(LEARN, learn)),
+        eyes,
+        strict: +$('cstr').value,
+        side: $('cside').value === 'auto' ? null : $('cside').value,
+      };
+    if (plan.dodge) DEMO.load();
+    if (plan.mode === 'guide' && plan.level === 1 && !plan.known) BLOW.load();
+    const own = (Session.STYLES[plan.style] || {}).garde;
     GUARD.src = 'img/' + (own ? own.image : 'garde.webp');
-    voice.pace(+$('clev').value > 1);
+    voice.pace(plan.level > 1);
     const spoken = voice.load(),
       id = ++run_,
       dead = () => id !== run_;
@@ -830,25 +934,7 @@
         /* the network of gestures sees the punches leave, the eye measures them. Taught on the light
            reading only; without its weights the eye works alone */
         seer = () => (GESTES && model.light ? Joueur(GESTES) : null),
-        S = Session(
-          {
-            mode: cmode,
-            level: +$('clev').value,
-            rounds: +$('crd').value,
-            work: +$('cwk').value,
-            rest: +$('crs').value,
-            eyes,
-            focus: $('cfoc').value,
-            strict: +$('cstr').value,
-            style: $('csty').value,
-            first: lastAim(),
-            known: past().length > 4,
-            dodge: $('cdod').value === '1' && (DEMO.load(), true),
-            side: $('cside').value === 'auto' ? null : $('cside').value,
-          },
-          voice,
-          k => snd.play(k),
-        );
+        S = Session(plan, voice, k => snd.play(k));
       show('ses');
       document.body.style.overflow = 'hidden';
       let t0 = performance.now(),
@@ -1001,7 +1087,7 @@
         const r = S.report();
         run_++;
         if (S.phase !== 'end') voice.stop();
-        result(r, eyes, fps, model);
+        result(r, eyes, fps, model, learn);
       };
       /* the coach has its own beat: it goes on when a picture is late */
       const mmss = x => {
@@ -1019,7 +1105,7 @@
         const fresh_ = hits.splice(0);
         view = S.tick(t, fresh_, s);
         /* free session: a small sound and its name tell that a punch was seen */
-        if (cmode === 'libre' && view.phase === 'round')
+        if (plan.mode === 'libre' && view.phase === 'round')
           for (const p of fresh_) {
             vu = { t, hand: p.hand, kind: p.kind };
             if (VU.LOUD) tap();
@@ -1043,7 +1129,7 @@
           'sct',
           eyes && view.phase === 'round' ? `${view.punches} coup${view.punches > 1 ? 's' : ''}` : '',
         );
-        const all = view.phase === 'rest' ? +$('crs').value : +$('cwk').value,
+        const all = view.phase === 'rest' ? plan.rest : plan.work,
           part = view.left === null ? 0 : Math.ceil(view.left) / all;
         if ($('sleft').dataset.p !== String(part)) {
           $('sleft').dataset.p = part;
@@ -1348,8 +1434,13 @@
       }, 60);
     };
   }
-  function result(r, eyes, fps, model) {
+  function result(r, eyes, fps, model, learn = null) {
     show('bil');
+    $('blec').hidden = learn === null;
+    put('bt', learn === null ? 'Bilan de la séance' : 'Bilan de la leçon');
+    put('bag1', learn === null ? 'Refaire une séance' : 'Toutes les leçons');
+    $('bag1').classList.toggle('go', learn === null);
+    if (learn !== null) told(learn, r);
     const m = Math.floor(r.time / 60),
       s = Math.round(r.time % 60),
       box = (v, t) => {
@@ -1551,7 +1642,8 @@
     if (eyes && r.attacks)
       $('bn').textContent +=
         ' Esquives : je vois si ta tête bouge du bon côté, pas si le coup t’aurait touché.';
-    if (eyes && r.time > 20)
+    /* a lesson is not a session: what it asks is not what he does by himself */
+    if (eyes && r.time > 20 && learn === null)
       store.set(
         'sessions',
         [
@@ -2790,4 +2882,9 @@
       $('nocam').hidden = false;
     }
   } catch (e) {}
+  /* back from the lesson in the ring */
+  if (location.hash === '#lecons') {
+    history.replaceState(null, '', location.pathname);
+    openLesson(Lecons.at(lessons(), LEARN).open);
+  }
 }

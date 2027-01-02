@@ -14,6 +14,7 @@ Promise.all(
     'leger',
     'run',
     'session',
+    'lecons',
     'combat',
     'briques',
     'sparring',

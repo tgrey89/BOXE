@@ -1,10 +1,11 @@
-/* node tests/essai_sparring.js : the guided sparring in Chromium, short rounds, camera and readings
-   simulated: a boxer who throws straights without listening. Pictures in
-   captures/ */
+/* node tests/essai_sparring.js [lecon] : the guided sparring in Chromium, short rounds, camera and readings
+   simulated: a boxer who throws straights without listening. lecon: the last lesson of a style, in the same
+   ring. Pictures in captures/ */
 const { chromium } = require('playwright'),
   fs = require('fs'),
   path = require('path'),
   { serve } = require('../serveur.js');
+const learn = process.argv[2] === 'lecon';
 let bad = 0;
 const ok = (n, x, d = '') => {
   bad += !x;
@@ -41,11 +42,15 @@ const srv = serve({
       p.waitForFunction(r => new RegExp(r).test(document.getElementById('big').textContent), re, {
         timeout: ms,
       }),
-    shot = (n, o) => p.screenshot({ path: path.join(__dirname, `../captures/sparring${n}.png`), ...o });
+    shot = (n, o) =>
+      p.screenshot({
+        path: path.join(__dirname, `../captures/${learn ? 'ring' : 'sparring'}${n}.png`),
+        ...o,
+      });
   p.on('pageerror', e => E.push(e.message));
   p.on('console', m => m.type() === 'error' && E.push(m.text().slice(0, 200)));
   try {
-    await p.goto(`http://localhost:${srv.address().port}/combat.html`);
+    await p.goto(`http://localhost:${srv.address().port}/combat.html${learn ? '?lecon=distance' : ''}`);
     await p.waitForSelector('#spa');
     ok(
       'la page tient en largeur',
@@ -53,7 +58,7 @@ const srv = serve({
     );
     await shot(0, { fullPage: true });
     await p.selectOption('#av', 'R');
-    await p.click('#spa');
+    await p.click(learn ? '#lecg' : '#spa');
     await big('avant|arrière|ne-deux', 40000);
     await p.waitForTimeout(600);
     await shot(1);
@@ -70,7 +75,14 @@ const srv = serve({
     await p.waitForTimeout(500);
     await shot(4);
     const s = await p.textContent('#es');
-    ok('bilan', (await p.textContent('#et')) === 'Sparring terminé' && /consignes? réussies? sur/.test(s), s);
+    const title = await p.textContent('#et');
+    ok(
+      'bilan',
+      learn
+        ? /^Leçon (à refaire|pas jugée|réussie)$/.test(title)
+        : title === 'Sparring terminé' && /consignes? réussies? sur/.test(s),
+      title + ' : ' + s,
+    );
     ok('main avant retenue', await p.evaluate(() => localStorage.getItem('boxe-avant') === 'R'));
     await p.click('#re');
     await big('Round 1 sur 2', 40000);

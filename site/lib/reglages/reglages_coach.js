@@ -227,6 +227,103 @@
       },
     },
 
+    /* ---- Apprendre un style ---- (lecons.js ; sources : docs/biblio/enseignements.md)
+       PASS   pour réussir : part des séries vues justes, % du temps garde haute. + : plus exigeant
+              (un coup bien donné n'est pas toujours vu : 77 à 92 % des séries justes sortent vertes)
+       LEAST  séries jugées au moins ; WHOLE  part de la leçon à faire ; FEW  coups vus par série, au moins :
+              en dessous, rien n'est jugé
+       Une leçon : name, say, goal  ce qu'on lit ; mode, level, work (s), focus, dodge  comme une séance
+         intro, teach, tips  dits au début, avant la cloche, puis tous les calm s
+         BOOK, DODGE, share  ses séries ; hurry  repos entre les séries au début et à la fin (1 : le rythme
+                             du niveau). + : plus calme
+         pass  ce qui la valide : 'guard', 'time' (jamais notée) ou 'series' ; ring  faite dans le ring
+       rival  style de l'adversaire de la dernière leçon */
+    lecons: {
+      PASS: { series: 0.6, guard: 80 },
+      LEAST: 8,
+      WHOLE: 0.8,
+      FEW: 0.5,
+      styles: {
+        distance: {
+          rival: 'pression',
+          list: [
+            {
+              name: 'La garde',
+              say: 'Prends la position et tiens-la, sans frapper.',
+              goal: 'garde haute 80 % du temps',
+              mode: 'libre',
+              level: 1,
+              work: 45,
+              focus: 'guard',
+              pass: 'guard',
+              intro: 'Première leçon, la garde. Tiens la position, sans frapper.',
+              teach: ['Pieds un peu plus larges que les épaules, genoux souples, menton rentré.'],
+              tips: ['Respire, les mains restent hautes.', 'Les coudes devant les côtes, sans te crisper.'],
+              calm: 13,
+            },
+            {
+              name: 'Les déplacements',
+              say: 'De petits pas, sans jamais croiser les pieds.',
+              goal: 'aller au bout, rien n’est noté',
+              mode: 'libre',
+              level: 1,
+              work: 60,
+              focus: 'feet',
+              pass: 'time',
+              intro: 'Deuxième leçon, les déplacements. Bouge en gardant les mains hautes.',
+              teach: [
+                'Le pied le plus proche de la direction part en premier, l’autre suit.',
+                'Ne croise jamais les pieds, et garde toujours le même écart.',
+              ],
+              tips: [
+                'Avance, deux petits pas.',
+                'Recule, puis sors de côté.',
+                'Un pas à gauche.',
+                'Un pas à droite.',
+                'Rebondis doucement sur l’avant des pieds.',
+              ],
+              calm: 7,
+            },
+            {
+              name: 'Les directs',
+              say: 'Le direct avant et le direct arrière, lentement. Le mannequin te montre.',
+              goal: '6 séries réussies sur 10',
+              mode: 'guide',
+              level: 1,
+              work: 90,
+              focus: 'punch',
+              pass: 'series',
+              intro: 'Troisième leçon, les directs. Lentement, le geste d’abord.',
+              BOOK: ['a', 'aa', 'b', 'ab', 'a'],
+            },
+            {
+              name: 'Les enchaînements',
+              say: 'Les séries du style, avec des esquives, de plus en plus vite.',
+              goal: '6 séries réussies sur 10',
+              mode: 'guide',
+              level: 2,
+              work: 90,
+              focus: 'all',
+              dodge: true,
+              pass: 'series',
+              intro: 'Quatrième leçon, les enchaînements. Touche de loin, et le rythme va monter.',
+              BOOK: ['aa', 'ab', 'aab', 'aba'],
+              DODGE: ['ea', 'fb'],
+              share: 0.35,
+              hurry: [3, 0.8],
+            },
+            {
+              name: 'Mise en pratique',
+              say: 'Sparring contre un adversaire qui avance : garde-le à distance.',
+              goal: '6 consignes réussies sur 10',
+              pass: 'series',
+              ring: true,
+            },
+          ],
+        },
+      },
+    },
+
     /* ---- Coup vu en séance libre : un petit son et son nom à l'écran ---- */
     vu: {
       SHOW: 0.9, // s pendant lesquelles le nom du coup et l'anneau sur le poing restent affichés

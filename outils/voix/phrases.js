@@ -2,6 +2,7 @@
    et say (texte lu par la voix) */
 require('../../site/lib/coach/session.js');
 require('../../site/lib/coach/tournage.js');
+require('../../site/lib/coach/lecons.js');
 require('../../site/lib/jeu/arbitre.js');
 require('../../site/lib/jeu/commentaire.js');
 require('../../site/lib/jeu/sparring.js');
@@ -11,6 +12,7 @@ const L = [
   ...new Set([
     ...Session.phrases(),
     ...Shoot.phrases(),
+    ...Lecons.phrases(),
     ...Object.values(Annonce.SAY),
     ...Object.values(Commentaire.SAY).flat(),
     ...Sparring.phrases(),

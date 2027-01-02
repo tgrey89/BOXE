@@ -46,7 +46,7 @@ posture.js : baissé, penché ou plus loin (pour joueur.js)
 
 ## Séance et analyse
 
-- Séance : `joueur.js` et le réseau des gestes voient un coup partir, `eye.js` le mesure (et travaille seul si le réseau manque), `session.js` décide et choisit les phrases, `voice.js` parle, `dessins.js` montre, `app.js` relie. `tournage.js` : filmer des gestes dictés.
+- Séance : `joueur.js` et le réseau des gestes voient un coup partir, `eye.js` le mesure (et travaille seul si le réseau manque), `session.js` décide et choisit les phrases, `voice.js` parle, `dessins.js` montre, `app.js` relie. `lecons.js` : apprendre un style, ce que demande chaque leçon et si elle est réussie ; `session.js` la joue, la dernière se fait dans le ring (`Meneur.Sparring`, `combat.html?lecon=style`). `tournage.js` : filmer des gestes dictés.
 - Analyse d'une vidéo : `model.js` et `pipeline.js`, puis `solve.js` (3D), `boxing.js` ou `run.js` (coups, foulées), `ecart.js` (la boule ne traverse pas le corps), `presence.js` (quand la personne sort de l'image), `viewer.js` (résultat). `viewer.js` est recopié tel quel par `outils/calibrer.js` : il garde ses propres petites fonctions.
 
 ## Outils communs, à prendre au lieu de recopier
@@ -73,6 +73,12 @@ posture.js : baissé, penché ou plus loin (pour joueur.js)
 1. Dans `reglages_coach.js`, `styles` : copier `distance`, changer la clé et les valeurs. Le menu se remplit seul.
 2. Une garde à lui : bloc `garde` (copier `contre`), limites mesurées sur un film, modèle dans `outils/garde.js`.
 3. Enregistrer les phrases et séries nouvelles (`README.md`).
+
+**les leçons d'un style**
+1. Dans `reglages_coach.js`, `lecons.styles` : copier `distance`. Cinq leçons : garde, déplacements, coups, enchaînements, ring.
+2. Un coup à montrer de plus : une ligne dans `LIST` de `outils/coups.js`, puis le relancer.
+3. L'écran ne montre que le premier style (`LEARN` dans `app.js`) : y ajouter le choix dès qu'il y en a deux.
+4. Enregistrer les phrases. `npm test` joue chaque leçon avec de bons et de mauvais boxeurs simulés.
 
 **un style d'adversaire**
 1. Dans `reglages.js`, `styles` : copier `complet`, changer la clé, `name`, `say`, `tip`, puis les valeurs. Le menu se remplit seul. Pour qu'il soit conseillé : `conseil.THEMES` ou `conseil.COACH`, et sa consigne dans `conseil.ORDERS` (à enregistrer).

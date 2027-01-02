@@ -524,6 +524,14 @@
     <main id="start">
       <div class="hero low"><h1>Combat</h1></div>
       <div id="err" role="alert" hidden></div>
+      <div id="lec" hidden>
+        <h2 id="lect"></h2>
+        <p id="lecs"></p>
+        <p class="dim">Trois rounds de deux minutes. Le coach annonce, lentement. Pas de K.-O.</p>
+        <button id="lecg" class="big go">Commencer la leçon</button>
+        <a class="btn big" href="./#lecons">Retour aux leçons</a>
+        <hr />
+      </div>
       <p>Tes gestes dirigent ton boxeur, à gauche. L’autre se bat contre toi.</p>
       <label class="f"
         >Adversaire<select id="lv" data-choice="4">
@@ -656,7 +664,7 @@
         <p id="ek" class="dim" hidden></p>
         <button id="send" class="big go" hidden>Garder l’enregistrement</button
         ><button id="rev" class="big" hidden>Revoir le K.-O.</button
-        ><button id="re" class="big go">Recommencer</button><a class="btn big" href="./">Accueil</a>
+        ><button id="re" class="big go">Recommencer</button><a id="bye" class="btn big" href="./">Accueil</a>
       </div>
     </div>
     <script src="lib/reseau/isole.js"></script>
@@ -692,6 +700,7 @@
     <script src="lib/jeu/ralenti.js"></script>
     <script src="lib/jeu/etalon.js"></script>
     <script src="lib/coach/session.js"></script>
+    <script src="lib/coach/lecons.js"></script>
     <script src="lib/jeu/sparring.js"></script>
     <script src="lib/jeu/meneur.js"></script>
     <script src="lib/jeu/cadre.js"></script>

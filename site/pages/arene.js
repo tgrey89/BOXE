@@ -91,6 +91,19 @@
     return s.getVideoTracks()[0];
   }
 
+  /* combat.html?lecon=style : the last lesson of this style, asked from the page of the coach */
+  const LESSON = Lecons.styles().find(k => k === new URLSearchParams(location.search).get('lecon')) || null,
+    LAST = LESSON ? Lecons.list(LESSON).length - 1 : -1,
+    practice = o =>
+      Meneur.Sparring({
+        ...o,
+        lesson: {
+          style: LESSON,
+          rival: Lecons.rival(LESSON),
+          judge: r => Lecons.judge(LESSON, LAST, r),
+        },
+      });
+
   async function start(lead = Meneur.Match) {
     close();
     const id = live;
@@ -582,6 +595,7 @@
         son.play('ovation', LOUD.CHEER.points);
       }
       if (r.say) speak(r.say);
+      if (r.ok && LESSON) Store.set('lecons', Lecons.after(Store.get('lecons', {}), LESSON, LAST, true));
       const more = remember();
       put('es', r.text + (more && ' ' + more));
       put('re', leader.again);
@@ -848,6 +862,15 @@
   $('go').onclick = () => start();
   $('cal').onclick = () => start(Meneur.Calibrage);
   $('spa').onclick = () => start(Meneur.Sparring);
+  if (LESSON) {
+    const { name, say, goal } = Lecons.list(LESSON)[LAST];
+    $('lec').hidden = false;
+    put('lect', `Leçon ${LAST + 1} : ${name.toLowerCase()}`);
+    put('lecs', `${say} Objectif : ${goal}.`);
+    $('lecg').onclick = () => start(practice);
+    $('bye').href = './#lecons';
+    put('bye', 'Retour aux leçons');
+  }
   if (early) {
     /* replayed by the page: a phone may refuse the sound until the next real touch */
     addEventListener(

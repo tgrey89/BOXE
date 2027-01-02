@@ -159,6 +159,57 @@
       #csti[hidden] {
         display: none;
       }
+      /* the lessons of a style: the chosen one has a white frame */
+      #clec button {
+        display: grid;
+        grid-template-columns: 34px 1fr;
+        gap: 2px 10px;
+        width: 100%;
+        margin: 0 0 8px;
+        padding: 12px 14px;
+        text-align: left;
+        color: var(--ink);
+        background: var(--card);
+        border: 2px solid transparent;
+        border-radius: 12px;
+      }
+      #clec button[aria-pressed='true'] {
+        border-color: var(--ink);
+      }
+      #clec button:disabled {
+        opacity: 0.45;
+      }
+      #clec i {
+        grid-row: 1/4;
+        font-style: normal;
+        font-size: 26px;
+        line-height: 1.1;
+      }
+      #clec .won i {
+        color: var(--g);
+      }
+      #clec b {
+        font-size: 18px;
+      }
+      #clec span {
+        font-size: 14px;
+        font-weight: 400;
+        line-height: 1.35;
+        color: var(--dim);
+      }
+      #blec {
+        background: var(--card);
+        border-left: 4px solid #ffbe3c;
+        border-radius: 12px;
+        padding: 14px;
+        margin: 0 0 16px;
+      }
+      #blec.good {
+        border-color: var(--g);
+      }
+      #blec h3 {
+        margin: 0;
+      }
       #cgar .good {
         border-color: var(--g);
       }
@@ -1788,9 +1839,11 @@
         <h2>Séance avec le coach</h2>
         <p class="dim">Pose le téléphone face à toi, à 3 m, à hauteur de poitrine. Monte le son.</p>
         <div class="seg" id="cmode">
-          <button data-m="guide">Dirigée</button><button data-m="libre">Libre</button>
+          <button data-m="guide">Dirigée</button><button data-m="libre">Libre</button
+          ><button data-m="style">Apprendre</button>
         </div>
         <p class="dim" id="cmt"></p>
+        <div id="clec" hidden></div>
         <label class="f">Style du coach<select id="csty" data-choice="3"></select></label>
         <p class="dim" id="cstt"></p>
         <img id="csti" width="300" height="315" alt="" hidden />
@@ -1911,7 +1964,13 @@
         </div>
       </section>
       <section id="bil" hidden>
-        <h2>Bilan de la séance</h2>
+        <h2 id="bt">Bilan de la séance</h2>
+        <div id="blec" hidden>
+          <h3 id="blt"></h3>
+          <p id="blx"></p>
+          <button class="big go" id="bln"></button>
+          <button class="big" id="bls">Passer quand même à la suivante</button>
+        </div>
         <div class="kpi" id="bk"></div>
         <div id="bd"></div>
         <div id="bf"></div>
@@ -2044,6 +2103,7 @@
     <script src="lib/lecture/joueur.js"></script>
     <script src="lib/lecture/eye.js"></script>
     <script src="lib/coach/session.js"></script>
+    <script src="lib/coach/lecons.js"></script>
     <script src="lib/coach/tournage.js"></script>
     <script src="lib/coach/voice.js"></script>
     <script src="lib/reseau/target.js"></script>
