@@ -15,6 +15,7 @@
       './prises.js',
       './appuis.js',
       './suivi.js',
+      './esquives.js',
       './contacts.js',
       './cible.js',
     ].forEach(f => require(f));
@@ -45,6 +46,7 @@
       [-0.05, -0.112, 0.858],
     ].map(p => mul(p, K));
     const { lib, all, left, reach } = g.Prises(sk, meta, X),
+      dodges = g.Esquives(sk, lib),
       feet = g.Appuis(sk);
     const F = [0, 1].map(i => ({
       i,
@@ -723,7 +725,9 @@
         near = clamp(1.9 - dist(), 0.35, 1),
         hit = f.plan && f.plan.kind === 'attack' && f.plan.L.find(h => h.f - f.t > -3 && h.f - f.t < 9);
       m.t -= dt;
-      if (hit) {
+      /* a dodge starts from where the head is */
+      if (f.ex && f.ex.kind !== 'block') m.to = m.p.slice();
+      else if (hit) {
         m.to = [
           (hit.h ? 1 : -1) * 0.13,
           hit.body ? 0.3 : 0.08,
@@ -751,34 +755,29 @@
       if (a > 1e-4) bend(q, unit(ax), a, 0.1);
       return root;
     }
-    /* the dodge or the cover */
-    function evade(f, q, root, rt, fw, dt) {
-      /* dodge: known in advance, the head is out when the glove passes */
-      if (f.ex) {
-        const e = f.ex;
-        e.a += dt;
-        const T = e.at,
-          w = e.a < T ? ease(e.a / Math.max(0.12, T * 0.9)) : ease(1 - (e.a - T - 0.06) / 0.34);
+    /* the dodge, a real one (esquives.js), or the cover */
+    function evade(f, q, root, rt, fw, face, dt) {
+      const e = f.ex;
+      f.cover = 0;
+      if (!e) return root;
+      /* known in advance: the head is out when the glove passes */
+      e.a += dt;
+      const T = e.at;
+      if (e.kind === 'block') {
+        f.cover = e.a < T ? ease(e.a / Math.max(0.12, T * 0.9)) : ease(1 - (e.a - T - 0.06) / 0.34);
         if (e.a > T + 0.42) f.ex = null;
-        else if (e.kind === 'slip') {
-          root = add(root, add(mul(rt, 0.07 * e.side * w), [0, -0.07 * w, 0]));
-          f.load += e.side * w;
-          const ax = add(mul(fw, -e.side * 0.5 * w), mul(rt, 0.22 * w)),
-            a = len(ax);
-          if (a > 1e-4) bend(q, unit(ax), a, 0.15);
-        } else if (e.kind === 'roll') {
-          const u = clamp((e.a - T) / 0.3, -1, 1);
-          root = add(root, add(mul(rt, 0.1 * e.side * u * w), [0, -0.24 * w, 0]));
-          f.load += e.side * u * w;
-          const ax = add(mul(rt, 0.5 * w), mul(fw, -e.side * 0.3 * u * w)),
-            a = len(ax);
-          if (a > 1e-4) bend(q, unit(ax), a, -0.1);
-        } else if (e.kind === 'pull') {
-          root = add(root, mul(fw, -0.09 * w));
-          bend(q, rt, -0.42 * w, 0.35);
-        } else f.cover = w;
-      } else f.cover = 0;
-      return root;
+        return root;
+      }
+      e.real = e.real || dodges.start(e.kind, e.side, rnd);
+      const d = dodges.at(e.real, e.a, Math.max(0.1, 0.9 * T)),
+        to = qy(face),
+        back = qy(-face);
+      d.q.forEach((v, b) => {
+        q[b] = qm(qm(qm(to, v), back), q[b]);
+      });
+      f.load += clamp(d.head / FULL, -1, 1);
+      if (d.over) f.ex = null;
+      return add(root, add(add(mul(rt, d.r[0]), [0, d.r[1], 0]), mul(fw, d.r[2])));
     }
     /* the shock of a punch, trunk and head: two springs */
     function shaken(f, dt) {
@@ -930,7 +929,7 @@
         f.aim = at(q, G, 6, HEAD);
         f.belly = add(at(q, G, 2, Jn[2]), mul(fw, 0.1));
       }
-      root = evade(f, q, root, rt, fw, dt);
+      root = evade(f, q, root, rt, fw, face, dt);
       shaken(f, dt);
       {
         const a = len(f.sp[0]);

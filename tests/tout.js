@@ -19,6 +19,7 @@ Promise.all(
     'sparring',
     'entree',
     'appuis',
+    'esquives',
     'serveur',
     'rangement',
   ].map(

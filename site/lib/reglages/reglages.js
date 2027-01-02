@@ -256,6 +256,33 @@
       HIPS: 0.3, // m : ses hanches reculent d'autant s'il se couche à plat, pour rester en équilibre
     },
 
+    /* ---- Les esquives de l'adversaire (esquives.js) ----
+       Vrais mouvements de tête de boxeurs, pris dans clips.bin (captures de Carnegie Mellon) : pas
+       étiquetés « esquive » là-bas, choisis ici parce que la tête sort et revient sans coup ni pas */
+    esquives: {
+      // sorte (slip : de côté, roll : dessous, pull : en arrière), rang de la prise dans clips.json,
+      // images du départ, de la tête au plus loin, du retour
+      LIST: [
+        ['slip', 2, 286, 296, 311],
+        ['slip', 5, 243, 257, 275],
+        ['slip', 2, 1141, 1155, 1167],
+        ['slip', 2, 506, 514, 523],
+        ['slip', 3, 282, 292, 304],
+        ['roll', 4, 557, 566, 581],
+        ['roll', 1, 186, 199, 215],
+        ['roll', 3, 608, 616, 627],
+        ['roll', 0, 347, 360, 378],
+        ['roll', 3, 1042, 1055, 1073],
+        ['pull', 1, 452, 463, 481],
+        ['pull', 4, 1314, 1323, 1338],
+        ['pull', 2, 1264, 1276, 1288],
+      ],
+      HEAD: { slip: 0.3, roll: 0.34, pull: 0.32 }, // m, trajet de la tête. + : esquive plus ample
+      MORE: 1.8, // un enregistrement n'est pas agrandi ni réduit plus que cela
+      ARMS: 0.5, // 0 : les bras suivent le buste ; 1 : ils font tout le geste enregistré
+      HOME: 0.4, // part du retour après laquelle il rejoint le mouvement du combat
+    },
+
     /* ---- Entre deux lectures de la caméra (suivi.js) ----
        17 façons comparées sur 4 combats filmés : moins d'à-coups ET moins de retard qu'un simple lissage */
     suivi: {
