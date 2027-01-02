@@ -13,6 +13,7 @@ Promise.all(
     'tournage',
     'leger',
     'run',
+    'profil',
     'session',
     'lecons',
     'combat',

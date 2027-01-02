@@ -60,6 +60,7 @@ Les noms en majuscules (`LUNGE`, `LEVELS`, `STRICT`...) sont des réglages : `si
 
 ## Filmer pour le réseau
 
+- `site/lib/commun/profil.js` (3.28) : prénom, taille et corps suffisent ; envergure facultative ; épaules, entrejambe et mesure par vidéo repliées (elles ne servent qu'à l'analyse d'une vidéo). Case vide = moyenne. Fichier `boxe_profil_….txt` gardé et relu à la main. L'envergure est gardée et notée dans les films de gestes, mais le Combat ne s'en sert pas encore : les deux boxeurs partagent un seul squelette (`Squelette`), il en faudrait un chacun. La mesure par vidéo n'a jamais été comparée à un mètre ruban.
 - `site/lib/coach/tournage.js` : « Filmer mes gestes », gestes dictés un par bip, en deux films (`Shoot.PARTS` : les coups, 3 min 15 ; esquives, jambes et coudes, 2 min 40), vidéo et liste des instants (`.txt`) partagées à la main. Rien n'est envoyé : le dépôt est public. Les fichiers vont dans `local/`.
 
 ## Premier film de gestes dictés (29/12/2026, un boxeur, de face, à environ 3 m)

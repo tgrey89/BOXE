@@ -34,27 +34,20 @@
 
   /* ---- profiles: name, height and proportions, kept on the phone ---- */
   /* what is kept on the phone may be damaged or old: only what can be used is taken */
-  const okProf = p =>
-      p &&
-      typeof p.name === 'string' &&
-      p.cm >= 120 &&
-      p.cm <= 220 &&
-      ['male', 'female'].includes(p.sex) &&
-      p.shape &&
-      ['reach', 'shoulder', 'legs'].every(k => p.shape[k] > 0.5 && p.shape[k] < 2),
-    kept = (k, ok) => {
+  const kept = (k, ok) => {
       const L = store.get(k, []);
       return Array.isArray(L) ? L.filter(ok) : [];
     },
     past = () => kept('sessions', q => q && q.at > 0 && q.punches >= 0);
-  let profs = kept('profiles', okProf),
+  let profs = kept('profiles', Profil.ok),
     mine = store.get('profile', null),
     edit = null,
+    read_ = null,
     was = null;
   const athlete = () => profs.find(p => p.id === mine) || null,
-    body0 = () => BODY[$('ps').value],
-    cm1 = x => Math.round(x * 200) / 2;
+    body0 = () => BODY[$('ps').value];
   const facts = p => {
+    if (Object.values(p.shape).every(r => r === 1)) return 'Proportions moyennes';
     const t = Shape.tape(BODY[p.sex], p.cm / 100, p.shape);
     return `Envergure ${Math.round(100 * t.span)} · épaules ${Math.round(100 * t.shoulder)} · entrejambe ${Math.round(100 * t.inseam)}`;
   };
@@ -65,7 +58,7 @@
       : profs.length
         ? 'Choisir un profil'
         : 'Créer mon profil';
-    $('mt2').textContent = p ? facts(p) : 'Mesure tes proportions une fois, face caméra';
+    $('mt2').textContent = p ? facts(p) : 'Ton prénom et ta taille suffisent';
     $('who').hidden = !!p;
     $('pw0').hidden = !p;
     if (p) {
@@ -78,6 +71,7 @@
   function list() {
     $('f0').hidden = false;
     $('f1').hidden = true;
+    $('pload').hidden = false;
     $('pl0').replaceChildren(
       ...[...profs, null]
         .filter((p, i) => p || (profs.length && mine))
@@ -108,25 +102,24 @@
     );
     show('prof');
   }
-  function form(p) {
-    edit = p;
+  /* p: what fills the page; old: the kept profile that it will replace, null for a new one */
+  function form(p, old = p) {
+    edit = old;
+    read_ = p && !old ? p.id : null;
     $('f0').hidden = true;
     $('f1').hidden = false;
     $('ft').textContent = p ? p.name : 'Nouveau profil';
     $('nm').value = p ? p.name : '';
     $('pc').value = p ? p.cm : store.get('cm', '');
     $('ps').value = p ? p.sex : store.get('sex', 'male');
-    $('pdel').hidden = !p;
-    $('pagain').hidden = false;
-    if (p)
-      values(
-        p.shape,
-        p.how === 'video' ? 'Mesuré par la vidéo.' : 'Corrige au mètre ruban si tu veux être plus précis.',
-      );
-    else {
-      $('how').hidden = false;
-      $('vals').hidden = true;
-    }
+    $('pdel').hidden = !old;
+    $('pload').hidden = !!old;
+    $('pmore').open = false;
+    was = null;
+    $('vi').textContent = '';
+    for (const i in BOX) $(i).value = '';
+    hints();
+    if (p) values(p.shape, p.how === 'video');
     show('prof');
   }
   const whoOk = () => {
@@ -142,35 +135,35 @@
     $('err').hidden = true;
     return true;
   };
-  function values(shape, text) {
-    const t = Shape.tape(body0(), +$('pc').value / 100, shape);
-    was = shape;
-    $('m1').value = cm1(t.span);
-    $('m2').value = cm1(t.shoulder);
-    $('m3').value = cm1(t.inseam);
-    $('vi').textContent = text;
-    $('how').hidden = true;
-    $('vals').hidden = false;
+  const BOX = { m1: 'span', m2: 'shoulder', m3: 'inseam' },
+    tall = () => +$('pc').value >= 120 && +$('pc').value <= 220;
+  /* an empty box means average: the usual length is written in grey */
+  function hints() {
+    const U = tall() ? Profil.usual(body0(), +$('pc').value) : null;
+    for (const i in BOX) $(i).placeholder = U ? `environ ${Math.round(U[BOX[i]])}` : '';
   }
-  /* height or body changed: same proportions, other lengths */
+  /* was: proportions read by the video, until a box is corrected by hand */
+  function values(shape, video) {
+    const t = Profil.tape(body0(), +$('pc').value, shape);
+    was = video ? shape : null;
+    for (const i in BOX)
+      $(i).value = video || shape[Profil.OF[BOX[i]]] !== 1 ? Math.round(2 * t[BOX[i]]) / 2 : '';
+    if (video) $('vi').textContent = 'Mesuré par la vidéo.';
+  }
+  /* height or body changed: what the video read keeps its proportions, what was typed stays */
   $('pc').onchange = $('ps').onchange = () => {
-    if (!$('vals').hidden && was && +$('pc').value >= 120) values(was, $('vi').textContent);
+    hints();
+    if (was && tall()) values(was, true);
   };
+  for (const i in BOX)
+    $(i).oninput = () => {
+      was = null;
+      $('vi').textContent = '';
+    };
   $('me').onclick = () => (profs.length ? list() : form(null));
   $('pn').onclick = () => form(null);
   $('pback').onclick = () => (profs.length ? list() : home());
   document.querySelector('[data-h]').onclick = home;
-  $('tape').onclick = () => {
-    if (whoOk())
-      values(
-        { reach: 1, shoulder: 1, legs: 1 },
-        'Valeurs moyennes pour cette taille : remplace-les par tes mesures.',
-      );
-  };
-  $('pagain').onclick = () => {
-    $('how').hidden = false;
-    $('vals').hidden = true;
-  };
   $('pdel').onclick = () => {
     if ($('pdel').dataset.sure !== '1') {
       $('pdel').dataset.sure = '1';
@@ -187,27 +180,28 @@
     store.set('profile', mine);
     profs.length ? list() : home();
   };
-  $('psave').onclick = () => {
-    if (!whoOk()) return;
+  const LONG = { span: 'L’envergure', shoulder: 'La largeur d’épaules', inseam: 'L’entrejambe' };
+  /* the profile of the page, kept; null when something is wrong in it */
+  function save() {
+    if (!whoOk()) return null;
     const cm = +$('pc').value,
-      t = { span: $('m1').value / 100, shoulder: $('m2').value / 100, inseam: $('m3').value / 100 },
-      T = Shape.tape(body0(), cm / 100, { reach: 1, shoulder: 1, legs: 1 });
-    for (const [k, n] of [
-      ['span', 'L’envergure'],
-      ['shoulder', 'La largeur d’épaules'],
-      ['inseam', 'L’entrejambe'],
-    ])
-      if (!(Math.abs(t[k] / T[k] - 1) < 0.15))
-        return fail(
-          `${n} semble fausse pour ${fr(cm / 100, 2)} m : autour de ${Math.round(100 * T[k])} cm en moyenne.`,
-        );
+      got = {};
+    for (const i in BOX) got[BOX[i]] = +$(i).value || 0;
+    const { shape, wrong } = was ? { shape: was } : Profil.shape(body0(), cm, got);
+    if (wrong) {
+      if (wrong[0] !== 'span') $('pmore').open = true;
+      fail(
+        `${LONG[wrong[0]]} semble fausse pour ${fr(cm / 100, 2)} m : autour de ${wrong[1]} cm en moyenne.`,
+      );
+      return null;
+    }
     const p = {
-      id: edit ? edit.id : Date.now(),
+      id: edit ? edit.id : read_ || Date.now(),
       name: $('nm').value.trim(),
       cm,
       sex: $('ps').value,
-      shape: Shape.untape(body0(), cm / 100, t),
-      how: /vidéo/.test($('vi').textContent) ? 'video' : 'ruban',
+      shape,
+      how: was ? 'video' : Object.values(got).some(Boolean) ? 'ruban' : 'moyen',
     };
     profs = edit ? profs.map(q => (q === edit ? p : q)) : [...profs, p];
     mine = p.id;
@@ -215,7 +209,28 @@
     store.set('profile', mine);
     store.set('cm', cm);
     store.set('sex', p.sex);
-    home();
+    return p;
+  }
+  $('psave').onclick = () => save() && home();
+  /* a file to keep: the phone may forget everything, or be changed */
+  $('pkeep').onclick = () => {
+    const p = save();
+    if (!p) return;
+    form(p);
+    const name = p.name.normalize('NFD').replace(/[^a-z0-9]+/gi, '') || 'moi';
+    keepFiles([new File([Profil.text(p, VERSION.n)], `boxe_profil_${name}.txt`, { type: 'text/plain' })]);
+  };
+  /* nothing is replaced before « Enregistrer » */
+  $('pfile').onchange = async e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    const p = f.size < 1e5 ? Profil.read(await f.text().catch(() => '')) : null;
+    if (!p) return fail('Ce fichier n’est pas un profil de l’appli.');
+    form(p, profs.find(q => q.id === p.id) || null);
+    $('vi').textContent = edit
+      ? 'Profil relu. « Enregistrer » remplace celui du téléphone.'
+      : 'Profil relu. Touche « Enregistrer » pour l’ajouter.';
   };
   for (const i of ['pcam', 'ppick']) {
     $(i).onclick = e => {
@@ -281,10 +296,10 @@
   $('mok').onclick = () => {
     run_++;
     form2();
-    values(
-      found_.ratios,
-      `Mesuré par la vidéo sur ${found_.n} images, à 2 ou 3 cm près. Corrige si tu as un mètre ruban.`,
-    );
+    values(found_.ratios, true);
+    $('pmore').open = true;
+    $('vi').textContent =
+      `Mesuré par la vidéo sur ${found_.n} images. Corrige si tu as un mètre ruban, puis enregistre.`;
   };
   /* next picture of the camera. One that came during the calculation is taken at once, instead of waiting
      for the following one */
@@ -1477,6 +1492,7 @@
                   h: set.height,
                   fps: set.frameRate,
                   cm: p ? p.cm : null,
+                  span: p ? Math.round(Profil.tape(BODY[p.sex], p.cm, p.shape).span) : null,
                   marks: S.marks.map(m => ({ ...m, t: +m.t.toFixed(3) })),
                 }),
               ],
@@ -2958,12 +2974,12 @@
     const k = JSON.parse(sessionStorage.getItem('boxe-form') || 'null');
     sessionStorage.removeItem('boxe-form');
     if (k) {
-      form(null);
+      form(profs.find(q => q.name === k[0]) || null);
       ['nm', 'pc', 'ps'].forEach((i, j) => {
         $(i).value = k[j];
       });
-      const p = profs.find(q => q.name === k[0]);
-      if (p) edit = p;
+      hints();
+      $('pmore').open = true;
       $('nocam').textContent = 'Si la caméra vient d’être autorisée, touche encore « Caméra en direct ».';
       $('nocam').hidden = false;
     }

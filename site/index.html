@@ -1790,48 +1790,54 @@
               </select></label
             >
           </div>
-          <div id="how">
-            <h3>Mesure par la vidéo</h3>
-            <ul class="tips">
-              <li>Debout, face à la caméra</li>
-              <li>Bras tendus, écartés du corps</li>
-              <li>Des pieds à la tête dans l’image</li>
-              <li>Immobile quelques secondes, puis bouge pour vérifier</li>
-            </ul>
-            <button class="big go" id="mlive">Caméra en direct</button>
-            <p class="dim" id="nocam" hidden></p>
-            <label class="btn big file"
-              >Filmer<input id="pcam" type="file" accept="video/*" capture="environment" /></label
-            ><label class="btn big file"
-              >Choisir une vidéo<input id="ppick" type="file" accept="video/*" /></label
-            ><button class="big" id="tape">Saisir au mètre ruban</button>
-          </div>
-          <div id="vals" hidden>
-            <p class="dim" id="vi"></p>
-            <label class="f"
-              >Envergure, bras écartés (cm)<input
-                type="number"
-                id="m1"
-                inputmode="decimal"
-                step="0.5" /></label
-            ><label class="f"
-              >Épaules, d’un os à l’autre (cm)<input
-                type="number"
-                id="m2"
-                inputmode="decimal"
-                step="0.5" /></label
-            ><label class="f"
-              >Entrejambe, jusqu’au sol (cm)<input
-                type="number"
-                id="m3"
-                inputmode="decimal"
-                step="0.5" /></label
-            ><button class="big go" id="psave">Enregistrer</button
-            ><button class="big" id="pagain">Mesurer ou vérifier en vidéo</button
-            ><button class="big" id="pdel">Supprimer ce profil</button>
-          </div>
+          <label class="f"
+            >Envergure, bras écartés (cm, facultatif)<input
+              type="number"
+              id="m1"
+              inputmode="decimal"
+              step="0.5"
+          /></label>
+          <p class="dim" id="vi" role="status"></p>
+          <button class="big go" id="psave">Enregistrer</button
+          ><button class="big" id="pkeep">Garder dans un fichier</button>
+          <details id="pmore">
+            <summary>Plus précis pour l’analyse vidéo (facultatif)</summary>
+            <div>
+              <div class="two">
+                <label class="f"
+                  >Épaules, d’un os à l’autre (cm)<input
+                    type="number"
+                    id="m2"
+                    inputmode="decimal"
+                    step="0.5" /></label
+                ><label class="f"
+                  >Entrejambe, jusqu’au sol (cm)<input type="number" id="m3" inputmode="decimal" step="0.5"
+                /></label>
+              </div>
+              <h3>Sans mètre ruban : par la vidéo</h3>
+              <ul class="tips">
+                <li>Debout, face à la caméra, des pieds à la tête dans l’image</li>
+                <li>Bras tendus, écartés du corps</li>
+                <li>Immobile quelques secondes, puis bouge pour vérifier</li>
+              </ul>
+              <button class="big" id="mlive">Caméra en direct</button>
+              <p class="dim" id="nocam" hidden></p>
+              <label class="btn big file"
+                >Filmer<input id="pcam" type="file" accept="video/*" capture="environment" /></label
+              ><label class="btn big file"
+                >Choisir une vidéo<input id="ppick" type="file" accept="video/*"
+              /></label>
+            </div>
+          </details>
+          <button class="big" id="pdel">Supprimer ce profil</button>
           <button class="big" id="pback">Retour</button>
         </div>
+        <label class="btn big file" id="pload"
+          >Recharger un profil gardé<input
+            id="pfile"
+            type="file"
+            accept=".txt,.json,text/plain,application/json"
+        /></label>
       </section>
       <section id="mir" hidden>
         <h2 id="say" role="status"></h2>
@@ -2136,6 +2142,7 @@
     <script src="lib/lecture/posture.js"></script>
     <script src="lib/lecture/joueur.js"></script>
     <script src="lib/lecture/cadrage.js"></script>
+    <script src="lib/commun/profil.js"></script>
     <script src="lib/commun/carnet.js"></script>
     <script src="lib/lecture/eye.js"></script>
     <script src="lib/coach/session.js"></script>
