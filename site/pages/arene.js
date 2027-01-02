@@ -167,22 +167,10 @@
     if (!book || !book.size) return off();
     $('ek').hidden = false;
     put('ek', 'Préparation de l’enregistrement…');
-    const b = await (film ? film.stop() : null);
+    const { files: F, text } = await packed('boxe_combat', film, book);
     off();
     if (dead()) return;
-    const n = fileName('boxe_combat'),
-      F = [
-        ...(b ? [new File([b], n + (/webm/.test(b.type) ? '.webm' : '.mp4'), { type: b.type })] : []),
-        new File([book.text(b ? film.from : null)], n + '.txt', { type: 'text/plain' }),
-      ],
-      size = Math.max(1, Math.round(F.reduce((a, f) => a + f.size, 0) / 1e6));
-    put(
-      'ek',
-      (b
-        ? `Vidéo et gestes lus (${size} Mo).`
-        : 'La vidéo n’a pas pu être filmée ici. Les gestes lus sont gardés.') +
-        ' Garde-les avant de recommencer.',
-    );
+    put('ek', text + ' Garde-les avant de recommencer.');
     $('re').classList.remove('go');
     $('send').hidden = false;
     $('send').onclick = async () => {
@@ -397,6 +385,8 @@
     /* first beat: the reading */
     (async () => {
       const fresh = freshOf(cam);
+      let readAt = 0,
+        light = null;
       while (!dead() && !over) {
         await fresh();
         if (dead() || over) return;
@@ -404,6 +394,15 @@
           await new Promise(y => setTimeout(y, 80));
           continue;
         }
+        const idle = v.phase === 'place' || leader.resting;
+        if (idle) {
+          /* nothing at stake: the phone keeps cool for the fight */
+          const rest = 1000 / REGLAGES.cadrage.PACE - (performance.now() - readAt);
+          if (rest > 0) await new Promise(y => setTimeout(y, rest));
+          if (dead() || over) return;
+          if (v.phase === 'place' && all % 8 === 0) light = lightOf(cam);
+        }
+        readAt = performance.now();
         const t = now(),
           W = cam.videoWidth,
           H = cam.videoHeight,
@@ -416,7 +415,7 @@
           if (book && v.phase !== 'place') book.read(t, now() - t, null, W, H);
           continue;
         }
-        see = { ...Arbitre.whole(q.P, W, H), ...Arbitre.guard(q.J, q.R) };
+        see = { ...Arbitre.whole(q.P, W, H, light), ...Arbitre.guard(q.J, q.R) };
         seenAt = now();
         if (book && v.phase !== 'place') book.read(t, now() - t, q, W, H, !see.seen);
         if (!q.wait) {

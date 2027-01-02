@@ -804,6 +804,8 @@
     t.append(row(h, 'th'), ...L.map(a => row(a, 'td')));
     return t;
   };
+  $('ck').checked = store.read('garder-seance') === '1';
+  $('ck').onchange = () => store.write('garder-seance', $('ck').checked ? '1' : '0');
   $('cb').onclick = () => {
     lec = Lecons.at(lessons(), LEARN).open;
     coachForm();
@@ -934,7 +936,32 @@
         /* the network of gestures sees the punches leave, the eye measures them. Taught on the light
            reading only; without its weights the eye works alone */
         seer = () => (GESTES && model.light ? Joueur(GESTES) : null),
-        S = Session(plan, voice, k => snd.play(k));
+        abs = () => performance.now() / 1000,
+        book =
+          eyes && $('ck').checked
+            ? Carnet({
+                kind: 'seance',
+                app: VERSION.n,
+                mode: plan.mode,
+                level: plan.level,
+                style: plan.style,
+                lesson: learn,
+                screen: [innerWidth, innerHeight, devicePixelRatio],
+                cores: model.cores,
+              })
+            : null,
+        note = (k, d) => book && book.note(abs(), k, d),
+        S = Session(
+          plan,
+          {
+            busy: () => voice.busy(),
+            say(x, o) {
+              note('dit', x);
+              voice.say(x, o);
+            },
+          },
+          k => snd.play(k),
+        );
       show('ses');
       document.body.style.overflow = 'hidden';
       let t0 = performance.now(),
@@ -950,7 +977,12 @@
         n = 0,
         at = 0 /* instant of the picture being read */,
         pic = new OffscreenCanvasOr(2, 2),
-        body = null;
+        body = null,
+        film = null,
+        light = null,
+        readAt = 0,
+        seat = null,
+        told_ = { phase: '', order: '', mark: 0 };
       let model_ = null;
       /* the figure starts from where the boxer stood when the order came */
       const show_ = q => {
@@ -989,7 +1021,8 @@
         n = 0;
       };
       c.hidden = !eyes;
-      $('sfl').hidden = !eyes;
+      /* another camera would cut the film */
+      $('sfl').hidden = !eyes || !!book;
       if (eyes) setup();
       $('sver').hidden = true;
       $('sver').dataset.id = '';
@@ -1085,6 +1118,9 @@
         if (ended || dead()) return;
         ended = true;
         const r = S.report();
+        note('bilan', r);
+        $('bkeep').hidden = !book || !book.size;
+        if (!$('bkeep').hidden) hand(film, book);
         run_++;
         if (S.phase !== 'end') voice.stop();
         result(r, eyes, fps, model, learn);
@@ -1099,11 +1135,25 @@
         const t = clock(),
           s = eyes && t - seenAt < 0.8 ? eye.state() : null;
         if (s && n > 25) {
+          Object.assign(s, { tilt: seat && seat.tilt, dark: seat && seat.dark });
           s.slow = fps < 9;
           s.rough = fps < 12;
         }
         const fresh_ = hits.splice(0);
         view = S.tick(t, fresh_, s);
+        if (book) {
+          for (const p of fresh_) note('coup', { t: p.t + t0 / 1000, hand: p.hand, kind: p.kind });
+          if (view.phase !== told_.phase) {
+            /* « fight »: the word the tools look for, the first time he works (releve.js) */
+            if (view.phase === 'round' && view.round === 1) note('fight');
+            note((told_.phase = view.phase), view.round);
+          }
+          if (view.order !== told_.order) note('consigne', (told_.order = view.order));
+          if (view.mark && view.mark.id !== told_.mark) {
+            told_.mark = view.mark.id;
+            note('verdict', { ok: view.mark.ok, text: view.mark.text });
+          }
+        }
         /* free session: a small sound and its name tell that a punch was seen */
         if (plan.mode === 'libre' && view.phase === 'round')
           for (const p of fresh_) {
@@ -1172,6 +1222,14 @@
           continue;
         }
         if (el.videoWidth !== W || el.videoHeight !== H) setup();
+        if (view && view.phase === 'rest') {
+          /* nothing at stake: the phone keeps cool for the next round */
+          const rest = 1000 / REGLAGES.cadrage.PACE - (performance.now() - readAt);
+          if (rest > 0) await new Promise(y => setTimeout(y, rest));
+          if (dead()) break;
+          if (paused !== null || turning) continue;
+        }
+        readAt = performance.now();
         const t = (at = clock());
         /* one frozen picture for the reading, the drawing and the instant */
         pic.getContext('2d').drawImage(el, 0, 0, W, H);
@@ -1179,6 +1237,13 @@
         if (dead()) break;
         if (paused !== null || turning) continue;
         n++;
+        if (view && view.phase === 'place' && n % 10 === 1) light = lightOf(pic);
+        seat = q ? Cadrage(q.P, W, H, light) : null;
+        if (book) {
+          book.read(t + t0 / 1000, clock() - t, q && { ...q, R: level() }, W, H, !!seat && !seat.feet);
+          /* on an iPhone the start of the film stops the pictures for 2 to 4 s: before the work */
+          if (!film && n > 5) film = Film(stream) || { from: null, stop: async () => null };
+        }
         const k = c.width / W;
         g1.drawImage(pic, 0, 0, c.width, c.height);
         if (q && q.u <= 0.06) {
@@ -1432,6 +1497,18 @@
         } else g = null;
         if (v.done) stop();
       }, 60);
+    };
+  }
+  /* the film of the session, to be taken from the report */
+  async function hand(film, book) {
+    const b = $('bks');
+    b.hidden = true;
+    put('bkt', 'Préparation de l’enregistrement…');
+    const { files, text } = await packed('boxe_seance', film, book);
+    put('bkt', text + ' Garde-les avant de quitter cette page.');
+    b.hidden = false;
+    b.onclick = async () => {
+      if (await keepFiles(files)) put('bkt', 'Enregistrement remis à ton téléphone.');
     };
   }
   function result(r, eyes, fps, model, learn = null) {

@@ -133,6 +133,37 @@ function levelOf(pic, W, H, P) {
     );
   return l && l.support > 0.08 ? l : null;
 }
+/* how clear the picture is: mean, 0 to 255, or null while the camera gives no picture. Asked now and then,
+   not at each reading */
+const lightOf = (() => {
+  let c = null;
+  return src => {
+    if (src.readyState < 2) return null;
+    c = c || OffscreenCanvasOr(24, 24);
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(src, 0, 0, 24, 24);
+    const d = x.getImageData(0, 0, 24, 24).data;
+    let s = 0;
+    for (let i = 0; i < d.length; i += 4) s += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    return s / 576;
+  };
+})();
+/* the video and its notebook, ready to be handed over: { files, text } */
+async function packed(start, film, book) {
+  const b = await (film ? film.stop() : null),
+    n = fileName(start),
+    files = [
+      ...(b ? [new File([b], n + (/webm/.test(b.type) ? '.webm' : '.mp4'), { type: b.type })] : []),
+      new File([book.text(b ? film.from : null)], n + '.txt', { type: 'text/plain' }),
+    ],
+    size = Math.max(1, Math.round(files.reduce((a, f) => a + f.size, 0) / 1e6));
+  return {
+    files,
+    text: b
+      ? `Vidéo et gestes lus (${size} Mo).`
+      : 'La vidéo n’a pas pu être filmée ici. Les gestes lus sont gardés.',
+  };
+}
 /* hands files over to the person: the sheet of the phone, else downloads. On a tap. -> true when it was
    not cancelled */
 async function keepFiles(F) {

@@ -197,6 +197,28 @@
         line-height: 1.35;
         color: var(--dim);
       }
+      #ckeep {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        background: var(--card);
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin: 0 0 14px;
+        font-weight: 600;
+      }
+      #ckeep input {
+        width: 26px;
+        height: 26px;
+        margin: 0;
+        flex: none;
+      }
+      #ckeep small {
+        display: block;
+        font-size: 14px;
+        font-weight: 400;
+        color: var(--dim);
+      }
       #blec {
         background: var(--card);
         border-left: 4px solid #ffbe3c;
@@ -1922,6 +1944,14 @@
             </figure>
           </div>
         </details>
+        <label id="ckeep"
+          ><input type="checkbox" id="ck" /><span
+            >Enregistrer la séance<small
+              >La vidéo et les gestes lus, pour mesurer ce que je rate. Tout reste sur ton téléphone tant que
+              tu ne les partages pas.</small
+            ></span
+          ></label
+        >
         <button class="big go" id="cgo">Commencer</button
         ><button class="big" id="cblind">Sans caméra : la voix seule</button>
         <p class="dim" id="cno" role="status" hidden></p>
@@ -1974,6 +2004,10 @@
         <div class="kpi" id="bk"></div>
         <div id="bd"></div>
         <div id="bf"></div>
+        <div id="bkeep" hidden>
+          <p id="bkt"></p>
+          <button class="big" id="bks">Garder l’enregistrement</button>
+        </div>
         <h3>Par round</h3>
         <div id="br"></div>
         <p class="dim" id="bn"></p>
@@ -2101,6 +2135,8 @@
     <script src="lib/reseau/gestes.js"></script>
     <script src="lib/lecture/posture.js"></script>
     <script src="lib/lecture/joueur.js"></script>
+    <script src="lib/lecture/cadrage.js"></script>
+    <script src="lib/commun/carnet.js"></script>
     <script src="lib/lecture/eye.js"></script>
     <script src="lib/coach/session.js"></script>
     <script src="lib/coach/lecons.js"></script>

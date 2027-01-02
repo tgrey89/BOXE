@@ -434,6 +434,17 @@
     },
 
     /* ---- Début, pauses et fin du combat (arbitre.js) ---- */
+    /* cadrage.js. Neuf combats filmés : tête à 0,30 à 0,40 de la hauteur ; chevilles à 0,89 à 0,96, ou
+       coupées à 1,01 à 1,10 dans cinq d'entre eux. Vraies images assombries : image à 62, 2 % des poings
+       mal placés ; à 36, 11 % ; à 26, 51 %. Contre-jour : 5 % au pire, rien n'est dit */
+    cadrage: {
+      EDGE: 0.99, // part de la hauteur où une cheville est encore dans l'image
+      FOOT: 0.95, // où les chevilles devraient être une fois le téléphone incliné
+      ROOM: 0.06, // part de la hauteur à laisser alors au-dessus de la tête
+      DARK: 40, // clarté moyenne de l'image, sur 255, sous laquelle il fait trop sombre. + : le dit plus tôt
+      WAIT: 15, // s laissées pour corriger avant de commencer quand même (petite pièce)
+      PACE: 8, // lectures/s quand rien ne se joue (placement, repos) : le téléphone chauffe moins
+    },
     depart: {
       ROUND: 120, // s de combat
       // degrés : épaules de face au moins à cela près (un boxeur se tient vers 30, 40 vus). + : départ

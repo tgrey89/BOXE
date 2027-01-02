@@ -42,6 +42,7 @@ suivi.js : mouvement continu entre deux lectures de la caméra
 ralenti.js + reprise.js : K.-O. revu           bruits.js : sons   voice.js : voix
 tenue.js : couleurs                            carnet.js : enregistrement
 posture.js : baissé, penché ou plus loin (pour joueur.js)
+cadrage.js : pieds dans l'image, téléphone à incliner, trop sombre (combat et séance)
 ```
 
 ## Séance et analyse

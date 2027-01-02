@@ -4,6 +4,7 @@ const { chromium, devices } = require('playwright'),
   fs = require('fs'),
   path = require('path'),
   { serve } = require('../serveur.js');
+require('../site/lib/commun/carnet.js');
 let bad = 0;
 const ok = (n, x, d = '') => {
   bad += !x;
@@ -83,6 +84,7 @@ const srv = serve({
     ok('séance dirigée : tout revient', await p.isVisible('#crd + .choice'));
     ok('et son bouton', (await text('cgo')) === 'Commencer');
     await p.click('#cmode button[data-m=style]');
+    await p.check('#ck');
     await p.click('#cgo');
     await p.waitForFunction(() => document.getElementById('sbox').dataset.phase === 'round', null, {
       timeout: 120000,
@@ -95,6 +97,37 @@ const srv = serve({
       /réussie/.test(await text('blt')),
       (await text('blt')) + ' ' + (await text('blx')),
     );
+    await p.waitForSelector('#bks:not([hidden])', { timeout: 10000 });
+    await p.evaluate(() => {
+      navigator.canShare = () => true;
+      navigator.share = async ({ files }) => {
+        window.TAKEN = await Promise.all(
+          files.map(async f => [f.name, f.size, /txt$/.test(f.name) && (await f.text())]),
+        );
+      };
+    });
+    await p.click('#bks');
+    await p.waitForFunction(() => window.TAKEN);
+    const T = await p.evaluate(() => TAKEN),
+      c = Carnet.open(T[T.length - 1][2]),
+      kinds = new Set(c.notes.map(n => n[1])),
+      all = c.reads.filter(r => r.q);
+    ok(
+      'la séance enregistrée : vidéo et carnet',
+      T.length === 2 && T[0][1] > 1000,
+      T.map(x => x[0] + ' ' + x[1]).join(', '),
+    );
+    ok(
+      'le carnet se relit',
+      c.kind === 'seance' && all.length > 50 && all[9].q.J.length === 33,
+      all.length + ' lectures',
+    );
+    ok(
+      'il dit ce qui s’est passé',
+      ['fight', 'dit', 'bilan', 'image', 'R'].every(k => kinds.has(k)),
+      [...kinds].join(' '),
+    );
+    ok('la vidéo commence pendant les lectures', c.film > 0 && Math.abs(c.film - c.reads[0].t) < 5);
     ok('elle ne compte pas comme une séance', await p.evaluate(() => !localStorage.getItem('boxe-sessions')));
     await p.click('#bln');
     ok('la deuxième s’ouvre', (await list()).join() === 'true,true,false,false,false');
@@ -104,6 +137,7 @@ const srv = serve({
     await p.reload();
     await replay();
     await p.click('#cb');
+    await p.uncheck('#ck');
     await p.click('#clec button:nth-child(3)');
     await p.click('#cgo');
     await p.waitForFunction(() => document.getElementById('sbox').dataset.phase === 'ready', null, {

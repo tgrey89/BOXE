@@ -10,9 +10,12 @@
    'swish'
    tick: t in s, always growing; punches from Eye.push; s = Eye.state() or null when nobody is seen;
    s.slow: true below 9 pictures a second; s.rough: below 12, probable punches are counted too and the
-   total is said to be about right */
+   total is said to be about right; s.tilt, s.dark: what Cadrage says of the picture (cadrage.js) */
 (function (g) {
-  if (typeof require === 'function') require('../reglages/reglages_coach.js');
+  if (typeof require === 'function') {
+    require('../reglages/reglages_coach.js');
+    require('../reglages/reglages.js');
+  }
   const NAME = { L: 'gauche', R: 'droite' },
     ARM = { L: 'gauche', R: 'droit' },
     cap = x => x[0].toUpperCase() + x.slice(1),
@@ -295,6 +298,8 @@
     place: 'Place-toi face au téléphone, à trois mètres, le corps entier dans l’image.',
     none: 'Je ne te vois pas. Mets-toi devant le téléphone.',
     feet: 'Recule un peu : je ne vois pas tes pieds.',
+    tilt: 'Incline le téléphone un peu vers le bas : je ne vois pas tes pieds.',
+    dark: 'Il fait trop sombre. Allume une lumière.',
     nofeet: 'Je continue sans juger tes appuis.',
     guard: 'Je te vois. Mets-toi en garde.',
     go: 'On y va, je te corrige en route.',
@@ -866,7 +871,9 @@
         rough = !!s.rough;
       }
       if (phase === 'place') {
-        if (seen && s.feet) marks.in = marks.in || t;
+        if (s && s.dark) marks.dark = marks.dark || t;
+        const dark = !!(s && s.dark) && t - marks.dark < g.REGLAGES.cadrage.WAIT;
+        if (seen && s.feet && !dark) marks.in = marks.in || t;
         else delete marks.in;
         if (seen) marks.top = marks.top || t;
         else delete marks.top;
@@ -874,7 +881,10 @@
         else if (marks.top && t - marks.top > 20) {
           talk(SAY.nofeet);
           go('guard');
-        } else spoken('p', 7, () => talk(el() < 0.5 ? SAY.place : !s ? SAY.none : SAY.feet));
+        } else
+          spoken('p', 7, () =>
+            talk(el() < 0.5 ? SAY.place : !s ? SAY.none : dark ? SAY.dark : s.tilt ? SAY.tilt : SAY.feet),
+          );
       } else if (phase === 'guard') {
         if (!plan.side && s) {
           /* one hand at the cheek, the other at the belly: that one is in front, surer than the feet */

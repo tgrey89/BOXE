@@ -256,6 +256,40 @@ const his = r => r.ev.filter(e => e.by === 1),
     H,
   );
   ok('pieds juste sous le bord : accepté, non jugés', low.feet && !low.seen);
+  {
+    /* five fights out of nine, in fact: feet cut, a third of the picture empty above the head */
+    const at = (top, foot) => {
+        const Q = P.map(p => [W / 2, 0.6 * H]);
+        for (const i of [24, 25, 26]) Q[i] = [W / 2, top * H];
+        for (const i of [4, 5]) Q[i] = [W / 2, 0.85 * H];
+        for (const i of [7, 8]) Q[i] = [W / 2, foot * H];
+        return Q;
+      },
+      see = (top, foot, light) => ({
+        ...Arbitre.whole(at(top, foot), W, H, light),
+        front: true,
+        hands: true,
+      });
+    ok('pieds coupés, place au-dessus : incliner', see(0.35, 1.06).tilt && !see(0.35, 0.93).tilt);
+    ok('pieds coupés, pas de place : ne dit pas d’incliner', !see(0.1, 1.06).tilt);
+    ok('sombre', see(0.3, 0.9, 26).dark && !see(0.3, 0.9, 62).dark && !see(0.3, 0.9).dark);
+    const starts = s => {
+      const A = Arbitre(),
+        said = new Set();
+      for (let t = 0; t < 60; t += 0.05) {
+        const v = A.tick(t, s(t));
+        said.add(v.text);
+        if (v.phase === 'count') return [t, [...said].join(', ')];
+      }
+      return [99, ''];
+    };
+    const never = starts(() => see(0.35, 1.06)),
+      soon = starts(t => (t < 5 ? see(0.35, 1.06) : see(0.25, 0.94))),
+      night = starts(() => see(0.3, 0.9, 20));
+    ok('téléphone jamais incliné : commence quand même', never[0] > 14 && never[0] < 18, never[1]);
+    ok('téléphone incliné : commence aussitôt', soon[0] < 6.5, soon[0].toFixed(1) + ' s');
+    ok('dans le noir : le dit, commence quand même', /sombre/.test(night[1]) && night[0] < 18, night[1]);
+  }
   const j = Joueur();
   let k = null;
   for (let t = 0; t < 3; t += 0.1) {

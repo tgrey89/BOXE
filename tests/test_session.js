@@ -425,6 +425,18 @@ play(
   {},
   (r, said) => none(r) && r.asked === 0 && said(/Allez|rythme|travaille/) > 3,
 );
+play(
+  'pieds coupés, place au-dessus',
+  {},
+  { state: t => ({ feet: t > 12, tilt: t <= 12 }) },
+  (r, said) => none(r) && said(/^Incline le téléphone/) > 0 && said(/Recule/) === 0,
+);
+play(
+  'trop sombre : le dit, puis commence',
+  {},
+  { state: () => ({ dark: true }) },
+  (r, said) => none(r) && said(/trop sombre/) > 0 && said(/trop sombre/) < 4 && r.asked > 20,
+);
 /* the styles of the coach */
 for (const style of Object.keys(Session.STYLES))
   for (const level of [1, 2, 3])

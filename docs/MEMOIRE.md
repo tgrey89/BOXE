@@ -195,7 +195,7 @@ Les noms en majuscules (`LUNGE`, `LEVELS`, `STRICT`...) sont des réglages : `si
   2. Proposer un style au boxeur d'après ses séances (part de directs, volume, esquives), comme une suggestion.
   3. Leçons des quatre autres styles, sur le modèle de Distance, après un essai réel de celles-ci.
 
-## Plan de détection (02/01/2027, à valider par l'utilisateur)
+## Plan de détection (02/01/2027, accepté par l'utilisateur)
 
 Point de départ, mesuré sur deux vrais combats du 01/01/2027, 129 coups, jamais appris : réseau seul 124 vus (96 %), bon type 113 sur 115 jugés, 4 en trop ; réseau et œil ensemble (combat et séance) 121 vus, 2 en trop ; règles seules 78 vus. Ces deux films restent l'examen : ne jamais les apprendre. Un seul boxeur filmé : rien ne dit que c'est aussi bon pour un autre.
 
@@ -203,12 +203,12 @@ Faiblesses. Simulé, 1397 coups (vus 93 %, type 90 %, 2,4 inventés par minute) 
 
 Dans l'ordre, chaque étape gardée seulement si son critère est atteint sans perdre ailleurs :
 
-1. Enregistrer une séance comme un combat (vidéo et lectures, sur le téléphone). Aujourd'hui rien ne mesure la séance sur une vraie personne. Critère : une séance de 3 minutes relevée à l'œil, chiffres de départ connus.
-2. Cadrage et lumière vérifiés avant de commencer : pieds coupés, trop sombre, contre-jour, trop loin, dit avec le geste à faire. Critère : pieds lus 90 % du temps sur le film suivant ; aucun blocage si la pièce est petite.
+1. Enregistrer une séance comme un combat : fait en 3.26 (case « Enregistrer la séance », `boxe_seance_….mp4` et `.txt`, lus par les mêmes outils). Reste : une vraie séance de 3 minutes, relevée à l'œil, pour connaître les chiffres de départ.
+2. Cadrage et lumière : fait en 3.26 (`lib/lecture/cadrage.js`, réglages `cadrage`). Sur neuf combats filmés, cinq avaient les pieds coupés alors que 32 à 39 % de l'image était vide au-dessus de la tête : il suffit d'incliner le téléphone, et l'app le dit. Trop sombre : dit sous 40 sur 255. Le contre-jour n'est pas signalé : sur 144 vraies images assombries, il décale 5 % des poings au pire, contre 51 % dans le noir. Au bout de 15 s, on commence quand même. Critère à vérifier sur le prochain film : pieds lus 90 % du temps.
 3. Film guidé ciblé, environ 4 minutes, avec « Filmer mes gestes » : directs courts, crochets au corps, crochets tendus, directs au corps, coups partis main basse, esquives, retraits du buste, jambes tendues puis pliées, coudes décollés exprès. Si possible une deuxième personne. À faire par l'utilisateur.
 4. Réapprendre le réseau des gestes avec ce film, deux apprentissages au moins (le hasard vaut environ 10 coups). Critère : examen au moins 124 vus sur 129 et 4 en trop au plus ; en simulation, direct court vu 90 %, crochet au corps bien nommé 88 %.
 5. Esquive plus sûre : demander que le buste parte avec la tête et revienne. Critère : verte par hasard 10 % au plus, vraies esquives vues 95 %.
 6. Genoux : comparer à ses propres jambes tendues, lues pendant la mise en place, au lieu d'un angle fixe. Critère : jambes tendues signalées 8 fois sur 10, aucun reproche jambes pliées.
-7. Vitesse sur iPhone : 11 à 12 lectures par seconde, viser 15. Mesurer d'abord où passe le temps sur le téléphone. Critère : 15 lectures par seconde tenues 3 minutes.
+7. Vitesse sur iPhone. Mesuré sur les neuf combats : 50 ms par lecture au début, puis 70 à 97 ms après 30 à 60 s, d'un coup ; le téléphone reste lent au combat suivant s'il n'a pas refroidi. Sans doute la chauffe, non prouvé. Fait en 3.26 : 8 lectures par seconde quand rien ne se joue (placement du combat, repos). À essayer ensuite, avec le téléphone : plafonner à 15 lectures par seconde, dessin allégé. Critère : 15 lectures par seconde tenues 3 minutes.
 
-Les étapes 1, 2 et 7 ne demandent pas de film ; 4, 5 et 6 attendent le film de l'étape 3.
+Les étapes 4, 5 et 6 attendent le film de l'étape 3.

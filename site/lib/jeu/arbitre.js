@@ -4,13 +4,16 @@
    usual place of the boxer has to be learnt again */
 (function (g) {
   if (typeof require === 'function') require('../reglages/reglages.js');
+  if (typeof require === 'function') require('../lecture/cadrage.js');
+  const { WAIT } = g.REGLAGES.cadrage;
   const { ROUND, SIDE, HIGH, BENT, STILL, COUNT, DROP, UNSEEN, LOST, AGAIN } = g.REGLAGES.depart;
   /* the network also places what is out of the picture. Head and knees must fall inside; the ankles may be
      a little below (a small room), then the feet are not judged: seen */
-  function whole(P, W, H) {
+  function whole(P, W, H, light = null) {
     const inside = i => P[i][0] > 0 && P[i][0] < W && P[i][1] > 0.01 * H && P[i][1] < 0.99 * H;
     const near = i => inside(i - 3) && P[i][1] < 1.1 * H;
-    return { feet: near(7) && near(8), seen: inside(7) && inside(8), head: [24, 25, 26].every(inside) };
+    const { feet: seen, tilt, dark } = g.Cadrage(P, W, H, light);
+    return { feet: near(7) && near(8), seen, tilt, dark, head: [24, 25, 26].every(inside) };
   }
   /* ready to box: shoulders towards the camera, both fists up and arms bent */
   function guard(J, R) {
@@ -39,6 +42,7 @@
       from = 0,
       used = 0,
       last = null,
+      asked = null, // since when he is asked to put the picture right
       S = {
         tick,
         get phase() {
@@ -50,7 +54,9 @@
       last = t;
       let fresh = false;
       const set = see && see.front !== false && see.hands !== false,
-        ok = see && see.feet && see.head && set,
+        /* before the first start only, and not for ever: the room may be too small */
+        better = phase === 'place' && !!see && (see.tilt || see.dark) && (asked === null || t - asked < WAIT),
+        ok = see && see.feet && see.head && set && !better,
         out = (text, count = null) => ({ phase, text, count, left: Math.max(0, round - used), fresh });
       if (phase === 'end') return out('Fin du combat');
       gone = see ? null : gone === null ? t : gone;
@@ -81,6 +87,7 @@
         }
       }
       /* place, lost: a second in full view, then the count */
+      if (better && asked === null) asked = t;
       if (!ok) since = null;
       else if (since === null) since = t;
       if (since !== null && t - since >= STILL) {
@@ -95,15 +102,19 @@
           ? phase === 'lost'
             ? 'Je ne te vois plus'
             : 'Place-toi devant la caméra'
-          : !see.feet
-            ? 'Recule : je ne vois pas tes pieds'
-            : !see.head
-              ? 'Recule : je ne vois pas ta tête'
-              : !set && see.front === false
-                ? 'Tourne-toi vers le téléphone'
-                : !set
-                  ? 'Mets-toi en garde'
-                  : 'Ne bouge plus',
+          : better
+            ? see.tilt
+              ? 'Incline le téléphone vers le bas'
+              : 'Il fait trop sombre'
+            : !see.feet
+              ? 'Recule : je ne vois pas tes pieds'
+              : !see.head
+                ? 'Recule : je ne vois pas ta tête'
+                : !set && see.front === false
+                  ? 'Tourne-toi vers le téléphone'
+                  : !set
+                    ? 'Mets-toi en garde'
+                    : 'Ne bouge plus',
       );
     }
     return S;
@@ -115,6 +126,8 @@
     aim: 'Frappe toujours vers le téléphone.',
     feet: 'Recule un peu : je ne vois pas tes pieds.',
     back: 'Reviens dans l’image, face au téléphone.',
+    tilt: 'Incline le téléphone un peu vers le bas : je ne vois pas tes pieds.',
+    dark: 'Il fait trop sombre. Allume une lumière.',
     front: 'Tourne-toi vers le téléphone.',
     hands: 'Mets-toi en garde et ne bouge plus.',
   };
@@ -145,7 +158,10 @@
             ? ''
             : /pieds/.test(v.text) && t - last > AGAIN
               ? say('feet')
-              : wait('front', /Tourne/, v, t) || wait('hands', /garde/, v, t);
+              : wait('tilt', /Incline/, v, t) ||
+                wait('dark', /sombre/, v, t) ||
+                wait('front', /Tourne/, v, t) ||
+                wait('hands', /garde/, v, t);
       if (p === 'count' && !aimed) {
         aimed = true;
         return say('aim');
