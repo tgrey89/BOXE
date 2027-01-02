@@ -1,6 +1,6 @@
 /* ---- filming to teach the network ----
-   Shoot(voice, sfx) -> { tick(t) -> view, marks, done }: the coach asks for known moves, one per beep. No
-   camera, no screen, no clock of its own.
+   Shoot(voice, sfx, part: coups | esquives) -> { tick(t) -> view, marks, done }: the coach asks for known
+   moves, one per beep. No camera, no screen, no clock of its own.
    view { text, left: moves still to do or null, guide: { kind, side } for a dodge, done }; marks [{ t, k,
    d }]: instant of each beep (s), what was asked (direct_L, slip_R, legs_straight...), d: length when it
    is held. */
@@ -11,20 +11,37 @@
   const hand = (kind, name, n, every) => ['L', 'R'].map(h => ({ k: kind + '_' + h, say: name(h), n, every })),
     G = h => (h === 'L' ? 'gauche' : 'droite'),
     B = h => (h === 'L' ? 'gauche' : 'droit');
-  const STEPS = [
-    { k: 'guard', say: 'Mets-toi en garde et ne bouge plus.', hold: 5 },
-    { say: EACH },
-    ...hand('direct', h => `Direct du ${B(h)}.`, 5, 1.6),
-    ...hand('crochet', h => `Crochet du ${B(h)}.`, 5, 1.7),
-    ...hand('uppercut', h => `Uppercut ${B(h)}, de bas en haut.`, 5, 1.7),
-    ...hand('slip', h => `Esquive à ${G(h)}, à chaque bip.`, 4, 2.2),
-    ...hand('roll', h => `Rotative à ${G(h)}, à chaque bip.`, 4, 2.6),
-    { k: 'legs_straight', say: 'Reste en garde, les jambes tendues.', hold: 5 },
-    { k: 'legs_bent', say: 'Maintenant, plie bien les genoux.', hold: 5 },
-    { k: 'free', say: 'Boxe librement, avec des esquives.', hold: 15 },
-  ];
-  function Shoot(voice, sfx) {
-    const marks = [];
+  const GUARD = { k: 'guard', say: 'Mets-toi en garde et ne bouge plus.', hold: 5 };
+  /* two films, so that a lost one is not everything: the blows, then the dodges and the legs. Few of what
+     the network reads well, more of what it misses (docs/MEMOIRE.md, detection plan) */
+  const PARTS = {
+    coups: [
+      GUARD,
+      { say: EACH },
+      ...hand('direct', h => `Direct du ${B(h)}.`, 3, 1.6),
+      ...hand('direct_short', h => `Direct court du ${B(h)}, sans tendre le bras.`, 5, 1.6),
+      ...hand('direct_body', h => `Direct du ${B(h)} au corps. Descends sur les jambes.`, 5, 2),
+      ...hand('direct_low', h => `Garde la main ${G(h)} à la taille. Direct du ${B(h)}, de là.`, 5, 1.9),
+      ...hand('crochet', h => `Crochet du ${B(h)}.`, 3, 1.7),
+      ...hand('crochet_long', h => `Crochet large du ${B(h)}, le bras presque tendu.`, 5, 1.8),
+      ...hand('crochet_body', h => `Crochet du ${B(h)} au corps.`, 5, 1.9),
+      ...hand('uppercut', h => `Uppercut ${B(h)}, de bas en haut.`, 3, 1.7),
+    ],
+    esquives: [
+      GUARD,
+      ...hand('slip', h => `Esquive à ${G(h)}, à chaque bip.`, 5, 2.2),
+      ...hand('roll', h => `Rotative à ${G(h)}, à chaque bip.`, 4, 2.6),
+      { k: 'back', say: 'À chaque bip, recule le buste, puis reviens.', n: 5, every: 2.2 },
+      { k: 'move', say: 'Bouge en garde, sans frapper ni esquiver.', hold: 15 },
+      { k: 'legs_straight', say: 'Reste en garde, les jambes tendues.', hold: 6 },
+      { k: 'legs_bent', say: 'Maintenant, plie bien les genoux.', hold: 6 },
+      { k: 'elbows_out', say: 'Écarte les coudes du corps, et tiens.', hold: 6 },
+      { k: 'free', say: 'Boxe librement, avec des esquives.', hold: 20 },
+    ],
+  };
+  function Shoot(voice, sfx, part) {
+    const STEPS = PARTS[part],
+      marks = [];
     let i = -1,
       n = 0,
       next = 0,
@@ -82,7 +99,7 @@
     }
     return { tick, marks };
   }
-  Shoot.phrases = () => [PLACE, END, ...STEPS.map(s => s.say)];
-  Shoot.STEPS = STEPS;
+  Shoot.phrases = () => [PLACE, END, ...new Set(Object.values(PARTS).flatMap(L => L.map(s => s.say)))];
+  Shoot.PARTS = PARTS;
   g.Shoot = Shoot;
 })(typeof window !== 'undefined' ? window : globalThis);

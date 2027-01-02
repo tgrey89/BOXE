@@ -1312,12 +1312,13 @@
       lock = null,
       timer = null,
       rec = null,
+      kept = false,
       wrong = '',
       stop = () => {};
     leave = coachForm;
     const say = t => put('rt', t),
       btn = (...on) => {
-        for (const b of ['rgo', 'rcam', 'rsend', 'ragain']) $(b).hidden = !on.includes(b);
+        for (const b of ['rgo', 'rgo2', 'rcam', 'rsend', 'ragain']) $(b).hidden = !on.includes(b);
       },
       clear = () => x.clearRect(0, 0, c.width, c.height);
     const open_cam = async () => {
@@ -1367,8 +1368,12 @@
     const ready = () => {
       clear();
       put('rn', '');
-      say('Pose le téléphone à 3 m, corps entier dans l’image. Environ 3 minutes.');
-      btn('rgo', 'rcam');
+      say(
+        kept
+          ? 'Garde d’abord la vidéo : le prochain film la remplace.'
+          : 'Pose le téléphone à 3 m, pieds visibles. Deux films : les coups, puis les esquives.',
+      );
+      btn('rgo', 'rgo2', 'rcam', kept && 'rsend');
     };
     ready();
     $('rend').onclick = quit;
@@ -1398,7 +1403,9 @@
         quit();
       }
     };
-    $('rgo').onclick = () => {
+    $('rgo').onclick = () => shoot('coups');
+    $('rgo2').onclick = () => shoot('esquives');
+    const shoot = part => {
       if (turning || rec) return;
       snd.unlock();
       const type = ['video/mp4', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)),
@@ -1411,7 +1418,7 @@
         return;
       }
       const r = rec,
-        S = Shoot(voice, k => snd.play(k)),
+        S = Shoot(voice, k => snd.play(k), part),
         track = stream.getVideoTracks()[0],
         set = track.getSettings();
       let t0 = null,
@@ -1456,7 +1463,7 @@
           return btn('ragain');
         }
         const kind = (r.mimeType || type || 'video/mp4').split(';')[0],
-          name = fileName('boxe'),
+          name = fileName('boxe_' + part),
           p = athlete(),
           film_ = new Blob(bits, { type: kind }),
           F = [
@@ -1465,6 +1472,7 @@
               [
                 JSON.stringify({
                   app: VERSION.n,
+                  part,
                   w: set.width,
                   h: set.height,
                   fps: set.frameRate,
@@ -1479,6 +1487,7 @@
         say(
           `${wrong ? wrong + ' ' : ''}Vidéo prête (${Math.max(1, Math.round(film_.size / 1e6))} Mo), avec sa liste de gestes. Garde les deux fichiers. Rien n’est envoyé sans toi.`,
         );
+        kept = true;
         btn('rsend', 'ragain');
         $('rsend').onclick = () => keepFiles(F);
       };

@@ -60,7 +60,7 @@ Les noms en majuscules (`LUNGE`, `LEVELS`, `STRICT`...) sont des réglages : `si
 
 ## Filmer pour le réseau
 
-- `site/lib/coach/tournage.js` : « Filmer mes gestes », gestes dictés un par bip, vidéo et liste des instants (`.txt`) partagées à la main. Rien n'est envoyé : le dépôt est public. Les fichiers vont dans `local/`.
+- `site/lib/coach/tournage.js` : « Filmer mes gestes », gestes dictés un par bip, en deux films (`Shoot.PARTS` : les coups, 3 min 15 ; esquives, jambes et coudes, 2 min 40), vidéo et liste des instants (`.txt`) partagées à la main. Rien n'est envoyé : le dépôt est public. Les fichiers vont dans `local/`.
 
 ## Premier film de gestes dictés (29/12/2026, un boxeur, de face, à environ 3 m)
 
@@ -205,7 +205,7 @@ Dans l'ordre, chaque étape gardée seulement si son critère est atteint sans p
 
 1. Enregistrer une séance comme un combat : fait en 3.26 (case « Enregistrer la séance », `boxe_seance_….mp4` et `.txt`, lus par les mêmes outils). Reste : une vraie séance de 3 minutes, relevée à l'œil, pour connaître les chiffres de départ.
 2. Cadrage et lumière : fait en 3.26 (`lib/lecture/cadrage.js`, réglages `cadrage`). Sur neuf combats filmés, cinq avaient les pieds coupés alors que 32 à 39 % de l'image était vide au-dessus de la tête : il suffit d'incliner le téléphone, et l'app le dit. Trop sombre : dit sous 40 sur 255. Le contre-jour n'est pas signalé : sur 144 vraies images assombries, il décale 5 % des poings au pire, contre 51 % dans le noir. Au bout de 15 s, on commence quand même. Critère à vérifier sur le prochain film : pieds lus 90 % du temps.
-3. Film guidé ciblé, environ 4 minutes, avec « Filmer mes gestes » : directs courts, crochets au corps, crochets tendus, directs au corps, coups partis main basse, esquives, retraits du buste, jambes tendues puis pliées, coudes décollés exprès. Si possible une deuxième personne. À faire par l'utilisateur.
+3. Film guidé ciblé, deux films de 3 min 15 et 2 min 40 avec « Filmer mes gestes » (liste complétée en 3.27 ; l'app n'y contrôle pas le cadrage) : directs courts, crochets au corps, crochets tendus, directs au corps, coups partis main basse, esquives, retraits du buste, jambes tendues puis pliées, coudes décollés exprès. Si possible une deuxième personne. À faire par l'utilisateur.
 4. Réapprendre le réseau des gestes avec ce film, deux apprentissages au moins (le hasard vaut environ 10 coups). Critère : examen au moins 124 vus sur 129 et 4 en trop au plus ; en simulation, direct court vu 90 %, crochet au corps bien nommé 88 %.
 5. Esquive plus sûre : demander que le buste parte avec la tête et revienne. Critère : verte par hasard 10 % au plus, vraies esquives vues 95 %.
 6. Genoux : comparer à ses propres jambes tendues, lues pendant la mise en place, au lieu d'un angle fixe. Critère : jambes tendues signalées 8 fois sur 10, aucun reproche jambes pliées.

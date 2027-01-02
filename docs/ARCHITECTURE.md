@@ -126,7 +126,7 @@ Exemple complet : `Meneur.Sparring`. La brique `sparring.js` décide de la consi
 | `eye.js`, `boxing.js`, `session.js` changent | `npm run mesures` |
 | lecture des coups | page `outils/apprentissage/gestes/labo.html` ou `node outils/apprentissage/gestes/examen.js 100`, `node tests/essai_labo.js` |
 | équilibre du combat | `node outils/combat/niveaux.js 8` |
-| une page change | `npm run essai`, `node tests/essai_etalon.js`, `node tests/essai_sparring.js`, `node tests/essai_tournage.js`, l'un après l'autre |
+| une page change | `npm run essai`, `node tests/essai_etalon.js`, `node tests/essai_sparring.js`, `node tests/essai_tournage.js coups` puis `esquives`, l'un après l'autre |
 | mise en forme | `npx prettier --write fichier.js` (réglé dans `package.json`, rien à installer pour l'app) |
 
 Un essai qui modifie un fichier servi (`change` de `serveur.js`) échoue s'il ne trouve plus le texte à changer.
